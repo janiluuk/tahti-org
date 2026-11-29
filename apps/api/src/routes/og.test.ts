@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { buildApp } from '../server.js'
 import { prisma } from '@tahti/db'
+import { config } from '../config.js'
 import {
   cleanupUsersByEmailPrefix,
   createPublishedReleaseWithTrack,
@@ -107,6 +108,35 @@ describe('GET /api/og/*', () => {
     expect(res.body).toContain('property="og:image" content="https://cdn.example/avatar.jpg"')
   })
 
+  it('gives an uploaded collection cover a stable og:image that redirects to a fresh presigned URL', async () => {
+    await prisma.collection.create({
+      data: {
+        userId: artist.id,
+        slug: 'og-route-covered-collection',
+        name: 'OG Route Covered Collection',
+        isPublic: true,
+        coverKey: 'collections/og-route-artist/og-route-covered-collection/cover-abc.jpg',
+      },
+    })
+    const stable = `${config.apiUrl.replace(/\/$/, '')}/api/og/image/collection/og-route-covered-collection`
+    const page = await app.inject({
+      method: 'GET',
+      url: '/api/og/collection/og-route-covered-collection',
+    })
+    expect(page.body).toContain(`property="og:image" content="${stable}"`)
+    expect(page.body).toContain('property="og:image:type" content="image/jpeg"')
+    expect(page.body).not.toContain('X-Amz-')
+
+    const image = await app.inject({
+      method: 'GET',
+      url: '/api/og/image/collection/og-route-covered-collection',
+    })
+    expect(image.statusCode).toBe(302)
+    expect(image.headers.location).toContain('cover-abc.jpg')
+    expect(image.headers.location).toContain('X-Amz-Expires=3600')
+    expect(image.headers['cache-control']).toBe('public, max-age=300')
+  })
+
   it('404s for a private collection instead of leaking its metadata', async () => {
     await prisma.collection.create({
       data: {
@@ -147,6 +177,14 @@ describe('GET /api/og/*', () => {
   it('does not mark a public collection noindex', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/og/collection/og-route-collection' })
     expect(res.body).not.toContain('noindex')
+  })
+
+  it('redirects the image route to the site image for an unknown or private collection', async () => {
+    for (const slug of ['no-such-collection', 'og-route-private-collection']) {
+      const res = await app.inject({ method: 'GET', url: `/api/og/image/collection/${slug}` })
+      expect(res.statusCode, slug).toBe(302)
+      expect(res.headers.location, slug).toMatch(/\/og-image\.png$/)
+    }
   })
 
   it('returns HTML with real track metadata', async () => {

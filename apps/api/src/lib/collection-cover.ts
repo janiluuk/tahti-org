@@ -16,6 +16,14 @@ function keyFromOwnUrl(url: string): string | null {
   return url.slice(prefix.length) || null
 }
 
+/** The bucket object key behind a collection cover, or null for an external URL. */
+export function collectionCoverKey(collection: {
+  coverUrl: string | null
+  coverKey: string | null
+}): string | null {
+  return collection.coverKey ?? (collection.coverUrl ? keyFromOwnUrl(collection.coverUrl) : null)
+}
+
 /** Collection covers aren't gated by isPublic at upload time, so — unlike
  * avatars/press-kit/sound banners — the tahti/collections prefix is NOT
  * publicly readable. Every read path must resolve through here instead of
@@ -24,8 +32,7 @@ export async function resolveCollectionCoverUrl(collection: {
   coverUrl: string | null
   coverKey: string | null
 }): Promise<string | null> {
-  const key =
-    collection.coverKey ?? (collection.coverUrl ? keyFromOwnUrl(collection.coverUrl) : null)
+  const key = collectionCoverKey(collection)
   if (key) return presignedGetUrl(key, COVER_PRESIGN_SEC)
   return collection.coverUrl
 }

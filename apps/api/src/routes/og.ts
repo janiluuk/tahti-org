@@ -20,7 +20,15 @@ import {
 import { config } from '../config.js'
 import { resolveArtistUrl } from '../lib/artist-url.js'
 import { resolveChannelUrl } from '../lib/channel-url.js'
-import { resolveCollectionCoverUrl } from '../lib/collection-cover.js'
+import { collectionCoverKey } from '../lib/collection-cover.js'
+import {
+  type OgImage,
+  type OgImageSource,
+  ogImageForPage,
+  ogImageRedirectTarget,
+  pickOgImageSource,
+  stableOgImageUrl,
+} from '../lib/og-image.js'
 import { resolveReleaseArtworkUrl } from '../lib/release-artwork.js'
 import { trackArtistName, userName } from '../lib/safe-names.js'
 
@@ -35,12 +43,18 @@ function escapeHtml(text: string): string {
 function ogPage(opts: {
   title: string
   description: string
-  image: string | null
+  image: OgImage | string | null
   url: string
   noindex?: boolean
 }): string {
-  const { title, description, image, url } = opts
-  const imageTag = image ? `\n    <meta property="og:image" content="${escapeHtml(image)}" />` : ''
+  const { title, description, url } = opts
+  const image = typeof opts.image === 'string' ? { url: opts.image, type: null } : opts.image
+  const imageTag = image
+    ? `\n    <meta property="og:image" content="${escapeHtml(image.url)}" />` +
+      (image.type
+        ? `\n    <meta property="og:image:type" content="${escapeHtml(image.type)}" />`
+        : '')
+    : ''
   const robotsTag = opts.noindex ? '\n    <meta name="robots" content="noindex" />' : ''
   return `<!doctype html>
 <html lang="en">
@@ -82,7 +96,52 @@ function notFoundPage(
 
 const CACHE_CONTROL = 'public, max-age=300'
 
+// Shorter than the presign lifetime in og-image.ts, so a cached redirect
+// never points at an expired URL.
+const IMAGE_REDIRECT_CACHE_CONTROL = 'public, max-age=300'
+
+type ImageOwner = { avatarUrl: string | null }
+
 const ogRoutes: FastifyPluginAsync = async (fastify) => {
+  function findCollection(slug: string) {
+    return fastify.prisma.collection.findUnique({
+      where: { slug },
+      select: {
+        name: true,
+        description: true,
+        isPublic: true,
+        visibility: true,
+        coverUrl: true,
+        coverKey: true,
+        user: { select: { username: true, displayName: true, avatarUrl: true } },
+      },
+    })
+  }
+
+  function isPreviewable(collection: { isPublic: boolean; visibility: string }): boolean {
+    return collection.isPublic || collection.visibility === 'UNLISTED'
+  }
+
+  function collectionImageSource(collection: {
+    coverUrl: string | null
+    coverKey: string | null
+    user: ImageOwner
+  }): OgImageSource | null {
+    const key = collectionCoverKey(collection)
+    return pickOgImageSource([key ? { key } : collection.coverUrl, collection.user.avatarUrl])
+  }
+
+  fastify.get('/api/og/image/collection/:slug', async (request, reply) => {
+    const routeParams = parseRouteParams(SlugParamSchema, request.params)
+    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+    const collection = await findCollection(routeParams.slug)
+    const target = await ogImageRedirectTarget(
+      collection && isPreviewable(collection) ? collectionImageSource(collection) : null,
+    )
+    reply.header('Cache-Control', IMAGE_REDIRECT_CACHE_CONTROL)
+    return reply.redirect(target, 302)
+  })
+
   fastify.get('/api/og/channel/:slug', async (request, reply) => {
     const routeParams = parseRouteParams(SlugParamSchema, request.params)
     if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
@@ -239,25 +298,15 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
     if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
     const { slug } = routeParams
 
-    const collection = await fastify.prisma.collection.findUnique({
-      where: { slug },
-      select: {
-        name: true,
-        description: true,
-        isPublic: true,
-        visibility: true,
-        coverUrl: true,
-        coverKey: true,
-        user: { select: { username: true, displayName: true, avatarUrl: true } },
-      },
-    })
+    const collection = await findCollection(slug)
     const fallbackUrl = `${config.appUrl.replace(/\/$/, '')}/u/${collection?.user.username ?? ''}/c/${slug}`
-    if (!collection || (!collection.isPublic && collection.visibility !== 'UNLISTED')) {
-      return notFoundPage(reply, fallbackUrl)
-    }
+    if (!collection || !isPreviewable(collection)) return notFoundPage(reply, fallbackUrl)
 
     const url = `${config.appUrl.replace(/\/$/, '')}/u/${collection.user.username}/c/${slug}`
-    const image = (await resolveCollectionCoverUrl(collection)) ?? collection.user.avatarUrl
+    const image = ogImageForPage(
+      collectionImageSource(collection),
+      stableOgImageUrl('collection', slug),
+    )
     const owner = userName(collection.user)
     reply.header('Cache-Control', CACHE_CONTROL)
     return reply.type('text/html').send(
