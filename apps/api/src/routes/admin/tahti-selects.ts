@@ -11,7 +11,7 @@ import {
 import { notifyArtistOfSelectsPick } from '@tahti/db'
 import { requireBoard } from '../../plugins/auth.js'
 import { spawnChannelLiquidsoap, stopOrchestratorChannel } from '../../lib/orchestrator.js'
-import { buildTopList } from '../../lib/top-lists.js'
+import { selectVariedSoundIds } from '../../lib/varied-picks.js'
 import {
   addCuratedRotationItem,
   browseReadyPublicSoundsForAdmin,
@@ -24,43 +24,8 @@ import {
 
 const AUTO_PLAYLIST_SIZE = 10
 
-async function selectTopPlayedSoundIds(
-  prisma: Parameters<FastifyPluginAsync>[0]['prisma'],
-  limit: number,
-  excludedIds: string[] = [],
-): Promise<string[]> {
-  const ranked = await buildTopList(prisma, { limit: 100 })
-  const rankedIds = ranked.map((entry) => entry.soundId).filter((id) => !excludedIds.includes(id))
-  const playableRanked = await prisma.sound.findMany({
-    where: {
-      id: { in: rankedIds },
-      isPublic: true,
-      status: 'READY',
-      OR: [{ mp3Key: { not: null } }, { flacKey: { not: null } }],
-    },
-    select: { id: true },
-  })
-  const playableSet = new Set(playableRanked.map((item) => item.id))
-  const selected = rankedIds.filter((id) => playableSet.has(id)).slice(0, limit)
-
-  if (selected.length < limit) {
-    const fallback = await prisma.sound.findMany({
-      where: {
-        id: { notIn: [...excludedIds, ...selected] },
-        isPublic: true,
-        status: 'READY',
-        OR: [{ mp3Key: { not: null } }, { flacKey: { not: null } }],
-      },
-      orderBy: { createdAt: 'desc' },
-      take: limit - selected.length,
-      select: { id: true },
-    })
-    selected.push(...fallback.map((item) => item.id))
-  }
-
-  return selected
-}
-
+/** Fills the rotation from the most played and newest tracks, one per
+ * artist, leaving out the curating admin's own tracks. */
 async function generateTopPlayedRotation(
   prisma: Parameters<FastifyPluginAsync>[0]['prisma'],
   channelId: string,
@@ -70,10 +35,15 @@ async function generateTopPlayedRotation(
   const current = await prisma.curatedRotationItem.findMany({
     where: { channelId },
     orderBy: { position: 'asc' },
-    select: { soundId: true },
+    select: { soundId: true, sound: { select: { channelId: true } } },
   })
-  const retainedIds = mode === 'add' ? current.map((item) => item.soundId) : []
-  const pickedIds = await selectTopPlayedSoundIds(prisma, AUTO_PLAYLIST_SIZE, retainedIds)
+  const retained = mode === 'add' ? current : []
+  const pickedIds = await selectVariedSoundIds(prisma, {
+    limit: AUTO_PLAYLIST_SIZE,
+    excludedSoundIds: retained.map((item) => item.soundId),
+    excludedChannelIds: retained.map((item) => item.sound.channelId),
+    excludedUserIds: [addedById],
+  })
 
   await prisma.$transaction(async (transaction) => {
     if (mode === 'replace') {

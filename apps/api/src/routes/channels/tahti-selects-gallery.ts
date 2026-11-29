@@ -7,9 +7,36 @@ import {
   TahtiSelectsGalleryResponseSchema,
   openApiResponse,
 } from '@tahti/shared'
-import { listedArtistSoundWhere } from '../../lib/listed-artist.js'
 import { getCachedJson } from '../../lib/json-cache.js'
+import { listedArtistSoundWhere } from '../../lib/listed-artist.js'
 import { toGatedGalleryItem, type GallerySoundRow } from '../../lib/playback-url.js'
+import { selectVariedSoundIds } from '../../lib/varied-picks.js'
+
+/** Below this many curated picks the gallery is topped up for display (not
+ * saved to the rotation) so the widget always has a selection to show. */
+const GALLERY_MIN_ITEMS = 5
+const GALLERY_TOP_UP_TO = 10
+
+const gallerySoundSelect = {
+  id: true,
+  title: true,
+  artistName: true,
+  bannerUrl: true,
+  durationSec: true,
+  mp3Key: true,
+  flacKey: true,
+  accessMode: true,
+  purchaseTierId: true,
+  peaks: true,
+  channelId: true,
+  channel: {
+    select: {
+      slug: true,
+      userId: true,
+      user: { select: { username: true, displayName: true } },
+    },
+  },
+} as const
 
 const tahtiSelectsGalleryRoute: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -17,7 +44,8 @@ const tahtiSelectsGalleryRoute: FastifyPluginAsync = async (fastify) => {
     {
       schema: {
         tags: ['channel'],
-        description: 'Discover → Tahti Selects gallery: the current curated-rotation tracks',
+        description:
+          'Discover → Tahti Selects gallery: the current curated-rotation tracks, topped up from other artists when the rotation is short',
         response: openApiResponse(TahtiSelectsGalleryResponseSchema, 'TahtiSelectsGallery'),
       },
     },
@@ -35,32 +63,30 @@ const tahtiSelectsGalleryRoute: FastifyPluginAsync = async (fastify) => {
             sound: { isPublic: true, status: 'READY', ...listedArtistSoundWhere },
           },
           orderBy: { position: 'asc' },
-          select: {
-            sound: {
-              select: {
-                id: true,
-                title: true,
-                artistName: true,
-                bannerUrl: true,
-                durationSec: true,
-                mp3Key: true,
-                flacKey: true,
-                accessMode: true,
-                purchaseTierId: true,
-                peaks: true,
-                channel: {
-                  select: {
-                    slug: true,
-                    userId: true,
-                    user: { select: { username: true, displayName: true } },
-                  },
-                },
-              },
-            },
-          },
+          select: { sound: { select: gallerySoundSelect } },
         })
+        const curated = rows.map(({ sound }) => sound)
+        if (curated.length >= GALLERY_MIN_ITEMS) {
+          return { items: curated.map(({ channelId: _channelId, ...sound }) => sound) }
+        }
 
-        return { items: rows.map(({ sound }) => sound) }
+        const fillIds = await selectVariedSoundIds(fastify.prisma, {
+          limit: GALLERY_TOP_UP_TO - curated.length,
+          excludedSoundIds: curated.map((sound) => sound.id),
+          excludedChannelIds: [channel.id, ...curated.map((sound) => sound.channelId)],
+        })
+        const fillRows = await fastify.prisma.sound.findMany({
+          where: { id: { in: fillIds } },
+          select: gallerySoundSelect,
+        })
+        const fillById = new Map(fillRows.map((sound) => [sound.id, sound]))
+        const fill = fillIds.flatMap((id) => {
+          const sound = fillById.get(id)
+          return sound ? [sound] : []
+        })
+        return {
+          items: [...curated, ...fill].map(({ channelId: _channelId, ...sound }) => sound),
+        }
       })
 
       const viewerUserId = request.sessionUser?.id ?? null

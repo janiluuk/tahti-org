@@ -53,7 +53,9 @@ describe('Tahti Selects drops tracks the artist withdrew', () => {
   it('leaves a private track out of the gallery', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/v1/tahti-selects/gallery' })
     expect(res.statusCode).toBe(200)
-    expect(res.json().items.map((i: { title: string }) => i.title)).toEqual(['Still selected'])
+    const titles = res.json().items.map((i: { title: string }) => i.title)
+    expect(titles[0]).toBe('Still selected')
+    expect(titles).not.toContain('Withdrawn by artist')
     expect(res.json().items[0].peaks).toEqual([9, 250, 40])
   })
 
