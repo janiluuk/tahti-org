@@ -5,6 +5,7 @@ import type { PrismaClient } from '@tahti/db'
 import { soundPlaybackKey } from '@tahti/shared'
 import { presignedGetUrl } from './minio.js'
 import { trackArtistName, userName } from './safe-names.js'
+import { interleaveArtists } from './varied-picks.js'
 
 const PREVIEW_URL_TTL_SEC = 3600
 
@@ -83,17 +84,35 @@ export async function listCuratedRotationForAdmin(prisma: PrismaClient, channelI
   }))
 }
 
+const BROWSE_LIMIT = 60
+/** Without a query the newest uploads are fetched this deep and spread across
+ * artists, so one big album import cannot fill the whole list. */
+const BROWSE_SCAN = 300
+
+/** Every artist's ready public tracks for an admin curating a rotation.
+ * `q` matches the title, the credited artist name or the artist's account. */
 export async function browseReadyPublicSoundsForAdmin(prisma: PrismaClient, q?: string) {
-  const items = await prisma.sound.findMany({
+  const query = q?.trim()
+  const rows = await prisma.sound.findMany({
     where: {
       isPublic: true,
       status: 'READY',
-      ...(q ? { title: { contains: q, mode: 'insensitive' } } : {}),
+      ...(query
+        ? {
+            OR: [
+              { title: { contains: query, mode: 'insensitive' } },
+              { artistName: { contains: query, mode: 'insensitive' } },
+              { channel: { user: { username: { contains: query, mode: 'insensitive' } } } },
+              { channel: { user: { displayName: { contains: query, mode: 'insensitive' } } } },
+            ],
+          }
+        : {}),
     },
     orderBy: { createdAt: 'desc' },
-    take: 25,
-    select: browseSoundSelect,
+    take: query ? BROWSE_LIMIT : BROWSE_SCAN,
+    select: { ...browseSoundSelect, channelId: true },
   })
+  const items = (query ? rows : interleaveArtists(rows)).slice(0, BROWSE_LIMIT)
   const audioUrls = await Promise.all(items.map((item) => previewAudioUrl(item)))
   return items.map((item, index) => ({
     id: item.id,
