@@ -4,7 +4,7 @@
 import type { PrismaClient } from '@tahti/db'
 import { nanoid } from 'nanoid'
 import { extFromMime, fetchImageFromUrl } from './fetch-image-url.js'
-import { putObjectBuffer } from './minio.js'
+import { storeFetchedImage } from './image-renditions.js'
 import { publicMediaUrl } from './public-media-url.js'
 import { extractPalette } from './palette-extract.js'
 
@@ -43,7 +43,8 @@ export async function setAvatarFromUrl(
   if (!fetched.ok) return { ok: false, status: 422, error: fetched.error }
 
   const uploadKey = `avatars/${user.username}/avatar-${nanoid(8)}.${extFromMime(fetched.contentType)}`
-  await putObjectBuffer(uploadKey, fetched.bytes, fetched.contentType)
+  const stored = await storeFetchedImage(uploadKey, fetched.bytes, fetched.contentType, log)
+  if (!stored.ok) return { ok: false, status: 422, error: stored.error }
 
   const avatarUrl = publicMediaUrl(uploadKey)
   if (!avatarUrl) return { ok: false, status: 500, error: 'Failed to resolve avatar URL' }

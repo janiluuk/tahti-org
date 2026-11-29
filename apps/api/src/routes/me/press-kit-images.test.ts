@@ -7,6 +7,12 @@ import { buildApp } from '../../server.js'
 import { prisma } from '@tahti/db'
 import { hashPassword } from '../../lib/password.js'
 
+vi.mock('../../lib/image-renditions.js', () => ({
+  processStoredImage: async () => ({ ok: true }),
+  storeFetchedImage: async () => ({ ok: true }),
+  deleteImageRenditions: async () => undefined,
+}))
+
 vi.mock('../../lib/minio.js', () => ({
   presignedPutUrl: vi.fn().mockResolvedValue('https://minio.test/presigned'),
   presignedGetUrl: vi.fn().mockResolvedValue('https://minio.test/get'),

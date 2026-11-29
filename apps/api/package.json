@@ -30,6 +30,7 @@
     "@tahti/audio-edit": "workspace:*",
     "@tahti/db": "workspace:*",
     "@tahti/hearthis": "workspace:*",
+    "@tahti/images": "workspace:*",
     "@tahti/ledger": "workspace:*",
     "@tahti/mixcloud": "workspace:*",
     "@tahti/revelator": "workspace:*",

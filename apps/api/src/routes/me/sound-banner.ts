@@ -14,9 +14,10 @@ import {
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
-import { presignedPutUrl, putObjectBuffer } from '../../lib/minio.js'
+import { presignedPutUrl } from '../../lib/minio.js'
 import { publicMediaUrl } from '../../lib/public-media-url.js'
 import { extFromMime, fetchImageFromUrl } from '../../lib/fetch-image-url.js'
+import { processStoredImage, storeFetchedImage } from '../../lib/image-renditions.js'
 
 const PRESIGN_TTL_SEC = 900
 
@@ -86,6 +87,9 @@ const soundBannerRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.status(403).send({ error: 'Upload does not belong to this item' })
       }
 
+      const image = await processStoredImage(parsed.data.uploadKey, request.log)
+      if (!image.ok) return reply.status(image.status).send({ error: image.error })
+
       const url = publicMediaUrl(parsed.data.uploadKey)
       await fastify.prisma.sound.update({ where: { id }, data: { bannerUrl: url } })
       return reply.send({ url })
@@ -118,7 +122,13 @@ const soundBannerRoutes: FastifyPluginAsync = async (fastify) => {
       if (!fetched.ok) return reply.status(422).send({ error: fetched.error })
 
       const uploadKey = `sound/${item.channel.user.username}/${id}/banner-${nanoid(8)}.${extFromMime(fetched.contentType)}`
-      await putObjectBuffer(uploadKey, fetched.bytes, fetched.contentType)
+      const stored = await storeFetchedImage(
+        uploadKey,
+        fetched.bytes,
+        fetched.contentType,
+        request.log,
+      )
+      if (!stored.ok) return reply.status(422).send({ error: stored.error })
 
       const url = publicMediaUrl(uploadKey)
       await fastify.prisma.sound.update({ where: { id }, data: { bannerUrl: url } })

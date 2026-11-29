@@ -14,10 +14,11 @@ import {
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
-import { presignedPutUrl, putObjectBuffer } from '../../lib/minio.js'
+import { presignedPutUrl } from '../../lib/minio.js'
 import { resolveReleaseArtworkUrl } from '../../lib/release-artwork.js'
 import { extractPalette } from '../../lib/palette-extract.js'
 import { extFromMime, fetchImageFromUrl } from '../../lib/fetch-image-url.js'
+import { processStoredImage, storeFetchedImage } from '../../lib/image-renditions.js'
 
 const PRESIGN_TTL_SEC = 900
 const releaseArtworkRoutes: FastifyPluginAsync = async (fastify) => {
@@ -119,6 +120,9 @@ const releaseArtworkRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.status(403).send({ error: 'Upload does not belong to this release' })
       }
 
+      const image = await processStoredImage(parsed.data.uploadKey, request.log)
+      if (!image.ok) return reply.status(image.status).send({ error: image.error })
+
       const result = await attachArtwork(id, parsed.data.uploadKey)
       return reply.send(result)
     },
@@ -150,7 +154,13 @@ const releaseArtworkRoutes: FastifyPluginAsync = async (fastify) => {
       if (!fetched.ok) return reply.status(422).send({ error: fetched.error })
 
       const uploadKey = `releases/${release.user.username}/${id}/artwork-${nanoid(8)}.${extFromMime(fetched.contentType)}`
-      await putObjectBuffer(uploadKey, fetched.bytes, fetched.contentType)
+      const stored = await storeFetchedImage(
+        uploadKey,
+        fetched.bytes,
+        fetched.contentType,
+        request.log,
+      )
+      if (!stored.ok) return reply.status(422).send({ error: stored.error })
 
       const result = await attachArtwork(id, uploadKey)
       return reply.send(result)

@@ -14,9 +14,10 @@ import {
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
-import { presignedGetUrl, presignedPutUrl, putObjectBuffer } from '../../lib/minio.js'
+import { presignedGetUrl, presignedPutUrl } from '../../lib/minio.js'
 import { extFromMime, fetchImageFromUrl } from '../../lib/fetch-image-url.js'
 import { refreshCollectionCoverPalette } from '../../lib/collection-palette.js'
+import { processStoredImage, storeFetchedImage } from '../../lib/image-renditions.js'
 
 const COVER_PRESIGN_SEC = 3600
 
@@ -86,6 +87,8 @@ const collectionCoverRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.status(403).send({ error: 'Upload does not belong to this collection' })
       }
 
+      const image = await processStoredImage(parsed.data.uploadKey, request.log)
+      if (!image.ok) return reply.status(image.status).send({ error: image.error })
       await fastify.prisma.collection.update({
         where: { id: col.id },
         data: { coverKey: parsed.data.uploadKey, coverUrl: null },
@@ -121,7 +124,13 @@ const collectionCoverRoutes: FastifyPluginAsync = async (fastify) => {
       if (!fetched.ok) return reply.status(422).send({ error: fetched.error })
 
       const uploadKey = `collections/${col.user.username}/${col.slug}/cover-${nanoid(8)}.${extFromMime(fetched.contentType)}`
-      await putObjectBuffer(uploadKey, fetched.bytes, fetched.contentType)
+      const stored = await storeFetchedImage(
+        uploadKey,
+        fetched.bytes,
+        fetched.contentType,
+        request.log,
+      )
+      if (!stored.ok) return reply.status(422).send({ error: stored.error })
 
       await fastify.prisma.collection.update({
         where: { id: col.id },

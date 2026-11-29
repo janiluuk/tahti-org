@@ -16,6 +16,7 @@ WORKDIR /app
 COPY .npmrc pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY packages/db/package.json       ./packages/db/
 COPY packages/ledger/package.json   ./packages/ledger/
+COPY packages/images/package.json   ./packages/images/
 COPY packages/mixcloud/package.json ./packages/mixcloud/
 COPY packages/hearthis/package.json ./packages/hearthis/
 COPY packages/revelator/package.json ./packages/revelator/
@@ -32,6 +33,7 @@ RUN pnpm install --frozen-lockfile
 COPY packages/db/src     ./packages/db/src
 COPY packages/db/prisma  ./packages/db/prisma
 COPY packages/ledger/src  ./packages/ledger/src
+COPY packages/images/src  ./packages/images/src
 COPY packages/mixcloud/src ./packages/mixcloud/src
 COPY packages/hearthis/src ./packages/hearthis/src
 COPY packages/revelator/src ./packages/revelator/src

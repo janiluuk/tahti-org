@@ -22,6 +22,7 @@ import {
   listUserMediaObjects,
   userMediaObjectExists,
 } from '../../lib/user-media-store.js'
+import { deleteImageRenditions, processStoredImage } from '../../lib/image-renditions.js'
 
 const PRESIGN_TTL_SEC = 900
 
@@ -122,6 +123,9 @@ const meMediaRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.status(403).send({ error: 'Upload does not belong to this account' })
       }
 
+      const image = await processStoredImage(parsed.data.uploadKey, request.log)
+      if (!image.ok) return reply.status(image.status).send({ error: image.error })
+
       const url = publicMediaUrl(parsed.data.uploadKey)
       if (!url) {
         return reply.status(500).send({ error: 'Failed to resolve media URL' })
@@ -189,6 +193,7 @@ const meMediaRoutes: FastifyPluginAsync = async (fastify) => {
       let freedBytes = 0
       for (const object of unused) {
         await deleteUserMediaObject(object.key)
+        await deleteImageRenditions(object.key)
         deleted += 1
         freedBytes += object.sizeBytes
       }
@@ -215,6 +220,7 @@ const meMediaRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.status(404).send({ error: 'File not found' })
       }
       await deleteUserMediaObject(key)
+      await deleteImageRenditions(key)
       return reply.send({ ok: true as const })
     },
   )

@@ -7,6 +7,7 @@ import {
   PutObjectCommand,
   HeadObjectCommand,
   DeleteObjectCommand,
+  ListObjectsV2Command,
 } from '@aws-sdk/client-s3'
 import { createWriteStream, createReadStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
@@ -74,4 +75,37 @@ export async function objectByteSize(key: string): Promise<number | null> {
   } catch {
     return null
   }
+}
+
+export interface ListedObject {
+  key: string
+  sizeBytes: number
+}
+
+export async function* listObjects(prefix: string): AsyncGenerator<ListedObject> {
+  let token: string | undefined
+  do {
+    const page = await s3.send(
+      new ListObjectsV2Command({ Bucket: MINIO_BUCKET, Prefix: prefix, ContinuationToken: token }),
+    )
+    for (const item of page.Contents ?? []) {
+      if (item.Key) yield { key: item.Key, sizeBytes: item.Size ?? 0 }
+    }
+    token = page.IsTruncated ? page.NextContinuationToken : undefined
+  } while (token)
+}
+
+export async function getObjectBytes(key: string): Promise<Buffer> {
+  const response = await s3.send(new GetObjectCommand({ Bucket: MINIO_BUCKET, Key: key }))
+  return Buffer.from(await response.Body!.transformToByteArray())
+}
+
+export async function putObjectBytes(
+  key: string,
+  body: Buffer,
+  contentType: string,
+): Promise<void> {
+  await s3.send(
+    new PutObjectCommand({ Bucket: MINIO_BUCKET, Key: key, Body: body, ContentType: contentType }),
+  )
 }

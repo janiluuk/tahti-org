@@ -19,6 +19,7 @@ import {
 import { requireAuth } from '../../plugins/auth.js'
 import { presignedPutUrl } from '../../lib/minio.js'
 import { publicMediaUrl } from '../../lib/public-media-url.js'
+import { processStoredImage } from '../../lib/image-renditions.js'
 
 const PRESIGN_TTL_SEC = 900
 const MAX_IMAGES = 30
@@ -121,6 +122,9 @@ const mePressKitImages: FastifyPluginAsync = async (fastify) => {
       if (!parsed.data.uploadKey.startsWith(prefix)) {
         return reply.status(403).send({ error: 'Upload does not belong to this channel' })
       }
+
+      const image = await processStoredImage(parsed.data.uploadKey, request.log)
+      if (!image.ok) return reply.status(image.status).send({ error: image.error })
 
       const last = await fastify.prisma.pressKitImage.findFirst({
         where: { channelId: channel.id },

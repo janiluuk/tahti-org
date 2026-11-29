@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import { DeleteObjectCommand, HeadObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3'
+import { isRenditionKey } from '@tahti/images'
 import { config } from '../config.js'
 import { s3 } from './minio.js'
 
@@ -26,7 +27,10 @@ export async function listUserMediaObjects(prefix: string): Promise<StoredMediaO
     }),
   )
   return (res.Contents ?? [])
-    .filter((item): item is typeof item & { Key: string } => Boolean(item.Key))
+    .filter(
+      (item): item is typeof item & { Key: string } =>
+        item.Key != null && !isRenditionKey(item.Key),
+    )
     .map((item) => ({
       key: item.Key,
       sizeBytes: item.Size ?? 0,

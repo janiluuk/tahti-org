@@ -14,6 +14,7 @@ import { processSeparateStemsJob } from './jobs/separate-stems.js'
 import { processSweepExpiredStemsJob } from './jobs/sweep-expired-stems.js'
 import { processLiveShowRecurrenceJob } from './jobs/live-show-recurrence.js'
 import { processEmbedCoverBackfillJob } from './jobs/embed-cover-backfill.js'
+import { processImageRenditionsBackfillJob } from './jobs/image-renditions-backfill.js'
 import { processCronRunRetentionJob } from './jobs/cron-run-retention.js'
 import { processAuthRowRetentionJob } from './jobs/auth-row-retention.js'
 import { processMissedLiveShowScanJob } from './jobs/missed-live-show-scan.js'
@@ -281,6 +282,7 @@ const worker = new Worker(
           'pattern-fraud-scan': () => processPatternFraudScanJob(job),
           'live-show-recurrence-generate': () => processLiveShowRecurrenceJob(job),
           'embed-cover-backfill': () => processEmbedCoverBackfillJob(),
+          'image-renditions-backfill': () => processImageRenditionsBackfillJob(),
           'cron-run-retention': () => processCronRunRetentionJob(prisma),
           'auth-row-retention': () => processAuthRowRetentionJob(prisma),
         })
