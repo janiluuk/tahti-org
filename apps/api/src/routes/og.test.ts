@@ -78,6 +78,54 @@ describe('GET /api/og/*', () => {
     expect(res.body).toContain('property="og:image" content="https://cdn.example/avatar.jpg"')
   })
 
+  it('never puts an SVG release cover in og:image', async () => {
+    const release = await createPublishedReleaseWithTrack(prisma, artist.id, {
+      smartLinkSlug: 'og-route-svg-release',
+    })
+    await prisma.release.update({
+      where: { id: release.id },
+      data: { artworkKey: `releases/${release.id}/cover.svg`, artworkUrl: null },
+    })
+    const page = await app.inject({ method: 'GET', url: '/api/og/release/og-route-svg-release' })
+    expect(page.body).toContain('property="og:image" content="https://cdn.example/avatar.jpg"')
+    expect(page.body).not.toContain('cover.svg')
+
+    const image = await app.inject({
+      method: 'GET',
+      url: '/api/og/image/release/og-route-svg-release',
+    })
+    expect(image.statusCode).toBe(302)
+    expect(image.headers.location).toBe('https://cdn.example/avatar.jpg')
+  })
+
+  it('gives an uploaded raster release cover a stable og:image', async () => {
+    const release = await createPublishedReleaseWithTrack(prisma, artist.id, {
+      smartLinkSlug: 'og-route-png-release',
+    })
+    await prisma.release.update({
+      where: { id: release.id },
+      data: { artworkKey: `releases/${release.id}/cover.png`, artworkUrl: null },
+    })
+    const stable = `${config.apiUrl.replace(/\/$/, '')}/api/og/image/release/og-route-png-release`
+    const page = await app.inject({ method: 'GET', url: '/api/og/release/og-route-png-release' })
+    expect(page.body).toContain(`property="og:image" content="${stable}"`)
+    expect(page.body).toContain('property="og:image:type" content="image/png"')
+
+    const image = await app.inject({
+      method: 'GET',
+      url: '/api/og/image/release/og-route-png-release',
+    })
+    expect(image.statusCode).toBe(302)
+    expect(image.headers.location).toContain(`releases/${release.id}/cover.png`)
+    expect(image.headers.location).toContain('X-Amz-Expires=3600')
+  })
+
+  it('redirects the release image route to the site image for an unknown release', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/og/image/release/no-such-release' })
+    expect(res.statusCode).toBe(302)
+    expect(res.headers.location).toMatch(/\/og-image\.png$/)
+  })
+
   it('404s for an unknown or unpublished release', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/og/release/no-such-release' })
     expect(res.statusCode).toBe(404)

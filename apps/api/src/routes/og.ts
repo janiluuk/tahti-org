@@ -29,7 +29,6 @@ import {
   pickOgImageSource,
   stableOgImageUrl,
 } from '../lib/og-image.js'
-import { resolveReleaseArtworkUrl } from '../lib/release-artwork.js'
 import { trackArtistName, userName } from '../lib/safe-names.js'
 
 function escapeHtml(text: string): string {
@@ -131,6 +130,41 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
     return pickOgImageSource([key ? { key } : collection.coverUrl, collection.user.avatarUrl])
   }
 
+  function findPublishedRelease(smartLinkSlug: string) {
+    return fastify.prisma.release.findFirst({
+      where: { smartLinkSlug, state: 'PUBLISHED' },
+      select: {
+        title: true,
+        description: true,
+        artworkUrl: true,
+        artworkKey: true,
+        user: { select: { username: true, displayName: true, avatarUrl: true } },
+      },
+    })
+  }
+
+  // Releases have no raster rendition of an SVG cover, so an SVG falls
+  // through to the artist avatar and then the site image.
+  function releaseImageSource(release: {
+    artworkUrl: string | null
+    artworkKey: string | null
+    user: ImageOwner
+  }): OgImageSource | null {
+    return pickOgImageSource([
+      release.artworkKey ? { key: release.artworkKey } : release.artworkUrl,
+      release.user.avatarUrl,
+    ])
+  }
+
+  fastify.get('/api/og/image/release/:smartLinkSlug', async (request, reply) => {
+    const routeParams = parseRouteParams(SmartLinkSlugParamSchema, request.params)
+    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+    const release = await findPublishedRelease(routeParams.smartLinkSlug)
+    const target = await ogImageRedirectTarget(release ? releaseImageSource(release) : null)
+    reply.header('Cache-Control', IMAGE_REDIRECT_CACHE_CONTROL)
+    return reply.redirect(target, 302)
+  })
+
   fastify.get('/api/og/image/collection/:slug', async (request, reply) => {
     const routeParams = parseRouteParams(SlugParamSchema, request.params)
     if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
@@ -200,19 +234,13 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
     const { smartLinkSlug } = routeParams
     const url = `${config.appUrl.replace(/\/$/, '')}/r/${smartLinkSlug}`
 
-    const release = await fastify.prisma.release.findFirst({
-      where: { smartLinkSlug, state: 'PUBLISHED' },
-      select: {
-        title: true,
-        description: true,
-        artworkUrl: true,
-        artworkKey: true,
-        user: { select: { username: true, displayName: true, avatarUrl: true } },
-      },
-    })
+    const release = await findPublishedRelease(smartLinkSlug)
     if (!release) return notFoundPage(reply, url)
 
-    const image = (await resolveReleaseArtworkUrl(release)) ?? release.user.avatarUrl
+    const image = ogImageForPage(
+      releaseImageSource(release),
+      stableOgImageUrl('release', smartLinkSlug),
+    )
     reply.header('Cache-Control', CACHE_CONTROL)
     return reply.type('text/html').send(
       ogPage({
