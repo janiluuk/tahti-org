@@ -9,6 +9,7 @@ import {
   ogImageMimeType,
   ogImageRedirectTarget,
   pickOgImageSource,
+  publicOgImage,
   siteOgImageUrl,
   stableOgImageUrl,
 } from './og-image.js'
@@ -56,6 +57,17 @@ describe('og-image', () => {
     )
     expect(ogImageForPage(null, stable)).toEqual({ url: siteOgImageUrl(), type: 'image/png' })
     expect(siteOgImageUrl()).toMatch(/\/og-image\.png$/)
+  })
+
+  it('builds og:image from public URLs, skipping WebP for the site image', () => {
+    expect(publicOgImage(['https://x/a.webp', null, 'https://x/b.gif'])).toEqual({
+      url: 'https://x/b.gif',
+      type: 'image/gif',
+    })
+    expect(publicOgImage(['/artwork-presets/artwork-14.webp'])).toEqual({
+      url: siteOgImageUrl(),
+      type: 'image/png',
+    })
   })
 
   it('redirects bucket objects to a fresh presigned URL', async () => {

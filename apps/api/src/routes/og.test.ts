@@ -254,6 +254,48 @@ describe('GET /api/og/*', () => {
     expect(res.body).toContain(`/t/${sound.id}`)
   })
 
+  it('skips a WebP preset banner for the artist avatar, with og:image:type', async () => {
+    const sound = await prisma.sound.create({
+      data: {
+        channelId: artist.channel!.id,
+        title: 'OG Route Preset Track',
+        status: 'READY',
+        isPublic: true,
+        bannerUrl: 'https://tahti.live/artwork-presets/artwork-14.webp',
+      },
+    })
+    const res = await app.inject({ method: 'GET', url: `/api/og/track/${sound.id}` })
+    expect(res.body).not.toContain('.webp')
+    expect(res.body).toContain('property="og:image" content="https://cdn.example/avatar.jpg"')
+    expect(res.body).toContain('property="og:image:type" content="image/jpeg"')
+  })
+
+  it('falls back from a WebP avatar to the profile banner, then the site image', async () => {
+    const webp = await createTestArtist(prisma, {
+      email: `${PREFIX}webp@example.com`,
+      username: 'og-route-webp',
+      displayName: 'OG Route WebP',
+    })
+    await prisma.user.update({
+      where: { id: webp.id },
+      data: {
+        avatarUrl: 'https://cdn.example/avatars/og-route-webp/avatar.webp',
+        backdropUrl: 'https://cdn.example/avatars/og-route-webp/banner.png',
+      },
+    })
+    for (const url of ['/api/og/channel/og-route-webp', '/api/og/profile/og-route-webp']) {
+      const res = await app.inject({ method: 'GET', url })
+      expect(res.body, url).toContain(
+        'property="og:image" content="https://cdn.example/avatars/og-route-webp/banner.png"',
+      )
+      expect(res.body, url).toContain('property="og:image:type" content="image/png"')
+    }
+
+    await prisma.user.update({ where: { id: webp.id }, data: { backdropUrl: null } })
+    const res = await app.inject({ method: 'GET', url: '/api/og/profile/og-route-webp' })
+    expect(res.body).toMatch(/property="og:image" content="https?:\/\/[^"]+\/og-image\.png"/)
+  })
+
   it('404s for a private or unfinished track instead of leaking its title', async () => {
     const hidden = await prisma.sound.create({
       data: {

@@ -27,6 +27,7 @@ import {
   ogImageForPage,
   ogImageRedirectTarget,
   pickOgImageSource,
+  publicOgImage,
   stableOgImageUrl,
 } from '../lib/og-image.js'
 import { trackArtistName, userName } from '../lib/safe-names.js'
@@ -42,12 +43,11 @@ function escapeHtml(text: string): string {
 function ogPage(opts: {
   title: string
   description: string
-  image: OgImage | string | null
+  image: OgImage | null
   url: string
   noindex?: boolean
 }): string {
-  const { title, description, url } = opts
-  const image = typeof opts.image === 'string' ? { url: opts.image, type: null } : opts.image
+  const { title, description, image, url } = opts
   const imageTag = image
     ? `\n    <meta property="og:image" content="${escapeHtml(image.url)}" />` +
       (image.type
@@ -99,7 +99,24 @@ const CACHE_CONTROL = 'public, max-age=300'
 // never points at an expired URL.
 const IMAGE_REDIRECT_CACHE_CONTROL = 'public, max-age=300'
 
-type ImageOwner = { avatarUrl: string | null }
+const IMAGE_OWNER_SELECT = { avatarUrl: true, avatarPosterUrl: true, backdropUrl: true } as const
+
+type ImageOwner = {
+  avatarUrl: string | null
+  avatarPosterUrl: string | null
+  backdropUrl: string | null
+}
+
+// Avatars are mostly WebP and presets are WebP-only, so the static GIF
+// poster and the wide profile banner are the raster fallbacks before the
+// site image.
+function ownerImageCandidates(owner: ImageOwner): Array<string | null> {
+  return [owner.avatarUrl, owner.avatarPosterUrl, owner.backdropUrl]
+}
+
+function profileImage(owner: ImageOwner): OgImage {
+  return publicOgImage(ownerImageCandidates(owner))
+}
 
 const ogRoutes: FastifyPluginAsync = async (fastify) => {
   function findCollection(slug: string) {
@@ -112,7 +129,7 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
         visibility: true,
         coverUrl: true,
         coverKey: true,
-        user: { select: { username: true, displayName: true, avatarUrl: true } },
+        user: { select: { username: true, displayName: true, ...IMAGE_OWNER_SELECT } },
       },
     })
   }
@@ -127,7 +144,10 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
     user: ImageOwner
   }): OgImageSource | null {
     const key = collectionCoverKey(collection)
-    return pickOgImageSource([key ? { key } : collection.coverUrl, collection.user.avatarUrl])
+    return pickOgImageSource([
+      key ? { key } : collection.coverUrl,
+      ...ownerImageCandidates(collection.user),
+    ])
   }
 
   function findPublishedRelease(smartLinkSlug: string) {
@@ -138,7 +158,7 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
         description: true,
         artworkUrl: true,
         artworkKey: true,
-        user: { select: { username: true, displayName: true, avatarUrl: true } },
+        user: { select: { username: true, displayName: true, ...IMAGE_OWNER_SELECT } },
       },
     })
   }
@@ -152,7 +172,7 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
   }): OgImageSource | null {
     return pickOgImageSource([
       release.artworkKey ? { key: release.artworkKey } : release.artworkUrl,
-      release.user.avatarUrl,
+      ...ownerImageCandidates(release.user),
     ])
   }
 
@@ -185,7 +205,7 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
     const channel = await fastify.prisma.channel.findUnique({
       where: { slug },
       select: {
-        user: { select: { username: true, displayName: true, bio: true, avatarUrl: true } },
+        user: { select: { username: true, displayName: true, bio: true, ...IMAGE_OWNER_SELECT } },
       },
     })
     if (!channel) return notFoundPage(reply, url)
@@ -197,7 +217,7 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
         title: `${name} live on Tahti`,
         description:
           channel.user.bio || `Listen to ${name}'s live channel, sound, and programme on Tahti.`,
-        image: channel.user.avatarUrl,
+        image: profileImage(channel.user),
         url,
       }),
     )
@@ -211,7 +231,7 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
 
     const user = await fastify.prisma.user.findUnique({
       where: { username },
-      select: { username: true, displayName: true, bio: true, avatarUrl: true },
+      select: { username: true, displayName: true, bio: true, ...IMAGE_OWNER_SELECT },
     })
     if (!user) return notFoundPage(reply, url)
     const name = userName(user)
@@ -222,7 +242,7 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
         title: `${name} on Tahti`,
         description:
           user.bio || `Explore ${name}'s music, releases, collections, and live channel on Tahti.`,
-        image: user.avatarUrl,
+        image: profileImage(user),
         url,
       }),
     )
@@ -274,7 +294,9 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
         description: true,
         bannerUrl: true,
         channel: {
-          select: { user: { select: { username: true, displayName: true, avatarUrl: true } } },
+          select: {
+            user: { select: { username: true, displayName: true, ...IMAGE_OWNER_SELECT } },
+          },
         },
       },
     })
@@ -286,7 +308,7 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
       ogPage({
         title: `${track.title} by ${artist} on Tahti`,
         description: track.description || `Listen to ${track.title} by ${artist} on Tahti.`,
-        image: track.bannerUrl ?? track.channel.user.avatarUrl,
+        image: publicOgImage([track.bannerUrl, ...ownerImageCandidates(track.channel.user)]),
         url,
       }),
     )
@@ -311,7 +333,7 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
         title: `${venue.name}, ${venue.city} on Tahti`,
         description:
           venue.description || `Live sets and upcoming broadcasts from ${venue.name} on Tahti.`,
-        image: venue.photos[0] ?? null,
+        image: publicOgImage(venue.photos),
         url,
       }),
     )

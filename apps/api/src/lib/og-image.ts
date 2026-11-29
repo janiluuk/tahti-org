@@ -72,6 +72,13 @@ export function ogImageForPage(source: OgImageSource | null, stableUrl: string):
   return { url: absoluteArtworkUrl(source.url), type: ogImageMimeType(source.url) }
 }
 
+/** og:image from public URLs only (avatars, banners, presets), which need no redirect. */
+export function publicOgImage(candidates: ReadonlyArray<string | null | undefined>): OgImage {
+  const url = candidates.find((c): c is string => !!c && isCrawlerSafeImage(c))
+  if (!url) return { url: siteOgImageUrl(), type: 'image/png' }
+  return { url: absoluteArtworkUrl(url), type: ogImageMimeType(url) }
+}
+
 /** Where the stable route redirects to right now. */
 export async function ogImageRedirectTarget(source: OgImageSource | null): Promise<string> {
   if (!source) return siteOgImageUrl()
