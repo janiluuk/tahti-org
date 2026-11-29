@@ -557,6 +557,7 @@ describe('radio show now-playing and upcoming', () => {
         artistUsername: null,
         artworkUrl: null,
         durationSec: 180,
+        soundId: null,
         startedAt: expect.any(String),
       },
     })
