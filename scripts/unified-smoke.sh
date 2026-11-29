@@ -81,7 +81,7 @@ if [[ "$PROD" == true ]]; then
   echo ""
   echo "══ Phase 6 — Production smoke ══"
   PAPI="${PROD_API_URL:-https://api.tahti.live}"
-  PWEB="${PROD_WEB_URL:-https://app.tahti.live}"
+  PWEB="${PROD_WEB_URL:-https://tahti.live}"
 
   prod_check() {
     local label="$1"

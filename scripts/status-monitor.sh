@@ -8,7 +8,7 @@
 set -euo pipefail
 
 API_URL="${API_URL:-https://api.tahti.live}"
-APP_URL="${APP_URL:-https://app.tahti.live}"
+APP_URL="${APP_URL:-https://tahti.live}"
 
 check() {
   local label="$1"
