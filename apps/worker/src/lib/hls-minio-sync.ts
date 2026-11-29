@@ -54,7 +54,7 @@ async function ensureMasterPlaylist(channelDir: string, files: string[]): Promis
   const freeMasterBody = [
     '#EXTM3U',
     '#EXT-X-VERSION:3',
-    '#EXT-X-STREAM-INF:BANDWIDTH=192000,CODECS="mp3"',
+    '#EXT-X-STREAM-INF:BANDWIDTH=192000,CODECS="mp4a.40.34"',
     'stream-mp3-192.m3u8',
     '',
   ].join('\n')
