@@ -101,8 +101,12 @@ describe('purging unused media uploads', () => {
       headers: { cookie },
     })
     expect(res.json()).toEqual({ deleted: 2, freedBytes: 700 })
+    const withRenditions = (name: string) => [
+      key(name),
+      ...[256, 640, 1280].map((width) => `${key(name)}.w${width}.webp`),
+    ]
     expect(store.deleteUserMediaObject.mock.calls.map((c) => c[0]).sort()).toEqual(
-      [key('old-k4.jpg'), key('orphan-k3.png')].sort(),
+      [...withRenditions('old-k4.jpg'), ...withRenditions('orphan-k3.png')].sort(),
     )
   })
 
