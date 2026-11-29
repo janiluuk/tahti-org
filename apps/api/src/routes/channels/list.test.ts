@@ -17,6 +17,8 @@ describe('GET /api/v1/channels — live / replaying / recent tiers', () => {
   let deletedSlug: string
   let silentSlug: string
   let staleSlug: string
+  let pendingSlug: string
+  let emptySlug: string
 
   const airingNow = {
     nowPlayingTitle: 'Rotation Track',
@@ -101,6 +103,31 @@ describe('GET /api/v1/channels — live / replaying / recent tiers', () => {
     })
     await createSound(staleArtist.channel!.id, { isPublic: true })
 
+    // Rotation enabled but not started yet: no stream to play from the card.
+    const pendingArtist = await createTestArtist(prisma, {
+      email: `${PREFIX}pending@example.com`,
+      username: `${PREFIX}pending`,
+      tier: 'ARTIST',
+    })
+    pendingSlug = pendingArtist.channel!.slug
+    await prisma.channel.update({
+      where: { id: pendingArtist.channel!.id },
+      data: { state: 'OFFLINE', goneLiveAt: new Date(), fallbackEnabled: true, ...airingNow },
+    })
+    await createSound(pendingArtist.channel!.id, { isPublic: true })
+
+    // Rotation enabled, but the artist has no public sound for it to play.
+    const emptyArtist = await createTestArtist(prisma, {
+      email: `${PREFIX}empty@example.com`,
+      username: `${PREFIX}empty`,
+      tier: 'ARTIST',
+    })
+    emptySlug = emptyArtist.channel!.slug
+    await prisma.channel.update({
+      where: { id: emptyArtist.channel!.id },
+      data: { state: 'OFFLINE', goneLiveAt: new Date(), fallbackEnabled: true, ...airingNow },
+    })
+
     // Not live, no rotation configured — was live before but plays nothing now.
     const recentArtist = await createTestArtist(prisma, {
       email: `${PREFIX}recent@example.com`,
@@ -169,6 +196,20 @@ describe('GET /api/v1/channels — live / replaying / recent tiers', () => {
     expect(body.replaying.some((c) => c.slug === silentSlug)).toBe(false)
     expect(body.replaying.some((c) => c.slug === staleSlug)).toBe(false)
     expect(body.replaying.every((c) => c.nowPlaying !== null)).toBe(true)
+  })
+
+  it('drops OFFLINE fallback channels, which have no stream to play yet', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/v1/channels' })
+    expect(res.statusCode).toBe(200)
+    const body = res.json() as {
+      replaying: Array<{ slug: string; hlsUrl: string | null }>
+      recent: Array<{ slug: string }>
+    }
+
+    expect(body.replaying.some((c) => c.slug === pendingSlug)).toBe(false)
+    expect(body.replaying.some((c) => c.slug === emptySlug)).toBe(false)
+    expect(body.recent.some((c) => c.slug === emptySlug)).toBe(false)
+    expect(body.replaying.every((c) => c.hlsUrl !== null)).toBe(true)
   })
 
   it('excludes a deleted user’s channel from every tier', async () => {

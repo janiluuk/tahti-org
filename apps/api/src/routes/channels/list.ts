@@ -83,8 +83,9 @@ const channelListRoute: FastifyPluginAsync = async (fastify) => {
             where: {
               OR: [
                 { state: { not: 'LIVE' }, fallbackEnabled: true },
-                { state: 'LIVE', goneLiveAt: null, AND: [rotationHasSomethingToAir] },
+                { state: 'LIVE', goneLiveAt: null },
               ],
+              AND: [rotationHasSomethingToAir],
               user: { deletedAt: null },
             },
             orderBy: { goneLiveAt: 'desc' },
@@ -144,9 +145,13 @@ const channelListRoute: FastifyPluginAsync = async (fastify) => {
 
         return {
           live: liveChannels.map(toCard),
-          // A null nowPlaying means no track has aired for two minutes: the
-          // rotation is streaming silence, so the card could only error.
-          replaying: replayingChannels.map(toCard).filter((card) => card.nowPlaying !== null),
+          // A null hlsUrl means no rotation is running yet (OFFLINE until the
+          // fallback reconciler starts it); a null nowPlaying means no track has
+          // aired for two minutes, so the rotation streams silence. Either card
+          // could only error in a player.
+          replaying: replayingChannels
+            .map(toCard)
+            .filter((card) => card.hlsUrl !== null && card.nowPlaying !== null),
           recent: recentChannels.map(toCard),
         }
       })
