@@ -12,6 +12,7 @@ import {
   type SoundAudiencePerson,
 } from '@tahti/shared'
 import { availableUserWhere } from '@tahti/db'
+import { publicCollectionItemCountSelect } from '../collections/helpers.js'
 
 type PersonRow = {
   createdAt: Date
@@ -94,7 +95,7 @@ const soundAudienceRoutes: FastifyPluginAsync = async (fastify) => {
                   name: true,
                   coverUrl: true,
                   user: { select: { username: true, displayName: true } },
-                  _count: { select: { items: true } },
+                  _count: { select: publicCollectionItemCountSelect },
                 },
               }),
           !want('collections') ? 0 : fastify.prisma.collection.count({ where: collectionWhere }),

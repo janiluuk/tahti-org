@@ -18,6 +18,7 @@ import { resolveGatedPlaybackUrl } from '../../lib/playback-url.js'
 import { loadSoundEngagementCounts } from '../../lib/sound-engagement-counts.js'
 import { serializePublicReleaseTrackStem } from '../../lib/release-track-stems.js'
 import { userName } from '../../lib/safe-names.js'
+import { publicCollectionItemCountSelect } from '../collections/helpers.js'
 
 function displayGenre(item: { genre: string | null; genreCustom: string | null }) {
   return item.genreCustom?.trim() || item.genre?.trim() || null
@@ -107,7 +108,7 @@ const smartlinkRoutes: FastifyPluginAsync = async (fastify) => {
                   description: true,
                   coverUrl: true,
                   coverKey: true,
-                  _count: { select: { items: true } },
+                  _count: { select: publicCollectionItemCountSelect },
                 },
               },
             },

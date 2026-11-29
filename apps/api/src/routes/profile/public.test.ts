@@ -155,6 +155,47 @@ describe('GET /api/v1/u/:username/profile', () => {
     expect(body.collections.map((c) => c.name)).toEqual(['featured', 'b', 'a', 'c'])
   })
 
+  it('counts only the collection items a listener can see', async () => {
+    const artist = await createTestArtist(prisma, {
+      email: `${PREFIX}count@example.com`,
+      username: 'public-profile-count',
+    })
+    const sound = (title: string, data: { isPublic: boolean; status: 'READY' | 'PENDING' }) =>
+      prisma.sound.create({
+        data: {
+          channelId: artist.channel!.id,
+          title,
+          rawKey: `raw/${artist.id}/${title}.mp3`,
+          mp3Key: `mp3/${artist.id}/${title}.mp3`,
+          fileSizeBytes: 0,
+          ...data,
+        },
+      })
+    const visible = await sound('visible', { isPublic: true, status: 'READY' })
+    const hidden = await sound('hidden', { isPublic: false, status: 'READY' })
+    const pending = await sound('pending', { isPublic: true, status: 'PENDING' })
+    await prisma.collection.create({
+      data: {
+        userId: artist.id,
+        slug: `${PREFIX}count-sets`,
+        name: 'Sets',
+        isPublic: true,
+        items: {
+          create: [visible, hidden, pending].map((s, position) => ({ soundId: s.id, position })),
+        },
+      },
+    })
+
+    const res = await app.inject({ method: 'GET', url: '/api/v1/u/public-profile-count/profile' })
+    expect(res.statusCode).toBe(200)
+    const body = res.json() as {
+      collections: Array<{ slug: string; itemCount: number }>
+      linkPage: { sets: Array<{ slug: string; itemCount: number }> }
+    }
+    expect(body.collections.find((c) => c.slug === `${PREFIX}count-sets`)?.itemCount).toBe(1)
+    expect(body.linkPage.sets.find((c) => c.slug === `${PREFIX}count-sets`)?.itemCount).toBe(1)
+  })
+
   it('lists all ready sound items under tracks, flagging pinned ones', async () => {
     const artist = await prisma.user.findUniqueOrThrow({
       where: { username: 'public-profile-artist' },

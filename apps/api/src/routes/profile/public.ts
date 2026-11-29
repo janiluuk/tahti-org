@@ -28,6 +28,7 @@ import { stripeEnabled } from '../../lib/stripe.js'
 import { fetchGuardedFeed, parseFeedItems } from '../../lib/rss-feed.js'
 import { userName } from '../../lib/safe-names.js'
 import { buildPublicChannelMetrics } from '../../lib/artist-stats.js'
+import { publicCollectionItemCountSelect } from '../collections/helpers.js'
 
 interface GatedTrack {
   playUrl: string | null
@@ -287,7 +288,7 @@ async function buildPublicProfile(fastify: FastifyInstance, username: string) {
           isFeatured: true,
           paletteJson: true,
           colorSchemeJson: true,
-          _count: { select: { items: true } },
+          _count: { select: publicCollectionItemCountSelect },
         },
       },
     },
