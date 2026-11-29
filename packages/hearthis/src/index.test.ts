@@ -6,6 +6,7 @@ import {
   createHearthisClient,
   parseHearthisUsername,
   parseHearthisSetPermalink,
+  hearthisTrackArtworkUrl,
   loginToHearthis,
   uploadTrackToHearthis,
   HearthisLoginError,
@@ -314,5 +315,35 @@ describe('uploadTrackToHearthis', () => {
         { fetch: fetchMock },
       ),
     ).rejects.toThrow(/not supported/)
+  })
+})
+
+describe('hearthisTrackArtworkUrl', () => {
+  it('prefers the retina artwork, then artwork_url, then the thumbnails', () => {
+    expect(
+      hearthisTrackArtworkUrl({
+        artwork_url: 'https://img.hearthis.at/a.jpg',
+        artwork_url_retina: 'https://img.hearthis.at/a@2x.jpg',
+        thumb: 'https://img.hearthis.at/t.jpg',
+      }),
+    ).toBe('https://img.hearthis.at/a@2x.jpg')
+    expect(hearthisTrackArtworkUrl({ artwork_url: 'https://img.hearthis.at/a.jpg' })).toBe(
+      'https://img.hearthis.at/a.jpg',
+    )
+    expect(
+      hearthisTrackArtworkUrl({
+        artwork_url: '',
+        thumb_hires: ' https://img.hearthis.at/th.jpg ',
+        thumb: 'https://img.hearthis.at/t.jpg',
+      }),
+    ).toBe('https://img.hearthis.at/th.jpg')
+    expect(hearthisTrackArtworkUrl({ thumb: 'https://img.hearthis.at/t.jpg' })).toBe(
+      'https://img.hearthis.at/t.jpg',
+    )
+  })
+
+  it('is null when no field holds a URL', () => {
+    expect(hearthisTrackArtworkUrl({})).toBeNull()
+    expect(hearthisTrackArtworkUrl({ artwork_url: '  ', thumb: 'not-a-url' })).toBeNull()
   })
 })

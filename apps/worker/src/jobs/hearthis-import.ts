@@ -7,7 +7,7 @@ import { Readable } from 'node:stream'
 import { notifyJobOutcome, prisma, soundOwnerDefaults, assignPresetCovers } from '@tahti/db'
 import { isFinalAttempt } from '../lib/sound-processing-error.js'
 import { extensionFromDriveFile } from '@tahti/shared'
-import { createHearthisClient } from '@tahti/hearthis'
+import { createHearthisClient, hearthisTrackArtworkUrl } from '@tahti/hearthis'
 import { uploadStream } from '../lib/minio.js'
 import { enqueueTranscodeSound } from '../lib/queue.js'
 
@@ -95,6 +95,7 @@ export async function processHearthisImportJob(job: Job): Promise<void> {
         fileSizeBytes: BigInt(contentLength ?? 0),
         status: 'PENDING',
         source: 'HEARTHIS',
+        bannerUrl: hearthisTrackArtworkUrl(track),
         ...(await soundOwnerDefaults(prisma, channel.id)),
       },
       select: { id: true },

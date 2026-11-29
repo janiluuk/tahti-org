@@ -144,6 +144,27 @@ function parseHearthisTrackUrl(input: string): { user: string; track: string } |
   }
 }
 
+/**
+ * The best artwork URL hearthis.at sent for a track, or null when it sent
+ * none. `artwork_url`, `artwork_url_retina`, `thumb_hires` and `thumb` are
+ * all optional and can be blank, so reading `artwork_url` alone can leave a
+ * track that has art on a preset cover.
+ */
+export function hearthisTrackArtworkUrl(
+  track: Pick<HearthisTrack, 'artwork_url' | 'artwork_url_retina' | 'thumb_hires' | 'thumb'>,
+): string | null {
+  for (const candidate of [
+    track.artwork_url_retina,
+    track.artwork_url,
+    track.thumb_hires,
+    track.thumb,
+  ]) {
+    const url = typeof candidate === 'string' ? candidate.trim() : ''
+    if (/^https?:\/\//.test(url)) return url
+  }
+  return null
+}
+
 /** Normalizes a pasted hearthis.at profile URL or bare handle to a permalink. Null if malformed. */
 export function parseHearthisUsername(input: string): string | null {
   const trimmed = input.trim()
