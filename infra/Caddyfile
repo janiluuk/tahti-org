@@ -3,25 +3,35 @@
 	admin 0.0.0.0:2019
 }
 
-# SEC-008: HSTS + baseline CSP applied to every site block below via `import security_headers`.
+# SEC-008: HSTS + baseline headers on every site block below via `import security_headers`
+# (or `security_headers_base` plus an explicit CSP).
 #
 # HSTS is enforcing — safe by construction, since every *.tahti.live host is already
 # HTTPS-only (Caddy auto-TLS / on-demand TLS), so forcing HTTPS costs nothing.
 #
-# CSP ships in *report-only* mode deliberately. This app embeds a genuinely wide set of
+# The HTML CSP ships in *report-only* mode deliberately. This app embeds a genuinely wide set of
 # third-party origins (Stripe Checkout, Spotify/YouTube/Vimeo/Mixcloud iframes, MinIO-backed
 # cdn.tahti.live images, the chat.tahti.live WebSocket, inline styles from React) that an
 # enforcing policy could silently break in ways that can't be fully verified without
 # production traffic. Report-only gives real visibility (violations logged, nothing blocked)
 # — promote to enforcing `Content-Security-Policy` once a review of collected reports confirms
 # the allow-list is complete.
-(security_headers) {
+(security_headers_base) {
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
-		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https://api.tahti.live wss://chat.tahti.live https://*.tahti.live https://api.stripe.com; frame-src 'self' https://js.stripe.com https://open.spotify.com https://www.youtube.com https://player.vimeo.com https://www.mixcloud.com https://hearthis.at https://app.hearthis.at; frame-ancestors 'self'; base-uri 'self'"
 	}
+}
+
+# Usage: `import csp_report_only <matcher>` (`*` for every request).
+(csp_report_only) {
+	header {args[0]} Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https://api.tahti.live wss://chat.tahti.live https://*.tahti.live https://api.stripe.com; frame-src 'self' https://js.stripe.com https://open.spotify.com https://www.youtube.com https://player.vimeo.com https://www.mixcloud.com https://hearthis.at https://app.hearthis.at; frame-ancestors 'self'; base-uri 'self'"
+}
+
+(security_headers) {
+	import security_headers_base
+	import csp_report_only *
 }
 
 # ── Marketing site ────────────────────────────────────────────────────────────
@@ -39,7 +49,16 @@ tahti.live, www.tahti.live {
 
 # ── Artist API ────────────────────────────────────────────────────────────────
 api.tahti.live {
-	import security_headers
+	import security_headers_base
+	# The API answers JSON, redirects and media, plus a few HTML pages: the
+	# public Scalar reference (/, /api: inline style/script, jsdelivr bundle)
+	# and ops Swagger UI (/docs) keep the report-only policy. The bot OG pages
+	# (/api/og/*) are bare <meta> documents with no scripts, styles or
+	# subresources, so the enforced JSON policy cannot break them.
+	@api_docs_html path / /api /api/ /docs /docs/*
+	import csp_report_only @api_docs_html
+	@api_json not path / /api /api/ /docs /docs/*
+	header @api_json Content-Security-Policy "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
 	encode zstd gzip
 	# Internal ingest callbacks are Docker-network only (SEC-001).
 	@internal path /internal/*
