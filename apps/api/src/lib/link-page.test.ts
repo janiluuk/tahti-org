@@ -3,12 +3,14 @@
 
 import { describe, it, expect, vi } from 'vitest'
 
-vi.mock('../config.js', () => ({ config: { appUrl: 'https://app.tahti.live' } }))
+vi.mock('../config.js', () => ({
+  config: {
+    appUrl: 'https://app.tahti.live',
+    minio: { publicEndpoint: 'https://media.example', bucket: 'tahti' },
+  },
+}))
 vi.mock('./minio.js', () => ({
   presignedGetUrl: vi.fn(async (key: string) => `https://cdn.example/${key}`),
-}))
-vi.mock('./public-media-url.js', () => ({
-  publicMediaUrl: (key: string) => `https://media.example/${key}`,
 }))
 
 describe('resolvePublicLinkPage', () => {
@@ -105,5 +107,39 @@ describe('resolvePublicLinkPage', () => {
     expect(page.sounds.map((s) => s.id)).toEqual(['s3', 's1'])
     expect(page.sets.map((s) => s.id)).toEqual(['c2'])
     expect(page.playMode).toBe('open')
+  })
+
+  it('presigns set covers from coverKey first, like the profile does', async () => {
+    const { resolvePublicLinkPage } = await import('./link-page.js')
+    const collection = (id: string, coverUrl: string | null, coverKey: string | null) => ({
+      id,
+      slug: id,
+      name: id,
+      coverUrl,
+      coverKey,
+      _count: { items: 1 },
+    })
+    const page = await resolvePublicLinkPage({
+      username: 'yaniho',
+      socialLinks: null,
+      linkPageJson: { ownLinks: [], soundIds: [], setIds: [], playMode: 'open' },
+      sounds: [],
+      collections: [
+        collection(
+          'sets',
+          'https://media.example/tahti/artwork/artwork-05.webp',
+          'collections/janiluuk/sets/cover-ZMozxdai.png',
+        ),
+        collection('legacy', 'https://media.example/tahti/collections/old/cover.png', null),
+        collection('external', 'https://img.hearthis.at/cover.jpg', null),
+        collection('none', null, null),
+      ],
+    })
+    expect(page.sets.map((s) => s.coverUrl)).toEqual([
+      'https://cdn.example/collections/janiluuk/sets/cover-ZMozxdai.png',
+      'https://cdn.example/collections/old/cover.png',
+      'https://img.hearthis.at/cover.jpg',
+      null,
+    ])
   })
 })

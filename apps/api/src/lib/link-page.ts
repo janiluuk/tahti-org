@@ -14,7 +14,7 @@ import {
 import { resolveArtistUrl, resolveLinkPageUrl } from './artist-url.js'
 import { config } from '../config.js'
 import { presignedGetUrl } from './minio.js'
-import { publicMediaUrl } from './public-media-url.js'
+import { resolveCollectionCoverUrl } from './collection-cover.js'
 
 type SoundRow = {
   id: string
@@ -110,18 +110,16 @@ export async function resolvePublicLinkPage(opts: {
     pickedSets = opts.collections.slice(0, LINK_PAGE_DEFAULT_SETS)
   }
 
-  const sets = pickedSets.map((collection) => {
-    const coverUrl =
-      collection.coverUrl ?? (collection.coverKey ? publicMediaUrl(collection.coverKey) : null)
-    return {
+  const sets = await Promise.all(
+    pickedSets.map(async (collection) => ({
       id: collection.id,
       slug: collection.slug,
       name: collection.name,
-      coverUrl,
+      coverUrl: await resolveCollectionCoverUrl(collection),
       itemCount: collection._count.items,
       url: collectionPageUrl(opts.username, collection.slug),
-    }
-  })
+    })),
+  )
 
   return {
     playMode: configPage.playMode,
