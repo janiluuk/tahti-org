@@ -38,6 +38,21 @@ export async function channelsInDeadAirCooldown(channelIds: string[]): Promise<S
   }
 }
 
+async function takeRotationOffAir(
+  prisma: PrismaClient,
+  channelId: string,
+  broadcastId: string | null,
+): Promise<void> {
+  await stopOrchestratorChannel(channelId)
+  if (broadcastId) {
+    await endBroadcast(prisma, broadcastId)
+  }
+  await prisma.channel.update({
+    where: { id: channelId },
+    data: { state: 'OFFLINE', goneLiveAt: null },
+  })
+}
+
 export interface DeadAirChannel {
   id: string
   slug: string
@@ -56,14 +71,7 @@ export async function shutDownDeadAirChannel(
   prisma: PrismaClient,
   channel: DeadAirChannel,
 ): Promise<void> {
-  await stopOrchestratorChannel(channel.id)
-  if (channel.broadcastId) {
-    await endBroadcast(prisma, channel.broadcastId)
-  }
-  await prisma.channel.update({
-    where: { id: channel.id },
-    data: { state: 'OFFLINE', goneLiveAt: null },
-  })
+  await takeRotationOffAir(prisma, channel.id, channel.broadcastId)
 
   const client = createClient({ url: redisUrl() })
   await client.connect()
@@ -90,6 +98,33 @@ export async function shutDownDeadAirChannel(
       segmentAgeSec: channel.segmentAgeSec,
       restartsInWindow: channel.restartCount,
       cooldownSec: DEAD_AIR_COOLDOWN_SEC,
+    }),
+  )
+}
+
+/**
+ * Takes a rotation off the air once its last public sound is gone (made
+ * private, deleted, or taken down). No cooldown: the fallback reconciler only
+ * restarts a rotation that has something to play, so it comes back as soon as
+ * the artist publishes a sound again.
+ */
+export async function shutDownEmptyRotation(
+  prisma: PrismaClient,
+  channel: { id: string; slug: string; broadcastId: string | null },
+): Promise<void> {
+  await takeRotationOffAir(prisma, channel.id, channel.broadcastId)
+  console.warn(
+    JSON.stringify({
+      ...(channel.broadcastId
+        ? broadcastSessionLogFields({
+            broadcastId: channel.broadcastId,
+            channelId: channel.id,
+            slug: channel.slug,
+          })
+        : { channelId: channel.id, slug: channel.slug }),
+      component: 'channel-watchdog',
+      msg: 'rotation stopped: nothing public to play',
+      reason: 'no-playable-sounds',
     }),
   )
 }

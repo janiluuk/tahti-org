@@ -12,6 +12,7 @@ vi.mock('../lib/dead-air.js', () => ({
   channelsInDeadAirCooldown: vi.fn().mockResolvedValue(new Set()),
 }))
 
+import { playableRotationChannelWhere } from '@tahti/db'
 import { processChannelFallbackReconcilerJob } from './channel-fallback-reconciler.js'
 import { channelsInDeadAirCooldown } from '../lib/dead-air.js'
 import { spawnOrchestratorChannel } from '../lib/orchestrator.js'
@@ -50,7 +51,7 @@ describe('processChannelFallbackReconcilerJob', () => {
     expect(result).toEqual({ checked: 2, started: 1, coolingDown: 1 })
   })
 
-  it('queries OFFLINE fallback channels plus Tahti Selects, excluding Tahti Radio', async () => {
+  it('queries OFFLINE fallback channels with something to air plus Tahti Selects, excluding Tahti Radio', async () => {
     mockFindManyChannel.mockResolvedValue([])
 
     await processChannelFallbackReconcilerJob(fakePrisma(), {} as Job)
@@ -60,6 +61,7 @@ describe('processChannelFallbackReconcilerJob', () => {
         state: 'OFFLINE',
         OR: [{ fallbackEnabled: true }, { slug: 'tahti-selects' }],
         slug: { not: 'tahti-radio' },
+        AND: [playableRotationChannelWhere],
       },
       select: { id: true, slug: true },
     })

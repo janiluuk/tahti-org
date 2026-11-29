@@ -25,6 +25,7 @@ import {
   channelsInDeadAirCooldown,
   DEAD_AIR_COOLDOWN_SEC,
   shutDownDeadAirChannel,
+  shutDownEmptyRotation,
 } from './dead-air.js'
 
 const update = vi.fn()
@@ -65,6 +66,30 @@ describe('shutDownDeadAirChannel', () => {
       segmentAgeSec: 900,
       restartsInWindow: 3,
     })
+  })
+})
+
+describe('shutDownEmptyRotation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('stops the stream, ends the broadcast and goes OFFLINE without a cooldown', async () => {
+    await shutDownEmptyRotation(prisma, { id: 'ch-2', slug: 'empty', broadcastId: 'b-2' })
+
+    expect(stopChannel).toHaveBeenCalledWith('ch-2')
+    expect(endBroadcast).toHaveBeenCalledWith(prisma, 'b-2')
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'ch-2' },
+      data: { state: 'OFFLINE', goneLiveAt: null },
+    })
+    expect(redisSet).not.toHaveBeenCalled()
+    const entry = JSON.parse(String(vi.mocked(console.warn).mock.calls[0]![0]))
+    expect(entry).toMatchObject({ reason: 'no-playable-sounds', slug: 'empty' })
   })
 })
 
