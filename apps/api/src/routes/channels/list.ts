@@ -2,13 +2,23 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { notPrivateLiveChannelWhere } from '@tahti/db'
-import { ChannelListResponseSchema, openApiResponse, parseSocialLinksGenres } from '@tahti/shared'
+import { notPrivateLiveChannelWhere, playableRotationChannelWhere } from '@tahti/db'
+import {
+  ChannelListResponseSchema,
+  TAHTI_RADIO_SLUG,
+  openApiResponse,
+  parseSocialLinksGenres,
+} from '@tahti/shared'
 import { getCachedJson } from '../../lib/json-cache.js'
 import { config } from '../../config.js'
 import { liveHlsUrl } from '../../lib/stream-quality.js'
 
 const NOW_PLAYING_STALE_MS = 2 * 60 * 1000
+
+// Tahti Radio has no sounds of its own: it relays the Tahti Selects rotation.
+const rotationHasSomethingToAir = {
+  OR: [{ slug: TAHTI_RADIO_SLUG }, playableRotationChannelWhere],
+}
 
 const channelListRoute: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -75,6 +85,7 @@ const channelListRoute: FastifyPluginAsync = async (fastify) => {
                 { state: { not: 'LIVE' }, fallbackEnabled: true },
                 { state: 'LIVE', goneLiveAt: null },
               ],
+              AND: [rotationHasSomethingToAir],
               user: { deletedAt: null },
             },
             orderBy: { goneLiveAt: 'desc' },
@@ -134,7 +145,13 @@ const channelListRoute: FastifyPluginAsync = async (fastify) => {
 
         return {
           live: liveChannels.map(toCard),
-          replaying: replayingChannels.map(toCard),
+          // A null hlsUrl means no rotation is running yet (OFFLINE until the
+          // fallback reconciler starts it); a null nowPlaying means no track has
+          // aired for two minutes, so the rotation streams silence. Either card
+          // could only error in a player.
+          replaying: replayingChannels
+            .map(toCard)
+            .filter((card) => card.hlsUrl !== null && card.nowPlaying !== null),
           recent: recentChannels.map(toCard),
         }
       })

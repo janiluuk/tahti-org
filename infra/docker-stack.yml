@@ -288,7 +288,7 @@ services:
       CENTRIFUGO_HOST: chat
       PUBLIC_CDN_BASE: https://cdn.tahti.live
       PUBLIC_HLS_BASE: https://stream.tahti.live
-      APP_URL: https://app.tahti.live
+      APP_URL: https://tahti.live
       API_URL: https://api.tahti.live
       ICECAST_HOST: icecast:8000
       ICECAST_PUBLIC_URL: https://ingest-icecast.tahti.live

@@ -34,6 +34,12 @@ export const publicCollectionItemWhere = {
   ],
 }
 
+/** `_count` select for a public collection's `itemCount`: the items the
+ * public collection route lists, not private or withdrawn entries. */
+export const publicCollectionItemCountSelect = {
+  items: { where: publicCollectionItemWhere },
+}
+
 /** Collections anyone with the link may open: public ones, plus unlisted
  * ones, which stay out of profiles and discovery but work by link. A
  * suspended or deleted owner's collections open for nobody. */

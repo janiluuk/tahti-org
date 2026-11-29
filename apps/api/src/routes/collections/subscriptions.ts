@@ -9,7 +9,7 @@ import {
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { resolveCollectionCoverUrl } from '../../lib/collection-cover.js'
-import { linkReachableCollectionWhere } from './helpers.js'
+import { linkReachableCollectionWhere, publicCollectionItemCountSelect } from './helpers.js'
 
 const SUBSCRIPTIONS_LIMIT = 200
 
@@ -55,7 +55,7 @@ export const collectionSubscriptionRoutes: FastifyPluginAsync = async (fastify) 
               type: true,
               coverUrl: true,
               coverKey: true,
-              _count: { select: { items: true } },
+              _count: { select: publicCollectionItemCountSelect },
               user: { select: { username: true, displayName: true } },
             },
           },

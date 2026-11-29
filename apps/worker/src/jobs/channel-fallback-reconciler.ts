@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { Job } from 'bullmq'
-import type { PrismaClient } from '@tahti/db'
+import { playableRotationChannelWhere, type PrismaClient } from '@tahti/db'
 import { TAHTI_RADIO_SLUG, TAHTI_SELECTS_SLUG } from '@tahti/shared'
 import { spawnOrchestratorChannel } from '../lib/orchestrator.js'
 import { channelsInDeadAirCooldown } from '../lib/dead-air.js'
@@ -25,6 +25,9 @@ export interface ChannelFallbackReconcilerResult {
  * Tahti Radio is excluded — `radio-slot-switchover` owns its spawn/restart.
  * Tahti Selects is included here so an OFFLINE curated channel is brought back
  * with the rotation template (it has no dedicated minute job of its own).
+ * A channel with nothing public to air is skipped: its rotation would only
+ * stream silence, which still writes fresh segments and so never trips the
+ * watchdog's dead-air shutdown.
  */
 export async function processChannelFallbackReconcilerJob(
   prisma: PrismaClient,
@@ -35,6 +38,7 @@ export async function processChannelFallbackReconcilerJob(
       state: 'OFFLINE',
       OR: [{ fallbackEnabled: true }, { slug: TAHTI_SELECTS_SLUG }],
       slug: { not: TAHTI_RADIO_SLUG },
+      AND: [playableRotationChannelWhere],
     },
     select: { id: true, slug: true },
   })

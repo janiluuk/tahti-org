@@ -11,6 +11,7 @@ import {
   trackSourceFromMetadata,
   playbackKeyFromMetadata,
   hlsSegmentsAreStale,
+  nowPlayingTrackChanged,
 } from './now-playing-sync.js'
 
 describe('objectKeyFromUrl', () => {
@@ -127,5 +128,33 @@ describe('hlsSegmentsAreStale', () => {
 
     expect(await hlsSegmentsAreStale('chan-1', root)).toBe(false)
     await rm(root, { recursive: true, force: true })
+  })
+})
+
+describe('nowPlayingTrackChanged', () => {
+  const next = { soundId: 's2', title: 'Same Name', artistUsername: null }
+
+  it('treats a channel with no stored track as changed', () => {
+    expect(nowPlayingTrackChanged(null, next)).toBe(true)
+  })
+
+  it('compares by sound id once one is stored, even when titles match', () => {
+    const current = {
+      nowPlayingTitle: 'Same Name',
+      nowPlayingSoundId: 's1',
+      nowPlayingArtistUsername: null,
+    }
+    expect(nowPlayingTrackChanged(current, next)).toBe(true)
+    expect(nowPlayingTrackChanged({ ...current, nowPlayingSoundId: 's2' }, next)).toBe(false)
+  })
+
+  it('falls back to title and artist for rows synced before the id was stored', () => {
+    const current = {
+      nowPlayingTitle: 'Same Name',
+      nowPlayingSoundId: null,
+      nowPlayingArtistUsername: null,
+    }
+    expect(nowPlayingTrackChanged(current, next)).toBe(false)
+    expect(nowPlayingTrackChanged({ ...current, nowPlayingTitle: 'Other' }, next)).toBe(true)
   })
 })

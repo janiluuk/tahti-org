@@ -14,6 +14,7 @@ import { liveHlsUrl } from '../../lib/stream-quality.js'
 import { resolveColorScheme } from '@tahti/shared'
 import { getCachedJson } from '../../lib/json-cache.js'
 import { trackArtistName } from '../../lib/safe-names.js'
+import { findNowPlayingRotationIndex } from '../../lib/rotation-now-playing.js'
 import { privateLiveBroadcastSelect } from '@tahti/db'
 
 const channelGetRoute: FastifyPluginAsync = async (fastify) => {
@@ -66,6 +67,7 @@ function hidePrivateLive(view: ChannelView): ChannelView {
     nowPlaying: null,
     nowPlayingNext: null,
     nowPlayingTitle: null,
+    nowPlayingSoundId: null,
     nowPlayingArtistName: null,
     nowPlayingArtistUsername: null,
     nowPlayingArtworkUrl: null,
@@ -123,6 +125,7 @@ async function computeChannelView(fastify: FastifyInstance, slug: string) {
       showSiteBottomBar: true,
       showSiteHeader: true,
       nowPlayingTitle: true,
+      nowPlayingSoundId: true,
       nowPlayingArtistName: true,
       nowPlayingArtistUsername: true,
       nowPlayingArtworkUrl: true,
@@ -178,6 +181,7 @@ async function computeChannelView(fastify: FastifyInstance, slug: string) {
   const nowPlaying =
     nowPlayingFresh && channel.nowPlayingTitle && channel.nowPlayingArtistName
       ? {
+          soundId: channel.nowPlayingSoundId,
           title: channel.nowPlayingTitle,
           artistName: channel.nowPlayingArtistName,
           artistUsername: channel.nowPlayingArtistUsername,
@@ -188,7 +192,7 @@ async function computeChannelView(fastify: FastifyInstance, slug: string) {
       : null
 
   // Curated-rotation channels (Tahti Selects) play a fixed, ordered playlist —
-  // find the currently-playing entry by title and report the one after it.
+  // find the currently-playing entry and report the one after it.
   let nowPlayingNext: {
     title: string
     artistName: string
@@ -201,6 +205,7 @@ async function computeChannelView(fastify: FastifyInstance, slug: string) {
       select: {
         sound: {
           select: {
+            id: true,
             title: true,
             artistName: true,
             channel: {
@@ -211,7 +216,7 @@ async function computeChannelView(fastify: FastifyInstance, slug: string) {
       },
     })
     if (curated.length > 1) {
-      const idx = curated.findIndex((c) => c.sound.title === nowPlaying.title)
+      const idx = findNowPlayingRotationIndex(curated, nowPlaying)
       if (idx !== -1) {
         const next = curated[(idx + 1) % curated.length]!.sound
         nowPlayingNext = {

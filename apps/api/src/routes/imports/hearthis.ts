@@ -17,6 +17,7 @@ import {
   createHearthisClient,
   parseHearthisSetPermalink,
   parseHearthisUsername,
+  hearthisTrackArtworkUrl,
   type HearthisPlaylist,
   type HearthisTrack,
 } from '@tahti/hearthis'
@@ -50,7 +51,7 @@ function toTrackResult(track: HearthisTrack) {
     username: track.user.username,
     userPermalink: track.user.permalink,
     durationSec: Number.parseInt(track.duration, 10) || 0,
-    coverUrl: track.artwork_url ?? null,
+    coverUrl: hearthisTrackArtworkUrl(track),
     genre: track.genre ?? null,
     streamUrl: track.stream_url ?? null,
   }

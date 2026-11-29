@@ -169,6 +169,25 @@ export function playbackKeyFromMetadata(initialUri: string): string | null {
   return playbackKeyFromLocalCacheBasename(basename)
 }
 
+/** Whether the resolved track differs from the one stored on the channel.
+ * Rows synced before nowPlayingSoundId existed have no id, so those compare
+ * by title and artist instead of logging the first poll as a new play. */
+export function nowPlayingTrackChanged(
+  current: {
+    nowPlayingTitle: string | null
+    nowPlayingSoundId: string | null
+    nowPlayingArtistUsername: string | null
+  } | null,
+  next: { soundId: string; title: string; artistUsername: string | null },
+): boolean {
+  if (!current) return true
+  if (current.nowPlayingSoundId) return current.nowPlayingSoundId !== next.soundId
+  return (
+    current.nowPlayingTitle !== next.title ||
+    current.nowPlayingArtistUsername !== next.artistUsername
+  )
+}
+
 /** @returns whether the telnet command reached the container — the watchdog
  * uses this to count consecutive failures, separately from whatever the
  * response actually contained. */
@@ -209,15 +228,19 @@ async function syncChannelNowPlaying(channelId: string, containerName: string): 
 
   const current = await prisma.channel.findUnique({
     where: { id: channelId },
-    select: { nowPlayingTitle: true, nowPlayingArtistUsername: true },
+    select: { nowPlayingTitle: true, nowPlayingSoundId: true, nowPlayingArtistUsername: true },
   })
-  const trackChanged =
-    current?.nowPlayingTitle !== item.title || current?.nowPlayingArtistUsername !== artistUsername
+  const trackChanged = nowPlayingTrackChanged(current, {
+    soundId: item.id,
+    title: item.title,
+    artistUsername,
+  })
 
   await prisma.channel.update({
     where: { id: channelId },
     data: {
       nowPlayingTitle: item.title,
+      nowPlayingSoundId: item.id,
       nowPlayingArtistName: artistName,
       nowPlayingArtistUsername: artistUsername,
       nowPlayingArtworkUrl: item.bannerUrl,

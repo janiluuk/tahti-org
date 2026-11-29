@@ -20,8 +20,16 @@ import {
 import { config } from '../config.js'
 import { resolveArtistUrl } from '../lib/artist-url.js'
 import { resolveChannelUrl } from '../lib/channel-url.js'
-import { resolveCollectionCoverUrl } from '../lib/collection-cover.js'
-import { resolveReleaseArtworkUrl } from '../lib/release-artwork.js'
+import { collectionCoverKey } from '../lib/collection-cover.js'
+import {
+  type OgImage,
+  type OgImageSource,
+  ogImageForPage,
+  ogImageRedirectTarget,
+  pickOgImageSource,
+  publicOgImage,
+  stableOgImageUrl,
+} from '../lib/og-image.js'
 import { trackArtistName, userName } from '../lib/safe-names.js'
 
 function escapeHtml(text: string): string {
@@ -35,12 +43,17 @@ function escapeHtml(text: string): string {
 function ogPage(opts: {
   title: string
   description: string
-  image: string | null
+  image: OgImage | null
   url: string
   noindex?: boolean
 }): string {
   const { title, description, image, url } = opts
-  const imageTag = image ? `\n    <meta property="og:image" content="${escapeHtml(image)}" />` : ''
+  const imageTag = image
+    ? `\n    <meta property="og:image" content="${escapeHtml(image.url)}" />` +
+      (image.type
+        ? `\n    <meta property="og:image:type" content="${escapeHtml(image.type)}" />`
+        : '')
+    : ''
   const robotsTag = opts.noindex ? '\n    <meta name="robots" content="noindex" />' : ''
   return `<!doctype html>
 <html lang="en">
@@ -82,7 +95,107 @@ function notFoundPage(
 
 const CACHE_CONTROL = 'public, max-age=300'
 
+// Shorter than the presign lifetime in og-image.ts, so a cached redirect
+// never points at an expired URL.
+const IMAGE_REDIRECT_CACHE_CONTROL = 'public, max-age=300'
+
+const IMAGE_OWNER_SELECT = { avatarUrl: true, avatarPosterUrl: true, backdropUrl: true } as const
+
+type ImageOwner = {
+  avatarUrl: string | null
+  avatarPosterUrl: string | null
+  backdropUrl: string | null
+}
+
+// Avatars are mostly WebP and presets are WebP-only, so the static GIF
+// poster and the wide profile banner are the raster fallbacks before the
+// site image.
+function ownerImageCandidates(owner: ImageOwner): Array<string | null> {
+  return [owner.avatarUrl, owner.avatarPosterUrl, owner.backdropUrl]
+}
+
+function profileImage(owner: ImageOwner): OgImage {
+  return publicOgImage(ownerImageCandidates(owner))
+}
+
 const ogRoutes: FastifyPluginAsync = async (fastify) => {
+  function findCollection(slug: string) {
+    return fastify.prisma.collection.findUnique({
+      where: { slug },
+      select: {
+        name: true,
+        description: true,
+        isPublic: true,
+        visibility: true,
+        coverUrl: true,
+        coverKey: true,
+        user: { select: { username: true, displayName: true, ...IMAGE_OWNER_SELECT } },
+      },
+    })
+  }
+
+  function isPreviewable(collection: { isPublic: boolean; visibility: string }): boolean {
+    return collection.isPublic || collection.visibility === 'UNLISTED'
+  }
+
+  function collectionImageSource(collection: {
+    coverUrl: string | null
+    coverKey: string | null
+    user: ImageOwner
+  }): OgImageSource | null {
+    const key = collectionCoverKey(collection)
+    return pickOgImageSource([
+      key ? { key } : collection.coverUrl,
+      ...ownerImageCandidates(collection.user),
+    ])
+  }
+
+  function findPublishedRelease(smartLinkSlug: string) {
+    return fastify.prisma.release.findFirst({
+      where: { smartLinkSlug, state: 'PUBLISHED' },
+      select: {
+        title: true,
+        description: true,
+        artworkUrl: true,
+        artworkKey: true,
+        user: { select: { username: true, displayName: true, ...IMAGE_OWNER_SELECT } },
+      },
+    })
+  }
+
+  // Releases have no raster rendition of an SVG cover, so an SVG falls
+  // through to the artist avatar and then the site image.
+  function releaseImageSource(release: {
+    artworkUrl: string | null
+    artworkKey: string | null
+    user: ImageOwner
+  }): OgImageSource | null {
+    return pickOgImageSource([
+      release.artworkKey ? { key: release.artworkKey } : release.artworkUrl,
+      ...ownerImageCandidates(release.user),
+    ])
+  }
+
+  fastify.get('/api/og/image/release/:smartLinkSlug', async (request, reply) => {
+    const routeParams = parseRouteParams(SmartLinkSlugParamSchema, request.params)
+    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+    const release = await findPublishedRelease(routeParams.smartLinkSlug)
+    const target = await ogImageRedirectTarget(release ? releaseImageSource(release) : null)
+    reply.header('Cache-Control', IMAGE_REDIRECT_CACHE_CONTROL)
+    return reply.redirect(target, 302)
+  })
+
+  fastify.get('/api/og/image/collection/:slug', async (request, reply) => {
+    const routeParams = parseRouteParams(SlugParamSchema, request.params)
+    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+    const collection = await findCollection(routeParams.slug)
+    const target = await ogImageRedirectTarget(
+      collection && isPreviewable(collection) ? collectionImageSource(collection) : null,
+    )
+    reply.header('Cache-Control', IMAGE_REDIRECT_CACHE_CONTROL)
+    return reply.redirect(target, 302)
+  })
+
   fastify.get('/api/og/channel/:slug', async (request, reply) => {
     const routeParams = parseRouteParams(SlugParamSchema, request.params)
     if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
@@ -92,7 +205,7 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
     const channel = await fastify.prisma.channel.findUnique({
       where: { slug },
       select: {
-        user: { select: { username: true, displayName: true, bio: true, avatarUrl: true } },
+        user: { select: { username: true, displayName: true, bio: true, ...IMAGE_OWNER_SELECT } },
       },
     })
     if (!channel) return notFoundPage(reply, url)
@@ -104,7 +217,7 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
         title: `${name} live on Tahti`,
         description:
           channel.user.bio || `Listen to ${name}'s live channel, sound, and programme on Tahti.`,
-        image: channel.user.avatarUrl,
+        image: profileImage(channel.user),
         url,
       }),
     )
@@ -118,7 +231,7 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
 
     const user = await fastify.prisma.user.findUnique({
       where: { username },
-      select: { username: true, displayName: true, bio: true, avatarUrl: true },
+      select: { username: true, displayName: true, bio: true, ...IMAGE_OWNER_SELECT },
     })
     if (!user) return notFoundPage(reply, url)
     const name = userName(user)
@@ -129,7 +242,7 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
         title: `${name} on Tahti`,
         description:
           user.bio || `Explore ${name}'s music, releases, collections, and live channel on Tahti.`,
-        image: user.avatarUrl,
+        image: profileImage(user),
         url,
       }),
     )
@@ -141,19 +254,13 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
     const { smartLinkSlug } = routeParams
     const url = `${config.appUrl.replace(/\/$/, '')}/r/${smartLinkSlug}`
 
-    const release = await fastify.prisma.release.findFirst({
-      where: { smartLinkSlug, state: 'PUBLISHED' },
-      select: {
-        title: true,
-        description: true,
-        artworkUrl: true,
-        artworkKey: true,
-        user: { select: { username: true, displayName: true, avatarUrl: true } },
-      },
-    })
+    const release = await findPublishedRelease(smartLinkSlug)
     if (!release) return notFoundPage(reply, url)
 
-    const image = (await resolveReleaseArtworkUrl(release)) ?? release.user.avatarUrl
+    const image = ogImageForPage(
+      releaseImageSource(release),
+      stableOgImageUrl('release', smartLinkSlug),
+    )
     reply.header('Cache-Control', CACHE_CONTROL)
     return reply.type('text/html').send(
       ogPage({
@@ -187,7 +294,9 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
         description: true,
         bannerUrl: true,
         channel: {
-          select: { user: { select: { username: true, displayName: true, avatarUrl: true } } },
+          select: {
+            user: { select: { username: true, displayName: true, ...IMAGE_OWNER_SELECT } },
+          },
         },
       },
     })
@@ -199,7 +308,7 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
       ogPage({
         title: `${track.title} by ${artist} on Tahti`,
         description: track.description || `Listen to ${track.title} by ${artist} on Tahti.`,
-        image: track.bannerUrl ?? track.channel.user.avatarUrl,
+        image: publicOgImage([track.bannerUrl, ...ownerImageCandidates(track.channel.user)]),
         url,
       }),
     )
@@ -224,7 +333,7 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
         title: `${venue.name}, ${venue.city} on Tahti`,
         description:
           venue.description || `Live sets and upcoming broadcasts from ${venue.name} on Tahti.`,
-        image: venue.photos[0] ?? null,
+        image: publicOgImage(venue.photos),
         url,
       }),
     )
@@ -239,25 +348,15 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
     if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
     const { slug } = routeParams
 
-    const collection = await fastify.prisma.collection.findUnique({
-      where: { slug },
-      select: {
-        name: true,
-        description: true,
-        isPublic: true,
-        visibility: true,
-        coverUrl: true,
-        coverKey: true,
-        user: { select: { username: true, displayName: true, avatarUrl: true } },
-      },
-    })
+    const collection = await findCollection(slug)
     const fallbackUrl = `${config.appUrl.replace(/\/$/, '')}/u/${collection?.user.username ?? ''}/c/${slug}`
-    if (!collection || (!collection.isPublic && collection.visibility !== 'UNLISTED')) {
-      return notFoundPage(reply, fallbackUrl)
-    }
+    if (!collection || !isPreviewable(collection)) return notFoundPage(reply, fallbackUrl)
 
     const url = `${config.appUrl.replace(/\/$/, '')}/u/${collection.user.username}/c/${slug}`
-    const image = (await resolveCollectionCoverUrl(collection)) ?? collection.user.avatarUrl
+    const image = ogImageForPage(
+      collectionImageSource(collection),
+      stableOgImageUrl('collection', slug),
+    )
     const owner = userName(collection.user)
     reply.header('Cache-Control', CACHE_CONTROL)
     return reply.type('text/html').send(

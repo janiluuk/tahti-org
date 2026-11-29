@@ -91,7 +91,7 @@ describe('syncChannelHlsToMinio', () => {
     const master = await import('node:fs/promises').then((fs) =>
       fs.readFile(join(root, channelId, 'master.m3u8'), 'utf8'),
     )
-    expect(master).toContain('#EXT-X-STREAM-INF:BANDWIDTH=192000,CODECS="mp3"')
+    expect(master).toContain('#EXT-X-STREAM-INF:BANDWIDTH=192000,CODECS="mp4a.40.34"')
     expect(master).toContain(
       '#EXT-X-STREAM-INF:BANDWIDTH=320000,AVERAGE-BANDWIDTH=320000,CODECS="mp4a.40.2"',
     )
@@ -100,6 +100,8 @@ describe('syncChannelHlsToMinio', () => {
       fs.readFile(join(root, channelId, 'master-free.m3u8'), 'utf8'),
     )
     expect(freeMaster).not.toContain('stream-aac-320.m3u8')
+    expect(freeMaster).toContain('#EXT-X-STREAM-INF:BANDWIDTH=192000,CODECS="mp4a.40.34"')
+    expect(freeMaster).not.toContain('CODECS="mp3"')
   })
 })
 

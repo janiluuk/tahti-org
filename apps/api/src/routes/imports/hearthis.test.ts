@@ -36,7 +36,9 @@ const { mockSearch, mockGetUserTracks, mockGetUserPlaylists, mockGetSetTracks, m
     mockGetTrackByUrl: vi.fn(),
   }))
 
-vi.mock('@tahti/hearthis', () => ({
+vi.mock('@tahti/hearthis', async (importOriginal) => ({
+  hearthisTrackArtworkUrl: (await importOriginal<typeof import('@tahti/hearthis')>())
+    .hearthisTrackArtworkUrl,
   createHearthisClient: () => ({
     search: mockSearch,
     getUserTracks: mockGetUserTracks,
@@ -291,6 +293,23 @@ describe('hearthis.at mixed-source import', () => {
     expect(sound?.source).toBe('HEARTHIS_EMBED')
     expect(sound?.embedProvider).toBe('HEARTHIS')
     expect(sound?.qualityBadge).toBe('EMBED_ONLY')
+  })
+
+  it('uses the hearthis.at thumbnail as the cover when artwork_url is blank', async () => {
+    mockGetTrackByUrl.mockResolvedValueOnce({
+      ...SAMPLE_TRACK,
+      artwork_url: '',
+      thumb: 'https://img.hearthis.at/thumb.jpg',
+    })
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/imports/hearthis/add',
+      headers: { cookie },
+      payload: { collectionId, trackUrl: 'https://hearthis.at/candana-dj/credo/' },
+    })
+    expect(res.statusCode).toBe(201)
+    const sound = await prisma.sound.findUnique({ where: { id: res.json().soundId } })
+    expect(sound?.bannerUrl).toBe('https://img.hearthis.at/thumb.jpg')
   })
 
   it("starts an added track with the owner's comment and top-list settings", async () => {

@@ -10,6 +10,7 @@ vi.mock('../lib/orchestrator.js', () => ({
 
 vi.mock('../lib/dead-air.js', () => ({
   shutDownDeadAirChannel: vi.fn().mockResolvedValue(undefined),
+  shutDownEmptyRotation: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock('../lib/hls-segment-age.js', () => ({
@@ -37,13 +38,19 @@ vi.mock('redis', () => ({
 
 import { processChannelWatchdogJob } from './channel-watchdog.js'
 import { restartChannelLiquidsoap } from '../lib/orchestrator.js'
-import { shutDownDeadAirChannel } from '../lib/dead-air.js'
+import { shutDownDeadAirChannel, shutDownEmptyRotation } from '../lib/dead-air.js'
 import { hlsSegmentAgeSecFromMinio } from '../lib/hls-segment-age.js'
 
 const mockFindMany = vi.fn()
+const mockFindEmptyRotations = vi.fn()
 
 function fakePrisma() {
-  return { channel: { findMany: mockFindMany } } as never
+  return {
+    channel: {
+      findMany: (args: { where: { NOT?: unknown } }) =>
+        args.where.NOT ? mockFindEmptyRotations(args) : mockFindMany(args),
+    },
+  } as never
 }
 
 function liveChannel(
@@ -63,6 +70,7 @@ describe('processChannelWatchdogJob', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     restartTimestamps.length = 0
+    mockFindEmptyRotations.mockResolvedValue([])
     vi.mocked(hlsSegmentAgeSecFromMinio).mockResolvedValue(null)
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -161,6 +169,32 @@ describe('processChannelWatchdogJob', () => {
       'tahti-radio',
       'b-tahti-radio',
       'channel',
+    )
+  })
+
+  it('stops a rotation that has nothing public left to play', async () => {
+    mockFindEmptyRotations.mockResolvedValue([
+      { id: 'ch-empty', slug: 'empty', broadcasts: [{ id: 'b-empty' }] },
+    ])
+    mockFindMany.mockResolvedValue([])
+
+    const result = await processChannelWatchdogJob(fakePrisma(), {} as Job)
+
+    expect(result).toEqual({ checked: 0, restarted: 0, skipped: 0, shutDown: 1 })
+    expect(shutDownEmptyRotation).toHaveBeenCalledWith(expect.anything(), {
+      id: 'ch-empty',
+      slug: 'empty',
+      broadcastId: 'b-empty',
+    })
+    const emptyQuery = mockFindEmptyRotations.mock.calls[0]![0] as {
+      where: { goneLiveAt: null; slug: { notIn: string[] } }
+    }
+    expect(emptyQuery.where.goneLiveAt).toBeNull()
+    expect(emptyQuery.where.slug.notIn).toEqual(
+      expect.arrayContaining(['tahti-radio', 'tahti-selects']),
+    )
+    expect(mockFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { state: 'LIVE', id: { notIn: ['ch-empty'] } } }),
     )
   })
 })

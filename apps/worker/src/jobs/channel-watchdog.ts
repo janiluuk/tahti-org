@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { Job } from 'bullmq'
-import type { PrismaClient } from '@tahti/db'
+import { playableRotationChannelWhere, type PrismaClient } from '@tahti/db'
 import { createClient } from 'redis'
 import { hlsSegmentAgeSecFromFs, hlsSegmentAgeSecFromMinio } from '../lib/hls-segment-age.js'
 import { broadcastSessionLogFields, TAHTI_RADIO_SLUG, TAHTI_SELECTS_SLUG } from '@tahti/shared'
 import { restartChannelLiquidsoap } from '../lib/orchestrator.js'
-import { shutDownDeadAirChannel } from '../lib/dead-air.js'
+import { shutDownDeadAirChannel, shutDownEmptyRotation } from '../lib/dead-air.js'
 
 const STALE_SEC = parseInt(process.env.HLS_STALE_SECONDS ?? '20', 10)
 const HLS_ROOT = process.env.HLS_SEGMENT_ROOT ?? ''
@@ -89,8 +89,42 @@ export async function processChannelWatchdogJob(
   prisma: PrismaClient,
   _job: Job,
 ): Promise<{ checked: number; restarted: number; skipped: number; shutDown: number }> {
+  // Silent filler keeps writing fresh segments, so the stale-segment check
+  // below never catches a rotation that has run out of public sounds.
+  const emptyRotations = await prisma.channel.findMany({
+    where: {
+      state: 'LIVE',
+      goneLiveAt: null,
+      slug: { notIn: [...ALWAYS_ON_SLUGS] },
+      NOT: playableRotationChannelWhere,
+    },
+    select: {
+      id: true,
+      slug: true,
+      broadcasts: {
+        where: { endedAt: null },
+        orderBy: { startedAt: 'desc' },
+        take: 1,
+        select: { id: true },
+      },
+    },
+  })
+  const stopped = new Set<string>()
+  for (const ch of emptyRotations) {
+    try {
+      await shutDownEmptyRotation(prisma, {
+        id: ch.id,
+        slug: ch.slug,
+        broadcastId: ch.broadcasts[0]?.id ?? null,
+      })
+      stopped.add(ch.id)
+    } catch (err) {
+      console.error(`[channel-watchdog] empty-rotation shutdown failed for ${ch.slug}:`, err)
+    }
+  }
+
   const live = await prisma.channel.findMany({
-    where: { state: 'LIVE' },
+    where: { state: 'LIVE', id: { notIn: [...stopped] } },
     select: {
       id: true,
       slug: true,
@@ -109,7 +143,7 @@ export async function processChannelWatchdogJob(
 
   let restarted = 0
   let skipped = 0
-  let shutDown = 0
+  let shutDown = stopped.size
 
   for (const ch of live) {
     const broadcast = ch.broadcasts[0]
