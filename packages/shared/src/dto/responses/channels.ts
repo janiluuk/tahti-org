@@ -131,6 +131,9 @@ export const PublicChannelViewSchema = z.object({
   // live artist is on air (the booking is the source of truth there instead).
   nowPlaying: z
     .object({
+      /** Sound the poller resolved this track to; null for a sync recorded
+       * before the id was stored. Match rotation entries by this first. */
+      soundId: z.string().nullable(),
       title: z.string(),
       artistName: z.string(),
       artistUsername: z.string().nullable(),

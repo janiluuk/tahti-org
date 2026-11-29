@@ -24,6 +24,7 @@ import { getRadioFeatureHistory } from '../../lib/radio-feature.js'
 import { resolveGatedPlaybackUrl } from '../../lib/playback-url.js'
 import { resolveChannelUrl } from '../../lib/channel-url.js'
 import { trackArtistName, userName } from '../../lib/safe-names.js'
+import { findNowPlayingRotationIndex } from '../../lib/rotation-now-playing.js'
 import { availableUserWhere } from '../../lib/listed-artist.js'
 import { privateLiveBroadcastSelect } from '@tahti/db'
 
@@ -514,6 +515,7 @@ const radioRoutes: FastifyPluginAsync = async (fastify) => {
         select: {
           userId: true,
           nowPlayingTitle: true,
+          nowPlayingSoundId: true,
           nowPlayingArtistName: true,
           nowPlayingArtistUsername: true,
           nowPlayingArtworkUrl: true,
@@ -533,6 +535,7 @@ const radioRoutes: FastifyPluginAsync = async (fastify) => {
       const track =
         fresh && channel.nowPlayingTitle && channel.nowPlayingArtistName
           ? {
+              soundId: channel.nowPlayingSoundId,
               title: channel.nowPlayingTitle,
               artistName: channel.nowPlayingArtistName,
               artistUsername: channel.nowPlayingArtistUsername,
@@ -564,7 +567,7 @@ const radioRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       const channel = await fastify.prisma.channel.findUnique({
         where: { slug: request.params.channelSlug },
-        select: { id: true, nowPlayingTitle: true },
+        select: { id: true, nowPlayingTitle: true, nowPlayingSoundId: true },
       })
       if (!channel) return reply.status(404).send({ error: 'Show not found' })
 
@@ -575,6 +578,7 @@ const radioRoutes: FastifyPluginAsync = async (fastify) => {
           id: true,
           sound: {
             select: {
+              id: true,
               title: true,
               artistName: true,
               bannerUrl: true,
@@ -585,9 +589,10 @@ const radioRoutes: FastifyPluginAsync = async (fastify) => {
       })
       if (items.length === 0) return reply.send([])
 
-      const currentIdx = channel.nowPlayingTitle
-        ? items.findIndex((item) => item.sound.title === channel.nowPlayingTitle)
-        : -1
+      const currentIdx = findNowPlayingRotationIndex(items, {
+        soundId: channel.nowPlayingSoundId,
+        title: channel.nowPlayingTitle,
+      })
       const startIdx = currentIdx === -1 ? 0 : (currentIdx + 1) % items.length
       const rotated = [...items.slice(startIdx), ...items.slice(0, startIdx)]
       // A full rotation wraps back around to the current track itself

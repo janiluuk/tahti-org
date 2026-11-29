@@ -1770,6 +1770,10 @@ model Channel {
   // since a live show's identity/artwork comes from the booking instead.
 
   nowPlayingTitle           String?
+  /// Sound the now-playing fields were resolved from. No foreign key: a
+  /// deleted or replaced sound just stops matching and callers fall back to
+  /// nowPlayingTitle, instead of the poller write failing on a stale id.
+  nowPlayingSoundId         String?
   nowPlayingArtistName      String?
   nowPlayingArtistUsername  String?
   nowPlayingArtworkUrl      String?

@@ -136,6 +136,7 @@ export type RadioShowDetail = z.infer<typeof RadioShowDetailSchema>
  * independently-pollable endpoint so RadioShowView doesn't have to
  * re-fetch the full show payload (past/upcoming episodes) on every poll. */
 export const RadioShowNowPlayingTrackSchema = z.object({
+  soundId: z.string().nullable(),
   title: z.string(),
   artistName: z.string(),
   artistUsername: z.string().nullable(),

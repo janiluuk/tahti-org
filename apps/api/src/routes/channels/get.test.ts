@@ -204,6 +204,7 @@ describe('GET /api/channels/:slug', () => {
       where: { slug: 'channel-get-testuser' },
       data: {
         nowPlayingTitle: 'Monster Parade',
+        nowPlayingSoundId: 'sound-monster-parade',
         nowPlayingArtistName: 'Tahti Selects',
         nowPlayingArtworkUrl: 'https://cdn.tahti.live/tahti/sound/x/banner.jpg',
         nowPlayingUpdatedAt: syncedAt,
@@ -217,6 +218,7 @@ describe('GET /api/channels/:slug', () => {
     expect(res.statusCode).toBe(200)
     const body = res.json()
     expect(body.nowPlaying).toEqual({
+      soundId: 'sound-monster-parade',
       title: 'Monster Parade',
       artistName: 'Tahti Selects',
       artistUsername: null,
@@ -236,6 +238,7 @@ describe('GET /api/channels/:slug', () => {
       where: { slug: 'channel-get-testuser' },
       data: {
         nowPlayingTitle: null,
+        nowPlayingSoundId: null,
         nowPlayingArtistName: null,
         nowPlayingArtworkUrl: null,
         nowPlayingUpdatedAt: null,
