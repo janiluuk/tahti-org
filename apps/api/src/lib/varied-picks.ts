@@ -11,6 +11,19 @@ const PLAYABLE_PUBLIC: Prisma.SoundWhereInput = {
   OR: [{ mp3Key: { not: null } }, { flacKey: { not: null } }],
 }
 
+/** Seeded demo profiles (`scripts/seed-beta-artists.ts`): placeholder audio
+ * and generated covers with the artist's name printed on them, so they never
+ * belong in a curated selection. */
+const PLACEHOLDER_ARTIST: Prisma.UserWhereInput = {
+  OR: [{ email: { endsWith: '@beta.tahti.live' } }, { displayName: { contains: '[BETA]' } }],
+}
+
+/** Generated SVG covers carry printed text; a pick shows the default
+ * artwork instead only when there is no cover at all. */
+const REAL_OR_NO_COVER: Prisma.SoundWhereInput = {
+  OR: [{ bannerUrl: null }, { NOT: { bannerUrl: { endsWith: '.svg' } } }],
+}
+
 /** How far down the newest uploads to look when the top list runs short;
  * a single album import can be dozens of rows from one artist. */
 const NEWEST_SCAN = 300
@@ -61,7 +74,8 @@ export function interleaveArtists<T extends ArtistCandidate>(candidates: T[]): T
 
 /** Playable public sounds by listed artists for a curated rotation: most
  * played first, then newest, never more than one per artist. Sounds owned by
- * `excludedUserIds` or on `excludedChannelIds` are left out. */
+ * `excludedUserIds` or on `excludedChannelIds`, demo profiles and sounds with
+ * a generated text cover are left out. */
 export async function selectVariedSoundIds(
   prisma: PrismaClient,
   options: {
@@ -79,6 +93,7 @@ export async function selectVariedSoundIds(
       ...listedArtistSoundWhere.channel,
       ...(options.excludedUserIds?.length ? { userId: { notIn: options.excludedUserIds } } : {}),
     },
+    AND: [{ NOT: { channel: { user: PLACEHOLDER_ARTIST } } }, REAL_OR_NO_COVER],
   }
 
   const ranked = await buildTopList(prisma, { limit: 100 })

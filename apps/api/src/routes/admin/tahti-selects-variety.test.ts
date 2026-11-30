@@ -11,6 +11,7 @@ import { prisma } from '@tahti/db'
 import { TAHTI_SELECTS_SLUG } from '@tahti/shared'
 import { buildApp } from '../../server.js'
 import { invalidateCachedJson } from '../../lib/json-cache.js'
+import { selectVariedSoundIds } from '../../lib/varied-picks.js'
 import {
   cleanupUsersByEmailPrefix,
   createTestArtist,
@@ -30,6 +31,9 @@ describe('Tahti Selects picks a varied selection', () => {
   let albumSoundIds: string[] = []
   let selectsChannelId: string
   let saved: SavedItem[] = []
+  let soloSoundId: string
+  let placeholderSoundId: string
+  let textCoverSoundId: string
 
   async function playable(channelId: string, title: string) {
     const sound = await prisma.sound.create({
@@ -99,7 +103,24 @@ describe('Tahti Selects picks a varied selection', () => {
       email: `${PREFIX}solo@example.com`,
       username: `${PREFIX}solo`,
     })
-    await playable(solo.channel!.id, 'solo-single')
+    soloSoundId = await playable(solo.channel!.id, 'solo-single')
+
+    const placeholder = await createTestArtist(prisma, {
+      email: `${PREFIX}placeholder@example.com`,
+      username: `${PREFIX}placeholder`,
+      displayName: 'Demo Artist [BETA]',
+    })
+    placeholderSoundId = await playable(placeholder.channel!.id, 'placeholder-take')
+
+    const textCover = await createTestArtist(prisma, {
+      email: `${PREFIX}text-cover@example.com`,
+      username: `${PREFIX}text-cover`,
+    })
+    textCoverSoundId = await playable(textCover.channel!.id, 'text-cover-take')
+    await prisma.sound.update({
+      where: { id: textCoverSoundId },
+      data: { bannerUrl: `https://cdn.test/tahti/archive/${PREFIX}text-cover/cover.svg` },
+    })
   })
 
   afterAll(async () => {
@@ -159,5 +180,12 @@ describe('Tahti Selects picks a varied selection', () => {
     expect(ids.length).toBeGreaterThan(1)
     expect(ids).not.toContain(albumSoundIds[1])
     expect(ids).not.toContain(albumSoundIds[2])
+  })
+
+  it('never picks demo profiles or sounds with a generated text cover', async () => {
+    const ids = await selectVariedSoundIds(prisma, { limit: 500 })
+    expect(ids).toContain(soloSoundId)
+    expect(ids).not.toContain(placeholderSoundId)
+    expect(ids).not.toContain(textCoverSoundId)
   })
 })
