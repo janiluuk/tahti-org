@@ -6,6 +6,10 @@ Completed work lands here — **append, never overwrite**. Active work stays in 
 Each entry is a compact dated section (original filename + what shipped). Do not paste full
 session transcripts. Leftover open items go to `docs/remaining-work.md` or a new todo file.
 
+## 2026-11-30 — Helsinki events importer: daily refresh
+
+From `events-import-daily.md` (tracked in tahti-player). `import-helsinki-music-events` now runs daily at 03:35 (was every 6 h) and refreshes what it imported earlier: a rescheduled event moves (only start, end, place and location are overwritten, so board edits to title and text stay), an event the city cancelled or deleted is dropped when it is still a draft and marked `CANCELLED` when published, found from the listing or by a single lookup (404 or `deleted`; at most 50 per run, none beyond a capped fetch). An empty response or a failed lookup never changes existing rows; fetches retry 3 times with growing delay, then fail the run. Paging follows `meta.next` up to 10 pages; the per-run cap is `HELSINKI_EVENTS_PER_RUN` (default 100). Import stays DRAFT for board review. Not done: wider sources than the Helsinki music keyword, ranking and dedupe of multi-night runs, repeated-failure alert, production run.
+
 ## 2026-11-23 — Artwork preset covers: production backfill
 
 From `artwork-preset-covers.md`. Ran `apps/api/scripts/backfill-preset-covers.ts`
@@ -1099,7 +1103,3 @@ every 6 h imports upcoming Helsinki Linked Events music events (yso:p1808,
 single events only, CC BY 4.0 attribution) as DRAFT `ArtistEvent`s hosted by
 the `tahti` account. `(sourceKey|externalSource, externalId)` uniques prevent
 duplicates (migration 20261124020000).
-
-## 2026-11-30 — Helsinki events importer: daily refresh
-
-From `events-import-daily.md` (tracked in tahti-player). `import-helsinki-music-events` now runs daily at 03:35 (was every 6 h) and refreshes what it imported earlier: a rescheduled event moves (only start, end, place and location are overwritten, so board edits to title and text stay), an event the city cancelled or deleted is dropped when it is still a draft and marked `CANCELLED` when published, found from the listing or by a single lookup (404 or `deleted`; at most 50 per run, none beyond a capped fetch). An empty response or a failed lookup never changes existing rows; fetches retry 3 times with growing delay, then fail the run. Paging follows `meta.next` up to 10 pages; the per-run cap is `HELSINKI_EVENTS_PER_RUN` (default 100). Import stays DRAFT for board review. Not done: wider sources than the Helsinki music keyword, ranking and dedupe of multi-night runs, repeated-failure alert, production run.
