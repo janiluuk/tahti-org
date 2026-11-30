@@ -32,6 +32,11 @@ describe('Tahti Selects drops tracks the artist withdrew', () => {
     await prisma.sound.update({ where: { id: kept.id }, data: { peaks: [9, 250, 40] } })
     const withdrawn = await createReadySound(prisma, artist.channel!.id, 'Withdrawn by artist')
     await prisma.sound.update({ where: { id: withdrawn.id }, data: { isPublic: false } })
+    const yaniho = await createTestArtist(prisma, {
+      email: `${PREFIX}yaniho@example.com`,
+      username: 'yaniho',
+    })
+    const yanihoSound = await createReadySound(prisma, yaniho.channel!.id, 'Yaniho track')
     await prisma.curatedRotationItem.createMany({
       data: [
         { channelId: selects.channel!.id, soundId: kept.id, position: 1, addedById: selects.id },
@@ -39,6 +44,12 @@ describe('Tahti Selects drops tracks the artist withdrew', () => {
           channelId: selects.channel!.id,
           soundId: withdrawn.id,
           position: 2,
+          addedById: selects.id,
+        },
+        {
+          channelId: selects.channel!.id,
+          soundId: yanihoSound.id,
+          position: 0,
           addedById: selects.id,
         },
       ],
@@ -56,6 +67,7 @@ describe('Tahti Selects drops tracks the artist withdrew', () => {
     const titles = res.json().items.map((i: { title: string }) => i.title)
     expect(titles[0]).toBe('Still selected')
     expect(titles).not.toContain('Withdrawn by artist')
+    expect(titles).not.toContain('Yaniho track')
     expect(res.json().items[0].peaks).toEqual([9, 250, 40])
   })
 

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { Prisma, PrismaClient } from '@tahti/db'
-import { listedArtistSoundWhere } from './listed-artist.js'
+import { availableUserWhere, listedArtistSoundWhere } from './listed-artist.js'
 import { buildTopList } from './top-lists.js'
 
 const PLAYABLE_PUBLIC: Prisma.SoundWhereInput = {
@@ -61,13 +61,14 @@ export function interleaveArtists<T extends ArtistCandidate>(candidates: T[]): T
 
 /** Playable public sounds by listed artists for a curated rotation: most
  * played first, then newest, never more than one per artist. Sounds owned by
- * `excludedUserIds` or on `excludedChannelIds` are left out. */
+ * `excludedUserIds`, `excludedUsernames` or on `excludedChannelIds` are left out. */
 export async function selectVariedSoundIds(
   prisma: PrismaClient,
   options: {
     limit: number
     excludedSoundIds?: string[]
     excludedUserIds?: string[]
+    excludedUsernames?: readonly string[]
     excludedChannelIds?: string[]
   },
 ): Promise<string[]> {
@@ -78,6 +79,9 @@ export async function selectVariedSoundIds(
     channel: {
       ...listedArtistSoundWhere.channel,
       ...(options.excludedUserIds?.length ? { userId: { notIn: options.excludedUserIds } } : {}),
+      ...(options.excludedUsernames?.length
+        ? { user: { ...availableUserWhere, username: { notIn: [...options.excludedUsernames] } } }
+        : {}),
     },
   }
 

@@ -3,12 +3,13 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import {
+  TAHTI_SELECTS_EXCLUDED_USERNAMES,
   TAHTI_SELECTS_SLUG,
   TahtiSelectsGalleryResponseSchema,
   openApiResponse,
 } from '@tahti/shared'
 import { getCachedJson } from '../../lib/json-cache.js'
-import { listedArtistSoundWhere } from '../../lib/listed-artist.js'
+import { availableUserWhere } from '../../lib/listed-artist.js'
 import { toGatedGalleryItem, type GallerySoundRow } from '../../lib/playback-url.js'
 import { selectVariedSoundIds } from '../../lib/varied-picks.js'
 
@@ -66,7 +67,16 @@ const tahtiSelectsGalleryRoute: FastifyPluginAsync = async (fastify) => {
         const rows = await fastify.prisma.curatedRotationItem.findMany({
           where: {
             channelId: channel.id,
-            sound: { isPublic: true, status: 'READY', ...listedArtistSoundWhere },
+            sound: {
+              isPublic: true,
+              status: 'READY',
+              channel: {
+                user: {
+                  ...availableUserWhere,
+                  username: { notIn: [...TAHTI_SELECTS_EXCLUDED_USERNAMES] },
+                },
+              },
+            },
           },
           orderBy: { position: 'asc' },
           select: { sound: { select: gallerySoundSelect } },
@@ -81,6 +91,7 @@ const tahtiSelectsGalleryRoute: FastifyPluginAsync = async (fastify) => {
         const fillIds = await selectVariedSoundIds(fastify.prisma, {
           limit: GALLERY_TOP_UP_TO - curated.length,
           excludedSoundIds: curated.map((sound) => sound.id),
+          excludedUsernames: TAHTI_SELECTS_EXCLUDED_USERNAMES,
           excludedChannelIds: [channel.id, ...curated.map((sound) => sound.channelId)],
         })
         const fillRows = await fastify.prisma.sound.findMany({

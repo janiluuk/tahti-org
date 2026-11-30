@@ -5,6 +5,7 @@ import type { FastifyInstance } from 'fastify'
 import adminMembersRoutes from '../routes/admin/members.js'
 import adminStatsRoutes from '../routes/admin/stats.js'
 import adminStatsListeningRoutes from '../routes/admin/stats-listening.js'
+import adminAdoptionStatsRoutes from '../routes/admin/adoption-stats.js'
 import adminContentStatsRoutes from '../routes/admin/content-stats.js'
 import adminStreamsRoutes from '../routes/admin/streams.js'
 import adminRadioRoutes from '../routes/admin/radio.js'
@@ -58,6 +59,7 @@ export async function registerAdminRoutes(fastify: FastifyInstance): Promise<voi
   await fastify.register(adminMembersRoutes)
   await fastify.register(adminStatsRoutes)
   await fastify.register(adminStatsListeningRoutes)
+  await fastify.register(adminAdoptionStatsRoutes)
   await fastify.register(adminContentStatsRoutes)
   await fastify.register(adminStreamsRoutes)
   await fastify.register(adminRadioRoutes)
