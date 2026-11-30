@@ -51,6 +51,7 @@ describe('WORKER_CRON_JOBS', () => {
     expect(byName.get('media-daily-sweeps')?.subTasks).toEqual([
       'sweep-editor-peaks-backfill',
       'sweep-expired-stems',
+      'backdrop-video-backfill',
     ])
   })
 

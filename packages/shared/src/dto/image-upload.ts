@@ -55,6 +55,8 @@ export const UserMediaFileListSchema = z.object({
   files: z.array(UserMediaFileSchema),
 })
 
+export const CHANNEL_BACKDROP_MAX_BYTES = 10 * 1024 * 1024
+
 /** Channel header backdrop upload — the one upload surface where the same
  * slot accepts either a static image or a short video loop (matching the
  * client's HEADER_MEDIA_TYPES allowlist), unlike every other image-only
@@ -69,11 +71,7 @@ export const ChannelBackdropUploadPrepareSchema = z.object({
     'image/webp',
     'image/gif',
   ]),
-  fileSizeBytes: z
-    .number()
-    .int()
-    .positive()
-    .max(10 * 1024 * 1024),
+  fileSizeBytes: z.number().int().positive().max(CHANNEL_BACKDROP_MAX_BYTES),
 })
 
 export const ChannelBackdropUploadCompleteSchema = z.object({

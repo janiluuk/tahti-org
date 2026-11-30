@@ -52,6 +52,20 @@ export async function enqueueEncodeStreamingCopy(itemId: string): Promise<void> 
   )
 }
 
+export async function enqueueTranscodeBackdropVideo(key: string): Promise<void> {
+  const jobId = `transcode-backdrop-video-${key}`
+  await clearFinishedJob(mediaQueue, jobId)
+  await mediaQueue.add(
+    'transcode-backdrop-video',
+    { key },
+    {
+      jobId,
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 30_000 },
+    },
+  )
+}
+
 export async function enqueueVersionTranscode(versionId: string): Promise<void> {
   await mediaQueue.add('transcode-sound-version', { versionId })
 }

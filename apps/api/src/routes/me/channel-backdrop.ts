@@ -4,14 +4,18 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { nanoid } from 'nanoid'
 import {
+  CHANNEL_BACKDROP_MAX_BYTES,
   ChannelBackdropUploadCompleteResponseSchema,
   ChannelBackdropUploadCompleteSchema,
   ChannelBackdropUploadPrepareSchema,
   ImageUploadPrepareResponseSchema,
+  isBackdropVideoRenditionKey,
+  isVideoKey,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
-import { presignedPutUrl } from '../../lib/minio.js'
+import { deleteObject, headObjectSize, presignedPutUrl } from '../../lib/minio.js'
+import { enqueueTranscodeBackdropVideo } from '../../lib/queue.js'
 import { publicMediaUrl } from '../../lib/public-media-url.js'
 
 const PRESIGN_TTL_SEC = 900
@@ -22,7 +26,9 @@ const PRESIGN_TTL_SEC = 900
  * No DB write here: the client persists the resulting URL itself via the
  * existing `PATCH /api/me/channel/visual` (ChannelVisualPatchSchema), which
  * enforces the direct-video-file requirement only when headerStyle is
- * VIDEO_LOOP. */
+ * VIDEO_LOOP. A video upload is also queued for `transcode-backdrop-video`,
+ * which writes the `.h720.mp4` / `.h1080.mp4` / `.poster.jpg` renditions the
+ * client derives from this URL. */
 const meChannelBackdropRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/channel/video-background/prepare',
@@ -68,12 +74,30 @@ const meChannelBackdropRoutes: FastifyPluginAsync = async (fastify) => {
       }
       const user = request.sessionUser!
 
+      const { uploadKey } = parsed.data
       const prefix = `channel-backdrops/${user.username}/`
-      if (!parsed.data.uploadKey.startsWith(prefix)) {
+      if (!uploadKey.startsWith(prefix)) {
         return reply.status(403).send({ error: 'Upload does not belong to this account' })
       }
+      if (isBackdropVideoRenditionKey(uploadKey)) {
+        return reply.status(400).send({ error: 'Not an uploaded backdrop' })
+      }
 
-      const videoBackgroundUrl = publicMediaUrl(parsed.data.uploadKey)
+      if (isVideoKey(uploadKey)) {
+        const sizeBytes = await headObjectSize(uploadKey)
+        if (sizeBytes === null) {
+          return reply.status(400).send({ error: 'Upload not found' })
+        }
+        // The presigned PUT does not bind the declared size, so the stored
+        // object is the only reliable check.
+        if (sizeBytes > CHANNEL_BACKDROP_MAX_BYTES) {
+          await deleteObject(uploadKey)
+          return reply.status(413).send({ error: 'Backdrop video is too large' })
+        }
+        await enqueueTranscodeBackdropVideo(uploadKey)
+      }
+
+      const videoBackgroundUrl = publicMediaUrl(uploadKey)
       if (!videoBackgroundUrl) {
         return reply.status(500).send({ error: 'Failed to resolve backdrop URL' })
       }

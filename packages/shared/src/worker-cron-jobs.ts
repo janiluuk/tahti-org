@@ -127,8 +127,8 @@ export const WORKER_CRON_JOBS: CronJobSpec[] = [
     pattern: '0 3 * * *',
     jobId: 'media-daily-sweeps-cron',
     description:
-      'Daily 03:00 UTC: backfill missing editorPeaks (PERF-04), delete stem output past its 7-day retention',
-    subTasks: ['sweep-editor-peaks-backfill', 'sweep-expired-stems'],
+      'Daily 03:00 UTC: backfill missing editorPeaks (PERF-04), delete stem output past its 7-day retention, transcode up to 5 channel backdrop videos missing renditions',
+    subTasks: ['sweep-editor-peaks-backfill', 'sweep-expired-stems', 'backdrop-video-backfill'],
   },
   {
     name: 'light-daily',

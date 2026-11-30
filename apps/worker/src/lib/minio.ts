@@ -80,6 +80,7 @@ export async function objectByteSize(key: string): Promise<number | null> {
 export interface ListedObject {
   key: string
   sizeBytes: number
+  lastModified: Date
 }
 
 export async function* listObjects(prefix: string): AsyncGenerator<ListedObject> {
@@ -89,10 +90,21 @@ export async function* listObjects(prefix: string): AsyncGenerator<ListedObject>
       new ListObjectsV2Command({ Bucket: MINIO_BUCKET, Prefix: prefix, ContinuationToken: token }),
     )
     for (const item of page.Contents ?? []) {
-      if (item.Key) yield { key: item.Key, sizeBytes: item.Size ?? 0 }
+      if (!item.Key) continue
+      yield {
+        key: item.Key,
+        sizeBytes: item.Size ?? 0,
+        lastModified: item.LastModified ?? new Date(0),
+      }
     }
     token = page.IsTruncated ? page.NextContinuationToken : undefined
   } while (token)
+}
+
+export async function listAllObjects(prefix: string): Promise<ListedObject[]> {
+  const objects: ListedObject[] = []
+  for await (const object of listObjects(prefix)) objects.push(object)
+  return objects
 }
 
 export async function getObjectBytes(key: string): Promise<Buffer> {
