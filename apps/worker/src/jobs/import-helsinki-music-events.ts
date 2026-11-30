@@ -10,7 +10,10 @@ const MUSIC_KEYWORD = 'yso:p1808'
 const API_URL = 'https://api.hel.fi/linkedevents/v1/event/'
 export const EVENTS_WINDOW_DAYS = 60
 export const EVENTS_PER_RUN = 100
-const MAX_PAGES = 5
+const MAX_PAGES = 10
+const REFRESH_LOOKUPS_PER_RUN = 50
+const FETCH_ATTEMPTS = 3
+const FETCH_BACKOFF_MS = 1500
 const HOST_USERNAME = 'tahti'
 const ATTRIBUTION = 'Lähde: Helsingin kaupungin tapahtumarajapinta (Linked Events), CC BY 4.0.'
 
@@ -75,7 +78,102 @@ export function toImportedEvent(event: LinkedEvent): ImportedEventFields | null 
 export interface ImportHelsinkiEventsResult {
   imported: number
   skipped: number
+  updated: number
+  cancelled: number
+  removed: number
   hostMissing: boolean
+}
+
+type FetchJson = (url: string) => Promise<unknown>
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/** Linked Events is a shared public service; retry transient failures with a
+ * growing delay before giving up (and failing the run, which changes nothing). */
+export async function fetchJsonWithRetry(
+  url: string,
+  wait: (ms: number) => Promise<void> = sleep,
+): Promise<unknown> {
+  let lastError: unknown
+  for (let attempt = 0; attempt < FETCH_ATTEMPTS; attempt++) {
+    try {
+      return JSON.parse(await fetchText(url, 'application/json'))
+    } catch (error) {
+      lastError = error
+      if (error instanceof Error && error.message === 'HTTP 404') throw error
+      if (attempt < FETCH_ATTEMPTS - 1) await wait(FETCH_BACKOFF_MS * 3 ** attempt)
+    }
+  }
+  throw lastError
+}
+
+function eventsPerRun(): number {
+  const configured = Number(process.env.HELSINKI_EVENTS_PER_RUN)
+  return Number.isInteger(configured) && configured > 0 ? configured : EVENTS_PER_RUN
+}
+
+/** Cancelled upstream or deleted: the listing should not stay as scheduled. */
+function isCancelled(event: LinkedEvent & { deleted?: boolean }): boolean {
+  return event.deleted === true || event.event_status === 'EventCancelled'
+}
+
+function sameInstant(a: Date | null, b: Date | null): boolean {
+  return (a?.getTime() ?? null) === (b?.getTime() ?? null)
+}
+
+interface KnownRow {
+  id: string
+  externalId: string | null
+  status: 'DRAFT' | 'PUBLISHED' | 'CANCELLED'
+  startAt: Date
+  endAt: Date | null
+  place: string | null
+  location: string | null
+}
+
+/** Applies upstream changes to rows imported earlier: moves a rescheduled show,
+ * cancels one the city cancelled or deleted. Only schedule and place are
+ * overwritten, so titles and text the board edited stay. A drafted listing
+ * that was cancelled is dropped; a published one is marked cancelled. */
+async function refreshKnownRow(
+  prisma: PrismaClient,
+  row: KnownRow,
+  upstream: (LinkedEvent & { deleted?: boolean }) | null,
+  now: Date,
+): Promise<'updated' | 'cancelled' | 'removed' | 'unchanged'> {
+  if (!upstream || isCancelled(upstream)) {
+    if (!upstream && row.status === 'CANCELLED') return 'unchanged'
+    if (row.status === 'DRAFT') {
+      await prisma.artistEvent.delete({ where: { id: row.id } })
+      return 'removed'
+    }
+    if (row.status === 'PUBLISHED') {
+      await prisma.artistEvent.update({ where: { id: row.id }, data: { status: 'CANCELLED' } })
+      return 'cancelled'
+    }
+    return 'unchanged'
+  }
+  if (row.status === 'CANCELLED') return 'unchanged'
+  const fields = toImportedEvent(upstream)
+  if (!fields || fields.startAt < now) return 'unchanged'
+  if (
+    sameInstant(fields.startAt, row.startAt) &&
+    sameInstant(fields.endAt, row.endAt) &&
+    fields.place === row.place &&
+    fields.location === row.location
+  ) {
+    return 'unchanged'
+  }
+  await prisma.artistEvent.update({
+    where: { id: row.id },
+    data: {
+      startAt: fields.startAt,
+      endAt: fields.endAt,
+      place: fields.place,
+      location: fields.location,
+    },
+  })
+  return 'updated'
 }
 
 /**
@@ -86,6 +184,7 @@ export interface ImportHelsinkiEventsResult {
 export async function processImportHelsinkiMusicEventsJob(
   prisma: PrismaClient,
   now: Date = new Date(),
+  fetchJson: FetchJson = fetchJsonWithRetry,
 ): Promise<ImportHelsinkiEventsResult> {
   const host = await prisma.user.findUnique({
     where: { username: HOST_USERNAME },
@@ -98,16 +197,17 @@ export async function processImportHelsinkiMusicEventsJob(
         msg: `host account "${HOST_USERNAME}" missing, nothing imported`,
       }),
     )
-    return { imported: 0, skipped: 0, hostMissing: true }
+    return { imported: 0, skipped: 0, updated: 0, cancelled: 0, removed: 0, hostMissing: true }
   }
 
+  const perRun = eventsPerRun()
   const end = new Date(now.getTime() + EVENTS_WINDOW_DAYS * 24 * 60 * 60 * 1000)
   const params = new URLSearchParams({
     keyword: MUSIC_KEYWORD,
     start: now.toISOString().slice(0, 10),
     end: end.toISOString().slice(0, 10),
     sort: 'start_time',
-    page_size: String(EVENTS_PER_RUN),
+    page_size: String(Math.min(100, perRun)),
     include: 'location',
     // Recurring and umbrella "series" parents are not concerts themselves.
     super_event_type: 'none',
@@ -116,9 +216,11 @@ export async function processImportHelsinkiMusicEventsJob(
   // earlier fill the first pages; page on until enough upcoming events remain.
   const events: LinkedEvent[] = []
   let url: string | null = `${API_URL}?${params}`
-  for (let page = 0; url && page < MAX_PAGES && events.length < EVENTS_PER_RUN; page++) {
-    const body = await fetchText(url, 'application/json')
-    const json = JSON.parse(body) as { data?: LinkedEvent[]; meta?: { next?: string | null } }
+  for (let page = 0; url && page < MAX_PAGES && events.length < perRun; page++) {
+    const json = (await fetchJson(url)) as {
+      data?: LinkedEvent[]
+      meta?: { next?: string | null }
+    }
     for (const event of json.data ?? []) {
       if (event.start_time && new Date(event.start_time) >= now) events.push(event)
     }
@@ -126,14 +228,25 @@ export async function processImportHelsinkiMusicEventsJob(
     url = next && next.startsWith(API_URL) ? next : null
   }
 
-  const known = await prisma.artistEvent.findMany({
+  const rows = (await prisma.artistEvent.findMany({
     where: {
       externalSource: HELSINKI_EVENTS_SOURCE,
-      externalId: { in: events.map((event) => event.id) },
+      OR: [
+        { externalId: { in: events.map((event) => event.id) } },
+        { startAt: { gte: now }, status: { in: ['DRAFT', 'PUBLISHED'] } },
+      ],
     },
-    select: { externalId: true },
-  })
-  const seen = new Set(known.map((row) => row.externalId))
+    select: {
+      id: true,
+      externalId: true,
+      status: true,
+      startAt: true,
+      endAt: true,
+      place: true,
+      location: true,
+    },
+  })) as KnownRow[]
+  const seen = new Set(rows.map((row) => row.externalId))
 
   let imported = 0
   let skipped = 0
@@ -156,13 +269,42 @@ export async function processImportHelsinkiMusicEventsJob(
     imported++
   }
 
+  const counts = { updated: 0, cancelled: 0, removed: 0 }
+  if (events.length > 0) {
+    const byId = new Map(events.map((event) => [event.id, event]))
+    const lastStart = new Date(events[events.length - 1]!.start_time!)
+    const partial = url !== null || events.length >= perRun
+    let lookups = 0
+    for (const row of rows) {
+      if (!row.externalId || row.startAt < now) continue
+      let upstream: (LinkedEvent & { deleted?: boolean }) | null | undefined = byId.get(
+        row.externalId,
+      )
+      if (!upstream) {
+        if ((partial && row.startAt > lastStart) || lookups >= REFRESH_LOOKUPS_PER_RUN) continue
+        lookups++
+        try {
+          upstream = (await fetchJson(
+            `${API_URL}${encodeURIComponent(row.externalId)}/?include=location`,
+          )) as LinkedEvent & { deleted?: boolean }
+        } catch (error) {
+          if (error instanceof Error && error.message === 'HTTP 404') upstream = null
+          else continue
+        }
+      }
+      const outcome = await refreshKnownRow(prisma, row, upstream, now)
+      if (outcome !== 'unchanged') counts[outcome]++
+    }
+  }
+
   console.log(
     JSON.stringify({
       component: 'import-helsinki-music-events',
-      msg: `imported ${imported} draft event(s)`,
+      msg: `imported ${imported} draft event(s), updated ${counts.updated}, cancelled ${counts.cancelled}, removed ${counts.removed}`,
       imported,
       skipped,
+      ...counts,
     }),
   )
-  return { imported, skipped, hostMissing: false }
+  return { imported, skipped, ...counts, hostMissing: false }
 }
