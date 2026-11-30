@@ -17,6 +17,12 @@ import { selectVariedSoundIds } from '../../lib/varied-picks.js'
 const GALLERY_MIN_ITEMS = 5
 const GALLERY_TOP_UP_TO = 10
 
+/** Generated SVG covers print the artist's name on the art; the widget shows
+ * the default artwork for those instead. */
+function withoutTextCover<T extends { bannerUrl: string | null }>(sound: T): T {
+  return sound.bannerUrl?.toLowerCase().endsWith('.svg') ? { ...sound, bannerUrl: null } : sound
+}
+
 const gallerySoundSelect = {
   id: true,
   title: true,
@@ -67,7 +73,9 @@ const tahtiSelectsGalleryRoute: FastifyPluginAsync = async (fastify) => {
         })
         const curated = rows.map(({ sound }) => sound)
         if (curated.length >= GALLERY_MIN_ITEMS) {
-          return { items: curated.map(({ channelId: _channelId, ...sound }) => sound) }
+          return {
+            items: curated.map(({ channelId: _channelId, ...sound }) => withoutTextCover(sound)),
+          }
         }
 
         const fillIds = await selectVariedSoundIds(fastify.prisma, {
@@ -85,7 +93,9 @@ const tahtiSelectsGalleryRoute: FastifyPluginAsync = async (fastify) => {
           return sound ? [sound] : []
         })
         return {
-          items: [...curated, ...fill].map(({ channelId: _channelId, ...sound }) => sound),
+          items: [...curated, ...fill].map(({ channelId: _channelId, ...sound }) =>
+            withoutTextCover(sound),
+          ),
         }
       })
 

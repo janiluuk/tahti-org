@@ -11,7 +11,7 @@ import { prisma } from '@tahti/db'
 import { TAHTI_SELECTS_SLUG } from '@tahti/shared'
 import { buildApp } from '../../server.js'
 import { invalidateCachedJson } from '../../lib/json-cache.js'
-import { selectVariedSoundIds } from '../../lib/varied-picks.js'
+import { SELECTS_EXCLUDED_USERNAMES, selectVariedSoundIds } from '../../lib/varied-picks.js'
 import {
   cleanupUsersByEmailPrefix,
   createTestArtist,
@@ -32,7 +32,8 @@ describe('Tahti Selects picks a varied selection', () => {
   let selectsChannelId: string
   let saved: SavedItem[] = []
   let soloSoundId: string
-  let placeholderSoundId: string
+  let demoSoundId: string
+  let excludedSoundId: string
   let textCoverSoundId: string
 
   async function playable(channelId: string, title: string) {
@@ -105,12 +106,18 @@ describe('Tahti Selects picks a varied selection', () => {
     })
     soloSoundId = await playable(solo.channel!.id, 'solo-single')
 
-    const placeholder = await createTestArtist(prisma, {
-      email: `${PREFIX}placeholder@example.com`,
-      username: `${PREFIX}placeholder`,
+    const demo = await createTestArtist(prisma, {
+      email: `${PREFIX}demo@example.com`,
+      username: `${PREFIX}demo`,
       displayName: 'Demo Artist [BETA]',
     })
-    placeholderSoundId = await playable(placeholder.channel!.id, 'placeholder-take')
+    demoSoundId = await playable(demo.channel!.id, 'demo-take')
+
+    const excluded = await createTestArtist(prisma, {
+      email: `${PREFIX}excluded@example.com`,
+      username: SELECTS_EXCLUDED_USERNAMES[0]!,
+    })
+    excludedSoundId = await playable(excluded.channel!.id, 'excluded-take')
 
     const textCover = await createTestArtist(prisma, {
       email: `${PREFIX}text-cover@example.com`,
@@ -182,10 +189,26 @@ describe('Tahti Selects picks a varied selection', () => {
     expect(ids).not.toContain(albumSoundIds[2])
   })
 
-  it('never picks demo profiles or sounds with a generated text cover', async () => {
+  it('keeps demo profiles but never picks an excluded artist', async () => {
     const ids = await selectVariedSoundIds(prisma, { limit: 500 })
-    expect(ids).toContain(soloSoundId)
-    expect(ids).not.toContain(placeholderSoundId)
-    expect(ids).not.toContain(textCoverSoundId)
+    expect(ids).toEqual(expect.arrayContaining([soloSoundId, demoSoundId, textCoverSoundId]))
+    expect(ids).not.toContain(excludedSoundId)
+  })
+
+  it('the gallery shows the default artwork instead of a generated text cover', async () => {
+    await prisma.curatedRotationItem.deleteMany({ where: { channelId: selectsChannelId } })
+    await prisma.curatedRotationItem.create({
+      data: {
+        channelId: selectsChannelId,
+        soundId: textCoverSoundId,
+        position: 0,
+        addedById: boardId,
+      },
+    })
+    await invalidateCachedJson('tahti-selects:gallery')
+
+    const res = await app.inject({ method: 'GET', url: '/api/v1/tahti-selects/gallery' })
+    const first = (res.json().items as Array<{ soundId: string; bannerUrl: string | null }>)[0]
+    expect(first).toMatchObject({ soundId: textCoverSoundId, bannerUrl: null })
   })
 })
