@@ -55,7 +55,7 @@ export const UserMediaFileListSchema = z.object({
   files: z.array(UserMediaFileSchema),
 })
 
-export const CHANNEL_BACKDROP_MAX_BYTES = 10 * 1024 * 1024
+export const CHANNEL_BACKDROP_MAX_BYTES = 30 * 1024 * 1024
 
 /** Channel header backdrop upload — the one upload surface where the same
  * slot accepts either a static image or a short video loop (matching the

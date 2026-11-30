@@ -11,7 +11,7 @@ For an original video key `K` under `channel-backdrops/<username>/`:
 
 ## Done (uncommitted, branch `feat/backdrop-video-renditions`)
 
-- [x] `@tahti/shared` key helpers + tests; `CHANNEL_BACKDROP_MAX_BYTES` (10 MB) shared by prepare and complete.
+- [x] `@tahti/shared` key helpers + tests; `CHANNEL_BACKDROP_MAX_BYTES` (30 MB) shared by prepare and complete.
 - [x] `POST /api/me/channel/video-background/complete`: video keys are HEAD-checked (missing → 400, over the cap → deleted + 413), rendition keys rejected, then `transcode-backdrop-video` is queued (jobId per key). Images unchanged.
 - [x] Worker job `transcode-backdrop-video` (transcode lane): ffprobe validation (invalid input finishes without retry), both renditions + poster, `.h720.mp4` uploaded last as the "complete" marker.
 - [x] `backdrop-video-backfill` sub-task of `media-daily-sweeps`: one listing, up to 5 per run, random order, skips uploads under an hour old.
