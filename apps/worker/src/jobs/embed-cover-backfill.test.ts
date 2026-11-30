@@ -19,7 +19,7 @@ afterEach(() => {
 
 describe('processEmbedCoverBackfillJob', () => {
   it('stores provider covers and gives the rest a preset', async () => {
-    db.prisma.sound.findMany.mockResolvedValue([
+    db.prisma.sound.findMany.mockResolvedValueOnce([
       {
         id: 'spotify',
         embedProvider: 'SPOTIFY',
@@ -33,6 +33,7 @@ describe('processEmbedCoverBackfillJob', () => {
         embedSourceUrl: null,
       },
     ])
+    db.prisma.sound.findMany.mockResolvedValueOnce([])
     db.assignPresetCovers.mockResolvedValue(1)
     vi.stubGlobal(
       'fetch',
@@ -43,6 +44,7 @@ describe('processEmbedCoverBackfillJob', () => {
       matched: 2,
       fromProvider: 1,
       fromPresets: 1,
+      presetsReplaced: 0,
     })
     expect(db.prisma.sound.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { bannerUrl: null, embedProvider: { not: null } } }),
@@ -60,7 +62,39 @@ describe('processEmbedCoverBackfillJob', () => {
       matched: 0,
       fromProvider: 0,
       fromPresets: 0,
+      presetsReplaced: 0,
     })
     expect(db.assignPresetCovers).not.toHaveBeenCalled()
+  })
+
+  it('replaces a preset cover with the provider cover once it exists', async () => {
+    db.prisma.sound.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      {
+        id: 'spotify-preset',
+        embedProvider: 'SPOTIFY',
+        embedUri: 'spotify:track:4cOdK2wGLETKBW3PvgPWqT',
+        embedSourceUrl: null,
+      },
+    ])
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({ thumbnail_url: 'https://i.scdn.co/image/def' })),
+    )
+
+    await expect(processEmbedCoverBackfillJob()).resolves.toEqual({
+      matched: 0,
+      fromProvider: 0,
+      fromPresets: 0,
+      presetsReplaced: 1,
+    })
+    expect(db.prisma.sound.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { embedProvider: { not: null }, bannerUrl: { contains: '/artwork-presets/' } },
+      }),
+    )
+    expect(db.prisma.sound.update).toHaveBeenCalledWith({
+      where: { id: 'spotify-preset' },
+      data: { bannerUrl: 'https://i.scdn.co/image/def' },
+    })
   })
 })
