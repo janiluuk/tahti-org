@@ -11,9 +11,6 @@ const PLAYABLE_PUBLIC: Prisma.SoundWhereInput = {
   OR: [{ mp3Key: { not: null } }, { flacKey: { not: null } }],
 }
 
-/** Artist accounts the curators keep out of Tahti Selects picks. */
-export const SELECTS_EXCLUDED_USERNAMES = ['mikael-korhonen-fi']
-
 /** How far down the newest uploads to look when the top list runs short;
  * a single album import can be dozens of rows from one artist. */
 const NEWEST_SCAN = 300
@@ -64,8 +61,7 @@ export function interleaveArtists<T extends ArtistCandidate>(candidates: T[]): T
 
 /** Playable public sounds by listed artists for a curated rotation: most
  * played first, then newest, never more than one per artist. Sounds owned by
- * `excludedUserIds`, on `excludedChannelIds` or by
- * `SELECTS_EXCLUDED_USERNAMES` are left out. */
+ * `excludedUserIds` or on `excludedChannelIds` are left out. */
 export async function selectVariedSoundIds(
   prisma: PrismaClient,
   options: {
@@ -83,7 +79,6 @@ export async function selectVariedSoundIds(
       ...listedArtistSoundWhere.channel,
       ...(options.excludedUserIds?.length ? { userId: { notIn: options.excludedUserIds } } : {}),
     },
-    NOT: { channel: { user: { username: { in: SELECTS_EXCLUDED_USERNAMES } } } },
   }
 
   const ranked = await buildTopList(prisma, { limit: 100 })
