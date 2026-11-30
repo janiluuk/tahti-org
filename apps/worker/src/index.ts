@@ -12,6 +12,8 @@ import { processRenderAnnouncementTrimJob } from './jobs/render-announcement-tri
 import { processOpenThemePullRequestJob } from './jobs/open-theme-pull-request.js'
 import { processSeparateStemsJob } from './jobs/separate-stems.js'
 import { processSweepExpiredStemsJob } from './jobs/sweep-expired-stems.js'
+import { processTranscodeBackdropVideoJob } from './jobs/transcode-backdrop-video.js'
+import { processBackdropVideoBackfill } from './jobs/backdrop-video-backfill.js'
 import { processLiveShowRecurrenceJob } from './jobs/live-show-recurrence.js'
 import { processEmbedCoverBackfillJob } from './jobs/embed-cover-backfill.js'
 import { processImageRenditionsBackfillJob } from './jobs/image-renditions-backfill.js'
@@ -132,6 +134,8 @@ const worker = new Worker(
         await processTranscodeJob(job)
       } else if (job.name === 'encode-streaming-copy') {
         await processEncodeStreamingCopyJob(job)
+      } else if (job.name === 'transcode-backdrop-video') {
+        return await processTranscodeBackdropVideoJob(job)
       } else if (job.name === 'transcode-sound-version') {
         await processTranscodeVersionJob(job)
       } else if (job.name === 'render-sound-edit') {
@@ -148,6 +152,7 @@ const worker = new Worker(
         return await runCronTasks({
           'sweep-editor-peaks-backfill': () => processSweepEditorPeaksBackfillJob(job),
           'sweep-expired-stems': () => processSweepExpiredStemsJob(),
+          'backdrop-video-backfill': () => processBackdropVideoBackfill(),
         })
       } else if (job.name === 'transcode-release-track') {
         await processTranscodeReleaseTrackJob(job)

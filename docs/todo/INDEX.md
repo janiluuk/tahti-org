@@ -24,6 +24,7 @@ One file per in-progress task. When a task ships, fold it into
 | open    | [internet-radio-now-playing-yle-nelonen.md](internet-radio-now-playing-yle-nelonen.md) | 2 of 6 stations shipped; Yle needs an app-key, Nelonen Media needs its now-playing API found via browser network inspection                                             |
 | open    | [admin-cli-consolidation.md](admin-cli-consolidation.md)                               | Fold the operator scripts in `scripts/` into one `tahti-admin` CLI; `scripts/stack-env.sh` is the first piece                                                           |
 | partial | [pattern-detection.md](pattern-detection.md)                                           | Engagement pattern detectors + grant preview + daily audit; left: appeal, player UI, threshold tuning                                                                   |
+| partial | [backdrop-video-renditions.md](backdrop-video-renditions.md)                           | Channel backdrop videos transcoded to 720p/1080p MP4 + poster on upload, daily backfill for older uploads; left: ship + renditions cleanup                              |
 | partial | [oauth-google-facebook-login.md](oauth-google-facebook-login.md)                       | Google / Facebook sign-in API and leftovers shipped; left: ops creates OAuth apps and sets secrets per host                                                             |
 
 ## Roadmap & planning (broader than a single task)

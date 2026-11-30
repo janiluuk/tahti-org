@@ -16,6 +16,7 @@ export const WORKER_JOB_LANES = {
   transcode: [
     'transcode-sound',
     'encode-streaming-copy',
+    'transcode-backdrop-video',
     'transcode-sound-version',
     'transcode-release-track',
     'transcode-release-track-version',

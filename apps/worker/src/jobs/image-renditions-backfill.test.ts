@@ -21,7 +21,7 @@ function memoryStorage(initial: Record<string, Buffer>): BackfillDeps & {
     objects,
     async *list(prefix) {
       for (const [key, body] of [...objects].sort(([a], [b]) => a.localeCompare(b))) {
-        if (key.startsWith(prefix)) yield { key, sizeBytes: body.length }
+        if (key.startsWith(prefix)) yield { key, sizeBytes: body.length, lastModified: new Date(0) }
       }
     },
     read: async (key) => objects.get(key)!,
