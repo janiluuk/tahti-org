@@ -10,6 +10,12 @@ import {
   sessionCookieFor,
 } from '../../test/helpers.js'
 
+vi.mock('../../lib/image-renditions.js', () => ({
+  processStoredImage: async () => ({ ok: true }),
+  storeFetchedImage: async () => ({ ok: true }),
+  deleteImageRenditions: async () => undefined,
+}))
+
 const PREFIX = 'avatar-route-'
 
 describe('avatar upload routes', () => {

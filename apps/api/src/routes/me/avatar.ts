@@ -24,6 +24,7 @@ import { presignedPutUrl } from '../../lib/minio.js'
 import { publicMediaUrl } from '../../lib/public-media-url.js'
 import { fetchImageFromUrl } from '../../lib/fetch-image-url.js'
 import { refreshAvatarPalette, setAvatarFromUrl } from '../../lib/avatar-from-url.js'
+import { processStoredImage } from '../../lib/image-renditions.js'
 
 const PRESIGN_TTL_SEC = 900
 
@@ -111,6 +112,12 @@ const meAvatarRoutes: FastifyPluginAsync = async (fastify) => {
       }
       if (parsed.data.posterUploadKey && !parsed.data.posterUploadKey.startsWith(prefix)) {
         return reply.status(403).send({ error: 'Upload does not belong to this account' })
+      }
+
+      for (const key of [parsed.data.uploadKey, parsed.data.posterUploadKey]) {
+        if (!key) continue
+        const image = await processStoredImage(key, request.log)
+        if (!image.ok) return reply.status(image.status).send({ error: image.error })
       }
 
       const avatarUrl = publicMediaUrl(parsed.data.uploadKey)
@@ -211,6 +218,9 @@ const meAvatarRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.status(403).send({ error: 'Upload does not belong to this account' })
       }
 
+      const image = await processStoredImage(parsed.data.uploadKey, request.log)
+      if (!image.ok) return reply.status(image.status).send({ error: image.error })
+
       const backdropUrl = publicMediaUrl(parsed.data.uploadKey)
       if (!backdropUrl) {
         return reply.status(500).send({ error: 'Failed to resolve backdrop URL' })
@@ -270,6 +280,9 @@ const meAvatarRoutes: FastifyPluginAsync = async (fastify) => {
       if (!parsed.data.uploadKey.startsWith(prefix)) {
         return reply.status(403).send({ error: 'Upload does not belong to this account' })
       }
+
+      const image = await processStoredImage(parsed.data.uploadKey, request.log)
+      if (!image.ok) return reply.status(image.status).send({ error: image.error })
 
       const logoUrl = publicMediaUrl(parsed.data.uploadKey)
       if (!logoUrl) {
