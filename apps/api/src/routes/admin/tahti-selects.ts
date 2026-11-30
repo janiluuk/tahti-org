@@ -5,6 +5,7 @@ import type { FastifyPluginAsync } from 'fastify'
 import {
   AdminTahtiSelectsBrowseResponseSchema,
   AdminTahtiSelectsRotationResponseSchema,
+  TAHTI_SELECTS_EXCLUDED_USERNAMES,
   TAHTI_SELECTS_SLUG,
   openApiResponse,
 } from '@tahti/shared'
@@ -43,6 +44,7 @@ async function generateTopPlayedRotation(
     excludedSoundIds: retained.map((item) => item.soundId),
     excludedChannelIds: retained.map((item) => item.sound.channelId),
     excludedUserIds: [addedById],
+    excludedUsernames: TAHTI_SELECTS_EXCLUDED_USERNAMES,
   })
 
   await prisma.$transaction(async (transaction) => {

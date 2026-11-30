@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { PrismaClient } from '@tahti/db'
-import { TAHTI_SELECTS_SLUG } from '@tahti/shared'
+import { TAHTI_SELECTS_EXCLUDED_USERNAMES, TAHTI_SELECTS_SLUG } from '@tahti/shared'
 
 const MAX_PER_ARTIST = 3
 const MAX_TOTAL = 50
@@ -38,6 +38,9 @@ export async function processTahtiSelectsDrawJob(
       status: 'READY',
       isPublic: true,
       channelId: { not: channel.id },
+      channel: {
+        user: { username: { notIn: [...TAHTI_SELECTS_EXCLUDED_USERNAMES] } },
+      },
       OR: [{ mp3Key: { not: null } }, { flacKey: { not: null } }],
     },
     select: { id: true, channelId: true },

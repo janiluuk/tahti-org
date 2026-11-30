@@ -152,6 +152,24 @@ describe('POST /api/uploads/complete', () => {
     expect(item!.isFallback).toBe(true)
   })
 
+  it('keeps a private upload out of the public pages and the rotation', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/uploads/complete',
+      cookies: { tahti_session: sessionCookie },
+      payload: {
+        uploadId: `raw/${channelSlug}/private-first.mp3`,
+        etag: 'etag-private',
+        title: 'Private first track',
+        metadata: { isPublic: false, isFallback: false },
+      },
+    })
+    expect(res.statusCode).toBe(201)
+    const item = await prisma.sound.findUnique({ where: { id: res.json().itemId } })
+    expect(item!.isPublic).toBe(false)
+    expect(item!.isFallback).toBe(false)
+  })
+
   it('respects an explicit metadata.isFallback over the auto-enroll default', async () => {
     const uploadId = `raw/${channelSlug}/explicit-fallback.mp3`
     const res = await app.inject({
