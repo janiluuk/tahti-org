@@ -2185,6 +2185,9 @@ model ListeningParty {
   /// When the worker sent the "starting now" reminders; claimed with a
   /// conditional update so they go out once.
   remindersSentAt   DateTime?
+  /// Host-set chat slow mode while the party is live: seconds a chatter
+  /// waits between messages in the host channel's chat (0, 5, 15 or 30).
+  chatSlowModeSec   Int       @default(0)
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 

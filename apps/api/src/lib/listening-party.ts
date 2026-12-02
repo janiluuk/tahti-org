@@ -25,6 +25,7 @@ export const listeningPartySelect = {
   startAt: true,
   hostNote: true,
   canceledAt: true,
+  chatSlowModeSec: true,
   channel: {
     select: {
       slug: true,
@@ -158,6 +159,7 @@ export async function buildListeningPartyDto(
     endAt: timeline.endAt.toISOString(),
     serverNow: now.toISOString(),
     hostNote: party.hostNote,
+    chatSlowModeSec: party.chatSlowModeSec,
     channel: channelView(party),
     host: {
       username: party.host.username,
