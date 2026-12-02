@@ -17,6 +17,22 @@ export const CHANNEL_LISTENING_PARTIES_LIMIT = 10
 
 export const PUBLIC_LISTENING_PARTIES_MAX = 50
 
+/** Seconds a chatter waits between messages in a party's chat; 0 is off. */
+export const LISTENING_PARTY_SLOW_MODE_OPTIONS = [0, 5, 15, 30] as const
+export type ListeningPartySlowModeSec = (typeof LISTENING_PARTY_SLOW_MODE_OPTIONS)[number]
+
+export const ListeningPartySlowModeBodySchema = z.object({
+  seconds: z
+    .number()
+    .int()
+    .refine(
+      (v): v is ListeningPartySlowModeSec =>
+        (LISTENING_PARTY_SLOW_MODE_OPTIONS as readonly number[]).includes(v),
+      { message: 'seconds must be 0, 5, 15 or 30' },
+    ),
+})
+export type ListeningPartySlowModeBody = z.infer<typeof ListeningPartySlowModeBodySchema>
+
 export const PublicListeningPartiesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(PUBLIC_LISTENING_PARTIES_MAX).default(20),
 })
@@ -76,6 +92,9 @@ export const ListeningPartyDtoSchema = z.object({
   /** The server's clock when the response was built, for client clock offset. */
   serverNow: z.string().datetime(),
   hostNote: z.string().nullable(),
+  /** Seconds between a chatter's messages while LIVE; 0 is off. The host
+   * and channel moderators are not held to it. */
+  chatSlowModeSec: z.number().int().nonnegative(),
   channel: z.object({
     slug: z.string(),
     name: z.string(),

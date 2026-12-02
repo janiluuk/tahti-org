@@ -10,6 +10,7 @@ import {
   LISTENING_PARTY_MAX_LEAD_MS,
   LISTENING_PARTY_MIN_LEAD_MS,
   ListeningPartyDtoSchema,
+  ListeningPartySlowModeBodySchema,
   ListeningPartySummaryListSchema,
   listeningPartyDurationSec,
   openApiResponse,
@@ -292,6 +293,40 @@ const meListeningPartyRoutes: FastifyPluginAsync = async (fastify) => {
       if (startAt && startAt.getTime() !== party.startAt.getTime()) {
         await tellReminded(user, updated, 'MOVED')
       }
+      return reply.send(await buildListeningPartyDto(fastify.prisma, updated, now))
+    },
+  )
+
+  fastify.put(
+    '/api/me/listening-parties/:id/chat-slow-mode',
+    {
+      preHandler: requireAuth,
+      schema: {
+        tags: ['listening-parties'],
+        summary: "Set the party chat's slow mode",
+        description:
+          'Seconds a chatter waits between messages in your channel chat while the party is LIVE: 0 (off), 5, 15 or 30. You and your moderators are not held to it. Works while SCHEDULED or LIVE; 409 once ENDED or CANCELED.',
+        response: openApiResponse(ListeningPartyDtoSchema, 'ListeningParty'),
+      },
+    },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const party = await loadHostedParty(fastify.prisma, reply, request.params, user.id)
+      if (!party) return reply
+      const parsed = ListeningPartySlowModeBodySchema.safeParse(request.body)
+      if (!parsed.success) return badRequest(reply, parsed.error)
+      const now = new Date()
+      const { state } = partyTimeline(party, now)
+      if (state === 'ENDED' || state === 'CANCELED') {
+        return reply
+          .status(409)
+          .send({ error: `A ${state.toLowerCase()} listening party can't be changed` })
+      }
+      const updated = await fastify.prisma.listeningParty.update({
+        where: { id: party.id },
+        data: { chatSlowModeSec: parsed.data.seconds },
+        select: listeningPartySelect,
+      })
       return reply.send(await buildListeningPartyDto(fastify.prisma, updated, now))
     },
   )
