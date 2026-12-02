@@ -2461,6 +2461,8 @@ model Sound {
   @@index([purchaseTierId])
   @@index([isPublic, status, releasedAt(sort: Desc)])
   @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([venueId, releasedAt(sort: Desc)])
+  @@index([isPublic, status, createdAt(sort: Desc)])
   @@schema("channel")
 }
 
@@ -3492,7 +3494,6 @@ model ListenSession {
   @@index([source, startedAt])
   @@index([countryCode, startedAt])
   @@index([byFingerprint, channelId, soundId, endedAt])
-  @@index([endedAt])
   @@index([startedAt])
   @@schema("engagement")
 }
