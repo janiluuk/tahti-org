@@ -1103,3 +1103,12 @@ every 6 h imports upcoming Helsinki Linked Events music events (yso:p1808,
 single events only, CC BY 4.0 attribution) as DRAFT `ArtistEvent`s hosted by
 the `tahti` account. `(sourceKey|externalSource, externalId)` uniques prevent
 duplicates (migration 20261124020000).
+
+## 2026-12-02 - API query and cache follow-ups from the DB audit; peaks in track lists folded (`feat/n37-orgperf`)
+
+Original file: `peaks-in-track-lists.md` (plus the DB audit rows in `remaining-work.md`).
+
+- `/api/admin/stats/listening` sums minutes per channel in one `SUM(GREATEST(...)) GROUP BY "channelId"` query instead of loading up to 500k `ListenSession` rows; listens are no longer capped at 500k.
+- `buildTopListsByDimension` ranks per content type / genre with `ROW_NUMBER() OVER (PARTITION BY bucket ...)` so only each bucket's winners leave Postgres.
+- Redis caches: `/api/discover/latest-tracks` rows and counts 30 s (playback gating stays per viewer), each `/api/sitemap/*.xml` 1 h, `/api/v1/stats` 5 min. All fall back to the database without Redis. `src/test/real-redis.ts` lets a test use the real REDIS_URL Redis for hit/miss checks.
+- Peaks: `GET /api/v1/radio/recently-played` (since #1159) and `GET /api/me/collections/:slug` already returned `peaks`; tests now assert it. `/api/me/feed` moved to `remaining-work.md`.
