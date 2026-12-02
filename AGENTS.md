@@ -28,8 +28,6 @@ linked docs; do not invent product rules that contradict them.
 
 The web app is the Tahti Player SPA in `../tahti-player` (`packages/tahti-web`,
 components from `@tahti-player/ui`). Build UI there, not in this repo.
-`packages/ui` (`@tahti/ui`) remains only because `@tahti/audio-edit`'s plugin
-panels import it; do not add new components to it.
 
 Before running `pnpm ci:check`, always run `pnpm format` (or the narrower
 Prettier command for the files changed) and then confirm with
@@ -42,13 +40,12 @@ Nonprofit AGPL broadcasting platform (Tahti ry). Artists get always-on channels
 (live HLS → archive fallback), studio tools, fan-subs, grants from engagement
 units. Listeners stay anonymous by default.
 
-| Surface                    | Location                                                                                                 |
-| -------------------------- | -------------------------------------------------------------------------------------------------------- |
-| API / workers              | `apps/api`, `apps/worker`, `services/orchestrator`                                                       |
-| Legacy UI kit              | `packages/ui` (`@tahti/ui`) — only for `@tahti/audio-edit` panels; no new components                     |
-| Marketing site             | `website/` — **off limits** unless user explicitly asks                                                  |
-| Web app (SPA)              | Separate repo `../tahti-player` (`packages/tahti-web`); all public hosts                                 |
-| Tahti Radio Discord bot    | Sibling `../tahti-radio-discord-bot` — Compose service `radio-discord-bot`, not the Fastify API          |
+| Surface                 | Location                                                                                        |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| API / workers           | `apps/api`, `apps/worker`, `services/orchestrator`                                              |
+| Marketing site          | `website/` — **off limits** unless user explicitly asks                                         |
+| Web app (SPA)           | Separate repo `../tahti-player` (`packages/tahti-web`); all public hosts                        |
+| Tahti Radio Discord bot | Sibling `../tahti-radio-discord-bot` — Compose service `radio-discord-bot`, not the Fastify API |
 
 ## Tahti Player import-plugin boundary
 

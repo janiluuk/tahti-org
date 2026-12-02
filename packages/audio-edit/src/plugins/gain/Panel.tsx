@@ -4,7 +4,7 @@
 'use client'
 
 import React from 'react'
-import { Knob } from '@tahti/ui'
+import { Knob } from '../Knob.js'
 import type { GainParams } from './index.js'
 import type { MeasuredLoudness } from '../../types.js'
 

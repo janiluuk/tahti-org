@@ -4,7 +4,7 @@
 'use client'
 
 import React from 'react'
-import { Knob } from '@tahti/ui'
+import { Knob } from '../Knob.js'
 import type { LimiterParams } from './index.js'
 
 export function LimiterPanel({

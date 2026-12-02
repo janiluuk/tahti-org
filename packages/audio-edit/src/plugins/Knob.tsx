@@ -4,7 +4,6 @@
 'use client'
 
 import { useCallback, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { cn } from '../lib/cn'
 
 const ANGLE_START = -135
 const ANGLE_RANGE = 270
@@ -140,7 +139,10 @@ export function Knob({
   const display = formatValue ? formatValue(value) : value.toFixed(decimals)
 
   return (
-    <div className={cn('ui-knob', className)} style={{ '--knob-color': color } as CSSProperties}>
+    <div
+      className={className ? `ui-knob ${className}` : 'ui-knob'}
+      style={{ '--knob-color': color } as CSSProperties}
+    >
       {label && <span className="ui-knob__label">{label}</span>}
       <div
         className="ui-knob__face"

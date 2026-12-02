@@ -4,7 +4,7 @@
 'use client'
 
 import React from 'react'
-import { Knob } from '@tahti/ui'
+import { Knob } from '../Knob.js'
 import type { EqBand, EqParams } from './index.js'
 
 const BAND_COLORS = ['var(--amber)', 'var(--green)', 'var(--purple)'] as const
