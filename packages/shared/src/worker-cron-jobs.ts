@@ -205,6 +205,6 @@ export const WORKER_CRON_JOBS: CronJobSpec[] = [
     pattern: '35 3 * * *',
     jobId: 'import-helsinki-music-events-cron',
     description:
-      "Daily 03:35: import upcoming Helsinki music events (city's open Linked Events API, CC BY 4.0) as DRAFT events hosted by the Tahti account, move rescheduled ones and cancel or drop ones the city cancelled or deleted",
+      "Daily 03:35: import upcoming music events in Helsinki, Espoo and Vantaa (city's open Linked Events API, CC BY 4.0; LINKED_EVENTS_DIVISIONS / LINKED_EVENTS_KEYWORDS) as DRAFT events hosted by the Tahti account, best-ranked first under one HELSINKI_EVENTS_PER_RUN cap with multi-night runs folded into one listing, move rescheduled ones and cancel or drop ones the city cancelled or deleted",
   },
 ]

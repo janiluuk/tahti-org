@@ -1,0 +1,889 @@
+{
+  "recordedAt": "2026-12-02",
+  "query": "keyword=yso:p1808&super_event_type=none&division=<city>",
+  "helsinki": {
+    "data": [
+      {
+        "id": "helsinki:agq3kxvfla",
+        "name": {
+          "fi": "Nukketeatteri Taiga-Matto esittää: Saunatonttu"
+        },
+        "short_description": {
+          "fi": "Nukketeatteriesitys joka sopii koko perheelle."
+        },
+        "start_time": "2026-12-02T15:30:00Z",
+        "end_time": "2026-12-02T16:00:00Z",
+        "event_status": "EventRescheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": ""
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": ""
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/saunatonttu.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Munkkiniemen kirjasto"
+          },
+          "address_locality": {
+            "fi": "Helsinki"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agrbzmp2yy",
+        "name": {
+          "fi": "Arabia soi: Kamarimusiikkikonsertti I"
+        },
+        "short_description": {
+          "fi": "Romantiikan kuohuvat tunteet kohtaavat nykymusiikin. Schumannin, Paganinin, Hoffmeisterin,  Reinecken, Smetanan ja Naganon teoksia. "
+        },
+        "start_time": "2026-12-02T16:00:00Z",
+        "end_time": "2026-12-02T17:00:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": "https://www.metropolia.fi/fi/metropoliasta/ajankohtaista/tapahtumat/klassisen-musiikin-opiskelijafestivaali-arabia-soi-syksy-2026"
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": ""
+            }
+          },
+          {
+            "info_url": {
+              "fi": ""
+            }
+          },
+          {
+            "info_url": {
+              "fi": ""
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/Arabia_Soi_Tapahtumakalenteri.png"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Soiva"
+          },
+          "address_locality": {
+            "fi": "Helsinki"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agrbfgyjiu",
+        "name": {
+          "fi": "Työväenopiston Helsinkikuoron konsertti"
+        },
+        "short_description": {
+          "fi": "Helsingin työväenopiston Helsinkikuoro esittää: ”Me käymme joulun viettohon” -joulukonsertti."
+        },
+        "start_time": "2026-12-02T16:00:00Z",
+        "end_time": "2026-12-02T17:00:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": ""
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": ""
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/Helsinkikuoro.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Kallion kirjasto"
+          },
+          "address_locality": {
+            "fi": "Helsinki"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agqrbchf24",
+        "name": {
+          "fi": "Saiturin joulu"
+        },
+        "short_description": {
+          "fi": "Saiturin joulu on hurmaava jouluesitys, jossa viihtyvät lapset ja aikuiset. Tule kokemaan tuttu klassikko musiikin, teatterin ja fyysisen komedian keinoin!"
+        },
+        "start_time": "2026-12-02T16:00:00Z",
+        "end_time": "2026-12-02T17:40:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": "https://www.gretatuotanto.fi/esitys/saiturin-joulu"
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": "https://fienta.com/fi/s/gretatuotantosaiturinjoulu"
+            }
+          },
+          {
+            "info_url": {
+              "fi": "https://fienta.com/fi/s/gretatuotantosaiturinjoulu"
+            }
+          },
+          {
+            "info_url": {
+              "fi": "https://fienta.com/fi/s/gretatuotantosaiturinjoulu"
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/1920x1080__5.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Konepajan näyttämö"
+          },
+          "address_locality": {
+            "fi": "Helsinki"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agqygkhkae",
+        "name": {
+          "fi": "Pelmeni Club"
+        },
+        "short_description": {
+          "fi": "Slaavilaisille nuorille suunnattu vapaan-ajan toiminta Oulunkylän nuorisotalossa. Kerho antaa nuorille mahdollisuuden kivaan ajanviettoon omalla äidinkielellä."
+        },
+        "start_time": "2026-12-02T16:00:00Z",
+        "end_time": "2026-12-02T18:00:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": ""
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": ""
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/Pelmeni_club.jfif"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Oulunkylän nuorisotalo"
+          },
+          "address_locality": {
+            "fi": "Helsinki"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agq2y3rxrm",
+        "name": {
+          "fi": "LOUDER: Søndag, Shere Khan, Limaiset Sedät (S)"
+        },
+        "short_description": {
+          "fi": "LOUDER: Søndag, Shere Khan, Limaiset Sedät\n "
+        },
+        "start_time": "2026-12-02T16:00:00Z",
+        "end_time": "2026-12-02T20:00:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": ""
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": ""
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/louder_banner_iso_ygLnVLU.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Tiivistämö"
+          },
+          "address_locality": {
+            "fi": "Helsinki"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agq3bye4oy",
+        "name": {
+          "fi": "Vauva-aamu"
+        },
+        "short_description": {
+          "fi": "Lauluja ja loruja sekä leppoisaa yhdessäoloa"
+        },
+        "start_time": "2026-12-03T08:30:00Z",
+        "end_time": "2026-12-03T09:00:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": ""
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": ""
+            }
+          }
+        ],
+        "images": [],
+        "location": {
+          "name": {
+            "fi": "Leikkipuisto Rusettipuisto"
+          },
+          "address_locality": {
+            "fi": "Helsinki"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agp77cmov4",
+        "name": {
+          "fi": "Manala Afterwork Jazz feat. Kalevi Louhivuori"
+        },
+        "short_description": {
+          "fi": "Syys- ja kevätkaudella joka torstai Manalan baari muuttuu New Yorkin mutkattomien jazzravintoloiden inspiroimaksi tunnelmalliseksi kapakaksi."
+        },
+        "start_time": "2026-12-03T15:00:00Z",
+        "end_time": "2026-12-03T17:00:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": "https://www.manala.fi/fi/afterwork-jazz/"
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": ""
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/Kalevi_Louhivuori.jpeg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Manala Restaurant & Bar"
+          },
+          "address_locality": {
+            "fi": "Helsinki"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agrbz3afki",
+        "name": {
+          "fi": "Arabia soi: Kamarimusiikkikonsertti II "
+        },
+        "short_description": {
+          "fi": "Sävykäs ja pirskahteleva matka 1700-luvun barokista 1900-luvun uusklassismiin.  Lavalla Metropolian klassisen musiikin opiskelijat.  "
+        },
+        "start_time": "2026-12-03T16:00:00Z",
+        "end_time": "2026-12-03T17:00:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": "https://www.metropolia.fi/fi/metropoliasta/ajankohtaista/tapahtumat/klassisen-musiikin-opiskelijafestivaali-arabia-soi-syksy-2026"
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": ""
+            }
+          },
+          {
+            "info_url": {
+              "fi": ""
+            }
+          },
+          {
+            "info_url": {
+              "fi": ""
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/Arabia_Soi_Tapahtumakalenteri.png"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Soiva"
+          },
+          "address_locality": {
+            "fi": "Helsinki"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agqrbchhtm",
+        "name": {
+          "fi": "Saiturin joulu"
+        },
+        "short_description": {
+          "fi": "Saiturin joulu on hurmaava jouluesitys, jossa viihtyvät lapset ja aikuiset. Tule kokemaan tuttu klassikko musiikin, teatterin ja fyysisen komedian keinoin!"
+        },
+        "start_time": "2026-12-03T16:00:00Z",
+        "end_time": "2026-12-03T17:40:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": "https://www.gretatuotanto.fi/esitys/saiturin-joulu"
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": "https://fienta.com/fi/s/gretatuotantosaiturinjoulu"
+            }
+          },
+          {
+            "info_url": {
+              "fi": "https://fienta.com/fi/s/gretatuotantosaiturinjoulu"
+            }
+          },
+          {
+            "info_url": {
+              "fi": "https://fienta.com/fi/s/gretatuotantosaiturinjoulu"
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/1920x1080__5.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Konepajan näyttämö"
+          },
+          "address_locality": {
+            "fi": "Helsinki"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agqsbb37wy",
+        "name": {
+          "fi": "Heili : Laulettuja tarinoita kirjastoihin"
+        },
+        "short_description": {
+          "fi": "Heilin omaleimainen musiikki tarjoaa uuden kulman indiepoppiin – musiikissa kuuluu vaikutteita jazzista, kansanmusiikista ja tangosta. "
+        },
+        "start_time": "2026-12-03T16:00:00Z",
+        "end_time": "2026-12-03T17:00:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": ""
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": ""
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/120635c3-83aa-4bde-aeb9-a80f852fa8db.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Keskustakirjasto Oodi"
+          },
+          "address_locality": {
+            "fi": "Helsinki"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agpudgy7vy",
+        "name": {
+          "fi": "Jazz at Lincoln Center Orchestra & Wynton Marsalis"
+        },
+        "short_description": {
+          "fi": "Jazz at Lincoln Center Orchestra with Wynton Marsalis: Big Band Holidays"
+        },
+        "start_time": "2026-12-03T17:00:00Z",
+        "end_time": "2026-12-03T20:00:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": "https://www.finlandiatalo.fi/tapahtumat/jazz-at-lincoln-center-orchestra-with-wynton-marsalis-big-band-holidays/"
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": "https://www.lippu.fi/artist/lincoln-center-jazz-orchestra-wynton-marsalis/jazz-at-lincoln-center-orchestra-with-wynton-marsalis-big-band-holidays-4137546/"
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/Finlandia_Hall_1967-75_facade_Helsinki._Photo_Rune_Snellman_Alvar_Aalto_Foundation___Web.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Finlandia-talo"
+          },
+          "address_locality": {
+            "fi": "Helsinki"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agpudhkemy",
+        "name": {
+          "fi": "Jazz at Lincoln Center Orchestra & Wynton Marsalis"
+        },
+        "short_description": {
+          "fi": "Jazz at Lincoln Center Orchestra with Wynton Marsalis: Big Band Holidays"
+        },
+        "start_time": "2026-12-03T17:00:00Z",
+        "end_time": "2026-12-03T19:00:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": "https://www.finlandiatalo.fi/tapahtumat/jazz-at-lincoln-center-orchestra-with-wynton-marsalis-big-band-holidays/"
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": "https://www.lippu.fi/artist/lincoln-center-jazz-orchestra-wynton-marsalis/jazz-at-lincoln-center-orchestra-with-wynton-marsalis-big-band-holidays-4137546/"
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/Finlandia_Hall_1967-75_facade_Helsinki._Photo_Rune_Snellman_Alvar_Aalto_Foundation___Web.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Finlandia-talo"
+          },
+          "address_locality": {
+            "fi": "Helsinki"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agq7tvgoqq",
+        "name": {
+          "fi": "Fire! Orchestra, Ethnic Heritage Ensemble"
+        },
+        "short_description": {
+          "fi": "Väreet-festivaali: Fire! Orchestra, Ethnic Heritage Ensemble"
+        },
+        "start_time": "2026-12-03T18:00:00Z",
+        "end_time": "2026-12-03T21:00:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": "https://www.vareet.fi"
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": "https://www.tiketti.fi/vareet-2026-kulttuuritehdas-korjaamo-vaunusali-helsinki-lippuja/121210"
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/Fire_Orchestra_by_Roberto_Guidi_3_Jecdlwa.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Kulttuuritehdas Korjaamo"
+          },
+          "address_locality": {
+            "fi": "Helsinki"
+          }
+        }
+      }
+    ],
+    "meta": {
+      "next": null
+    }
+  },
+  "espoo": {
+    "data": [
+      {
+        "id": "espoo_le:agq4knvr3i",
+        "name": {
+          "fi": "Kauneimmat joululaulut -yhteislaulutilaisuus"
+        },
+        "short_description": {
+          "fi": "Tervetuloa laulamaan yhdessä kauneimpia joululauluja! Lauluvihkon saa ottaa mukaansa tilaisuuden jälkeen."
+        },
+        "start_time": "2026-12-02T16:00:00Z",
+        "end_time": "2026-12-02T17:00:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": null,
+        "offers": [
+          {
+            "info_url": null
+          }
+        ],
+        "images": [
+          {
+            "url": "https://tapahtumasyotto.espoo.fi/media/images/Facebook_tapahtumabanneri_1080x1080px_Kauneimmat_Joululaulut.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Sellon kirjasto"
+          },
+          "address_locality": {
+            "fi": "Espoo"
+          }
+        }
+      },
+      {
+        "id": "espoo_le:agq5r46gwi",
+        "name": {
+          "fi": "Jamkids joulu"
+        },
+        "short_description": {
+          "fi": "Jamkidsin joulussa soitetaan, lauletaan, leikitään ja lorutellaan mukavassa joulutunnelmassa."
+        },
+        "start_time": "2026-12-03T16:00:00Z",
+        "end_time": "2026-12-03T16:40:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": null,
+        "offers": [
+          {
+            "info_url": null
+          }
+        ],
+        "images": [
+          {
+            "url": "https://tapahtumasyotto.espoo.fi/media/images/401ef108-bc74-42aa-9152-7992b0258f65.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Entressen kirjasto"
+          },
+          "address_locality": {
+            "fi": "Espoo"
+          }
+        }
+      },
+      {
+        "id": "espoo_le:agqzcefcki",
+        "name": {
+          "fi": "Musiikkikoulu Demon oppilaskonsertit"
+        },
+        "short_description": {
+          "fi": "Kitaraoppilaiden matineat"
+        },
+        "start_time": "2026-12-05T09:30:00Z",
+        "end_time": "2026-12-05T15:30:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": "https://musiikkikouludemo.fi/"
+        },
+        "offers": [
+          {
+            "info_url": null
+          }
+        ],
+        "images": [
+          {
+            "url": "https://tapahtumasyotto.espoo.fi/media/images/9f27cb44-40a6-487d-9dc7-2a1d089cf1bf.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Ison Omenan kirjasto"
+          },
+          "address_locality": {
+            "fi": "Espoo"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agqoojfdm4",
+        "name": {
+          "fi": "Hype Live pikkujoulut: YÖ, Neon 2, Sara Siipola, Olli Halonen"
+        },
+        "short_description": {
+          "fi": "Hype Liven kolmas pikkujouluilta järjestetään 5.12. Hybridiarena Hypellä ja lavalla nähdään YÖ, Neon 2, Sara Siipola ja Olli Halonen."
+        },
+        "start_time": "2026-12-05T15:30:00Z",
+        "end_time": "2026-12-05T21:00:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": "https://www.tapiolafestivaali.fi/hypelive/"
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": "https://www.ticketmaster.fi/event/pikkujoulut-yo--neon-2--olli-halonen--sara-siipola-lippuja/1083640514"
+            }
+          },
+          {
+            "info_url": {
+              "fi": "https://www.ticketmaster.fi/event/pikkujoulut-yo--neon-2--olli-halonen--sara-siipola-lippuja/1083640514"
+            }
+          },
+          {
+            "info_url": {
+              "fi": "https://www.ticketmaster.fi/event/pikkujoulut-yo--neon-2--olli-halonen--sara-siipola-lippuja/1083640514"
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/HL-FBevent-LA5.12.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Hybridiarena Hype"
+          },
+          "address_locality": {
+            "fi": "Espoo"
+          }
+        }
+      }
+    ],
+    "meta": {
+      "next": null
+    }
+  },
+  "vantaa": {
+    "data": [
+      {
+        "id": "helsinki:agpjdavx7u",
+        "name": {
+          "fi": "Avoin karaokeryhmä "
+        },
+        "short_description": {
+          "fi": "Tule laulamaan karaokea Tikkurilan kirjaston musiikkiosaston Soittohuoneeseen kaikille avoimeen karaokeeen."
+        },
+        "start_time": "2026-12-03T11:00:00Z",
+        "end_time": "2026-12-03T15:00:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": ""
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": ""
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/20240410_084744.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Tikkurilan kirjasto"
+          },
+          "address_locality": {
+            "fi": "Vantaa"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agq4tlaniy",
+        "name": {
+          "fi": "J.S.Bach: Jouluoratorio"
+        },
+        "short_description": {
+          "fi": "Astu joulun iloon ja  lämpöön J. S. Bachin juhlavan Jouluoratorion sävelin!"
+        },
+        "start_time": "2026-12-03T17:00:00Z",
+        "end_time": "2026-12-03T18:30:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": "https://www.ensemblenylandia.info/calendar/2026/12/3/jouluoratorio-pyhan-laurin-kirkko"
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": "https://biletti.fi/e/j-s-bachin-jouluoratorio-vantaan-pyhan-laurin-kirkossa-kantaatit-1-3-vantaa"
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/Jouluoratorio2026_1920x1080.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Pyhän Laurin kirkko"
+          },
+          "address_locality": {
+            "fi": "Vantaa"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agq2fnm7ma",
+        "name": {
+          "fi": "Philomelan joulu - Tähtiin kirjoitettu"
+        },
+        "short_description": {
+          "fi": "Valoa ja toivoa tuikkivassa Philomelan joulukonsertissa on mukana jotain vanhaa ja jotain uutta, mm. norjalaisen Ørjan Matren Stjernebru, Tähtien silta."
+        },
+        "start_time": "2026-12-05T16:00:00Z",
+        "end_time": "2026-12-05T17:15:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": "https://www.philomela.fi/joulu"
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": "https://www.tiketti.fi/philomelan-joulu-2026-pyhan-laurin-kirkko-vantaa-lippuja/121569?b=1"
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/4821E651-315F-4B52-AF68-C4950508830D_jcUpigm.png"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Pyhän Laurin kirkko"
+          },
+          "address_locality": {
+            "fi": "Vantaa"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agpjc4x6ly",
+        "name": {
+          "fi": "Avoin karaokeryhmä "
+        },
+        "short_description": {
+          "fi": "Tule laulamaan karaokea Tikkurilan kirjaston musiikkiosaston Soittohuoneeseen kaikille avoimeen karaokeeen."
+        },
+        "start_time": "2026-12-07T11:00:00Z",
+        "end_time": "2026-12-07T16:00:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": ""
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": ""
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/20240410_084744.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Tikkurilan kirjasto"
+          },
+          "address_locality": {
+            "fi": "Vantaa"
+          }
+        }
+      },
+      {
+        "id": "helsinki:agpjdav2wu",
+        "name": {
+          "fi": "Avoin karaokeryhmä "
+        },
+        "short_description": {
+          "fi": "Tule laulamaan karaokea Tikkurilan kirjaston musiikkiosaston Soittohuoneeseen kaikille avoimeen karaokeeen."
+        },
+        "start_time": "2026-12-10T11:00:00Z",
+        "end_time": "2026-12-10T15:00:00Z",
+        "event_status": "EventScheduled",
+        "super_event_type": null,
+        "info_url": {
+          "fi": ""
+        },
+        "offers": [
+          {
+            "info_url": {
+              "fi": ""
+            }
+          }
+        ],
+        "images": [
+          {
+            "url": "https://api.hel.fi/linkedevents/media/images/20240410_084744.jpg"
+          }
+        ],
+        "location": {
+          "name": {
+            "fi": "Tikkurilan kirjasto"
+          },
+          "address_locality": {
+            "fi": "Vantaa"
+          }
+        }
+      }
+    ],
+    "meta": {
+      "next": null
+    }
+  }
+}
