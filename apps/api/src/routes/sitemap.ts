@@ -6,9 +6,9 @@ import { config } from '../config.js'
 import { resolveArtistUrl } from '../lib/artist-url.js'
 import { getCachedJson } from '../lib/json-cache.js'
 
-// Crawlers fetch these rarely, but each one reads up to 50k rows; a new page
-// showing up a few minutes late is fine for a sitemap.
-const SITEMAP_CACHE_TTL_SEC = 600
+// Each sitemap reads up to 50k rows, and crawlers don't need new pages listed
+// within the hour.
+const SITEMAP_CACHE_TTL_SEC = 3600
 
 function xmlEscape(text: string): string {
   return text
