@@ -10,6 +10,7 @@ import { createSession } from './session.js'
 import { recordSignIn } from './sign-in-notice.js'
 import { suspendedLoginMessage } from './suspended-login.js'
 import { generateTotpChallengeId, totpChallengeExpiresAt } from './token.js'
+import { issueCsrfToken } from './csrf.js'
 
 export type LoginUser = Pick<
   User,
@@ -69,6 +70,7 @@ export async function startLoginSession(
     path: '/',
     domain: config.sessionCookieDomain,
   })
+  issueCsrfToken(reply, session.id)
 
   return issueAuthTokens(prisma, reply, {
     user,

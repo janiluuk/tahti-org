@@ -19,7 +19,7 @@ api.staging.tahti.live {
 	header @cors Access-Control-Allow-Origin "https://staging.tahti.live https://app.staging.tahti.live"
 	header @cors Access-Control-Allow-Credentials "true"
 	header @cors Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS"
-	header @cors Access-Control-Allow-Headers "Content-Type, Authorization"
+	header @cors Access-Control-Allow-Headers "Content-Type, Authorization, X-CSRF-Token"
 	reverse_proxy api:3001
 }
 
