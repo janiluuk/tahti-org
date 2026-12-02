@@ -8,6 +8,8 @@ import {
   NewsletterSubscribeSchema,
   NewsletterSubscribeStatusSchema,
   TokenParamSchema,
+  newsletterConfirmEmail,
+  resolveEmailLocale,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -74,10 +76,20 @@ const newsletterPublicRoutes: FastifyPluginAsync = async (fastify) => {
       })
 
       const confirmUrl = `${config.apiUrl}/api/newsletter/confirm/${confirmToken}`
+      const subscriberLocale =
+        request.sessionUser?.uiLocale ??
+        (
+          await fastify.prisma.user.findFirst({
+            where: { email: { equals: email, mode: 'insensitive' } },
+            select: { uiLocale: true },
+          })
+        )?.uiLocale
       await sendMail({
         to: email,
-        subject: `Confirm your subscription to ${userName(artist)}`,
-        text: `Click to confirm: ${confirmUrl}\n\nIf you didn't subscribe, ignore this email.`,
+        ...newsletterConfirmEmail(resolveEmailLocale(subscriberLocale), {
+          artistName: userName(artist),
+          confirmUrl,
+        }),
       })
 
       return reply.send({ status: 'confirmation_sent' })

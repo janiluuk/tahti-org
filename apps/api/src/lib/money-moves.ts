@@ -2,13 +2,14 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { NotificationType, PrismaClient } from '@tahti/db'
+import {
+  moneyMoveEmailText,
+  moneyMoveTitle,
+  resolveEmailLocale,
+  type MoneyMove,
+} from '@tahti/shared'
 import { config } from '../config.js'
 import { sendMail } from './email.js'
-
-/** "€5.00", the way money appears in artist-facing notices. */
-export function formatEuros(cents: number): string {
-  return `€${(cents / 100).toFixed(2)}`
-}
 
 /** Tells an artist about money coming in, the way their "Money moves"
  * notification settings ask: an in-app notification and/or an email. Never
@@ -19,7 +20,7 @@ export async function announceMoneyMove(
   notice: {
     type: NotificationType
     actorUserId: string | null
-    title: string
+    move: MoneyMove
     url: string
   },
   log: { warn: (obj: unknown, msg: string) => void } = console,
@@ -33,9 +34,12 @@ export async function announceMoneyMove(
         deletedAt: true,
         notifyMoneyMovesInApp: true,
         notifyMoneyMovesEmail: true,
+        uiLocale: true,
       },
     })
     if (!artist || artist.deletedAt) return
+    const locale = resolveEmailLocale(artist.uiLocale)
+    const title = moneyMoveTitle(locale, notice.move)
 
     if (artist.notifyMoneyMovesInApp) {
       await prisma.notification.create({
@@ -43,7 +47,7 @@ export async function announceMoneyMove(
           userId: artistUserId,
           type: notice.type,
           actorUserId: notice.actorUserId,
-          title: notice.title,
+          title,
           body: null,
           url: notice.url,
         },
@@ -54,8 +58,8 @@ export async function announceMoneyMove(
       const link = `${config.appUrl.replace(/\/$/, '')}${notice.url}`
       await sendMail({
         to: artist.email,
-        subject: `Tahti · ${notice.title}`,
-        text: `${notice.title}\n\n${link}\n\nYou can turn these emails off in Settings → Notifications.`,
+        subject: `Tahti · ${title}`,
+        text: moneyMoveEmailText(locale, title, link),
       })
     }
   } catch (err) {

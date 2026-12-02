@@ -3,7 +3,7 @@
 
 import type { Job } from 'bullmq'
 import nodemailer from 'nodemailer'
-import { smtpTransportOptions } from '@tahti/shared'
+import { newsletterFooterLines, resolveEmailLocale, smtpTransportOptions } from '@tahti/shared'
 import { actorDisplayName, prisma } from '@tahti/db'
 
 const SMTP_HOST = process.env.SMTP_HOST ?? 'localhost'
@@ -82,6 +82,18 @@ export async function processNewsletterDispatch(job: Job): Promise<void> {
 
     if (sends.length === 0) break
 
+    // Subscribers are addresses, not accounts; one that belongs to an account
+    // gets the footer in that account's language.
+    const accounts = await prisma.user.findMany({
+      where: {
+        email: { in: sends.map((send) => send.subscriber.email), mode: 'insensitive' },
+      },
+      select: { email: true, uiLocale: true },
+    })
+    const localeByEmail = new Map(
+      accounts.map((account) => [account.email.toLowerCase(), account.uiLocale]),
+    )
+
     for (const send of sends) {
       const { subscriber } = send
       // Someone who unsubscribed after the send was queued gets nothing, and
@@ -97,9 +109,10 @@ export async function processNewsletterDispatch(job: Job): Promise<void> {
         draft.bodyMd,
         '',
         '─',
-        `You are receiving this because you subscribed to ${artistName}.`,
-        `Unsubscribe: ${unsubUrl}`,
-        `Source code: ${SOURCE_REPO}`,
+        ...newsletterFooterLines(
+          resolveEmailLocale(localeByEmail.get(subscriber.email.toLowerCase())),
+          { artistName, unsubscribeUrl: unsubUrl, sourceUrl: SOURCE_REPO },
+        ),
       ].join('\n')
 
       try {

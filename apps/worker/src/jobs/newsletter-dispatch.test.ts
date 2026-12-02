@@ -11,6 +11,7 @@ const db = vi.hoisted(() => ({
   findSends: vi.fn(),
   updateSend: vi.fn(),
   deleteSend: vi.fn(),
+  findUsers: vi.fn(),
 }))
 
 vi.hoisted(() => {
@@ -28,6 +29,7 @@ vi.mock('@tahti/db', () => ({
   prisma: {
     newsletterDraft: { findUnique: db.findDraft, update: db.updateDraft },
     newsletterSend: { findMany: db.findSends, update: db.updateSend, delete: db.deleteSend },
+    user: { findMany: db.findUsers },
   },
 }))
 
@@ -37,6 +39,7 @@ describe('newsletter dispatch', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     sendMail.mockResolvedValue(undefined)
+    db.findUsers.mockResolvedValue([])
     db.findDraft.mockResolvedValue({
       id: 'draft-1',
       subject: 'Hello',
@@ -91,5 +94,18 @@ describe('newsletter dispatch', () => {
     expect(mail.from.startsWith('night-artist via Tahti')).toBe(true)
     expect(mail.text).toContain('you subscribed to night-artist.')
     expect(mail.text).not.toContain('artist@example.com')
+  })
+
+  it('writes the footer in Finnish for an account that uses Finnish', async () => {
+    db.findUsers.mockResolvedValue([{ email: 'Fan@Example.com', uiLocale: 'fi' }])
+    await processNewsletterDispatch({ data: { draftId: 'draft-1' } } as Job)
+
+    const mail = sendMail.mock.calls[0]?.[0] as { text: string }
+    expect(mail.text).toContain(
+      'Saat tämän viestin, koska tilasit uutiskirjeen artistilta night-artist.',
+    )
+    expect(mail.text).toContain(
+      'Peru tilaus: https://app.example.test/newsletter/unsubscribe/tok-1',
+    )
   })
 })
