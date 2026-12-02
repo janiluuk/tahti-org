@@ -24,7 +24,10 @@ vi.mock('bullmq', () => ({
   })),
 }))
 
-import { processSweepEditorPeaksBackfillJob } from './sweep-editor-peaks-backfill.js'
+import {
+  EDITOR_PEAKS_MAX_FAILURES,
+  processSweepEditorPeaksBackfillJob,
+} from './sweep-editor-peaks-backfill.js'
 
 describe('processSweepEditorPeaksBackfillJob', () => {
   beforeEach(() => {
@@ -55,6 +58,14 @@ describe('processSweepEditorPeaksBackfillJob', () => {
     expect(where.AND).toEqual([
       { OR: [{ flacKey: { not: null } }, { rawKey: { not: null } }, { mp3Key: { not: null } }] },
     ])
+  })
+
+  it('skips sounds that failed too often and puts earlier failures last', async () => {
+    prismaMock.sound.findMany.mockResolvedValue([])
+    await processSweepEditorPeaksBackfillJob({} as Job)
+    const { where, orderBy } = prismaMock.sound.findMany.mock.calls[0]![0]
+    expect(where.editorPeaksFailures).toEqual({ lt: EDITOR_PEAKS_MAX_FAILURES })
+    expect(orderBy).toEqual([{ editorPeaksFailures: 'asc' }, { createdAt: 'asc' }])
   })
 
   it('clears a failed backfill job with the same id so the sound is retried', async () => {

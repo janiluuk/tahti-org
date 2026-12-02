@@ -3,7 +3,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { buildApp } from '../../server.js'
-import { prisma, ensureInitialVersion, syncActiveVersionToItem } from '@tahti/db'
+import { prisma, Prisma, ensureInitialVersion, syncActiveVersionToItem } from '@tahti/db'
 import {
   cleanupUsersByEmailPrefix,
   createReadySound,
@@ -162,5 +162,27 @@ describe('M28 — sound item version history', () => {
     await syncActiveVersionToItem(prisma, soundId)
     const item = await prisma.sound.findUnique({ where: { id: soundId } })
     expect(item?.mp3Key).toBe('mp3/test/reedit.mp3')
+  })
+  it('syncActiveVersionToItem clears the old audio peaks when the audio changes', async () => {
+    await prisma.sound.update({
+      where: { id: soundId },
+      data: { peaks: [1, 2, 3], editorPeaks: { coarse: [] }, editorPeaksFailures: 2 },
+    })
+    await syncActiveVersionToItem(prisma, soundId)
+    let item = await prisma.sound.findUnique({ where: { id: soundId } })
+    expect(item?.editorPeaks).toEqual({ coarse: [] })
+
+    const active = await prisma.soundVersion.findFirstOrThrow({
+      where: { soundId, isActive: true },
+    })
+    await prisma.soundVersion.update({
+      where: { id: active.id },
+      data: { rawKey: `${active.rawKey}-new`, peaks: Prisma.DbNull },
+    })
+    await syncActiveVersionToItem(prisma, soundId)
+    item = await prisma.sound.findUnique({ where: { id: soundId } })
+    expect(item?.peaks).toBeNull()
+    expect(item?.editorPeaks).toBeNull()
+    expect(item?.editorPeaksFailures).toBe(0)
   })
 })

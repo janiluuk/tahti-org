@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import type { PrismaClient } from '@prisma/client'
+import { Prisma, type PrismaClient } from '@prisma/client'
 
 /** Copy the active version's audio keys onto the parent item (stable public URL). */
 export async function syncActiveVersionToItem(
@@ -12,6 +12,14 @@ export async function syncActiveVersionToItem(
     where: { soundId, isActive: true, status: 'READY' },
   })
   if (!active) return
+
+  const current = await prisma.sound.findUnique({
+    where: { id: soundId },
+    select: { rawKey: true },
+  })
+  // Editor peaks are not stored per version, so new audio leaves them for the
+  // daily sweep to recompute instead of showing the old audio's waveform.
+  const audioChanged = current?.rawKey !== active.rawKey
 
   await prisma.sound.update({
     where: { id: soundId },
@@ -25,7 +33,8 @@ export async function syncActiveVersionToItem(
       sourceSampleRateHz: active.sourceSampleRateHz,
       sourceBitDepth: active.sourceBitDepth,
       sourceChannels: active.sourceChannels,
-      peaks: active.peaks ?? undefined,
+      peaks: active.peaks ?? Prisma.DbNull,
+      ...(audioChanged ? { editorPeaks: Prisma.DbNull, editorPeaksFailures: 0 } : {}),
       fileSizeBytes: active.fileSizeBytes,
       status: 'READY',
     },

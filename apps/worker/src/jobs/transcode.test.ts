@@ -24,7 +24,7 @@ vi.mock('@tahti/db', () => ({
   prisma: prismaMock,
   ensureInitialVersion: vi.fn(),
   notifyJobOutcome,
-  Prisma: {},
+  Prisma: { DbNull: 'DbNull' },
 }))
 vi.mock('../lib/source-cache.js', () => ({ downloadSourceCached }))
 vi.mock('../lib/minio.js', () => ({ uploadFile: vi.fn() }))
@@ -47,7 +47,7 @@ vi.mock('../lib/editor-peaks.js', () => ({
   finePeaksKey: vi.fn(),
 }))
 
-import { isKilledFfmpeg, processTranscodeJob } from './transcode.js'
+import { freshPeaksData, isKilledFfmpeg, processTranscodeJob } from './transcode.js'
 
 function jobFor(attemptsMade: number, attempts = 3): Job {
   return { data: { itemId: 'snd-1' }, attemptsMade, opts: { attempts } } as unknown as Job
@@ -196,5 +196,24 @@ describe('isKilledFfmpeg', () => {
     expect(isKilledFfmpeg(new Error('ffmpeg was killed with signal SIGKILL'))).toBe(true)
     expect(isKilledFfmpeg(new Error('ffprobe exited with code null'))).toBe(true)
     expect(isKilledFfmpeg(new Error('ffmpeg exited with code 1: Invalid data'))).toBe(false)
+  })
+})
+
+describe('freshPeaksData', () => {
+  it('clears both peaks columns when extraction fails on new audio', () => {
+    expect(freshPeaksData(null, null)).toEqual({
+      peaks: 'DbNull',
+      editorPeaks: 'DbNull',
+      editorPeaksFailures: 0,
+    })
+  })
+
+  it('stores the extracted peaks', () => {
+    const pyramid = { coarse: [1] } as unknown as Parameters<typeof freshPeaksData>[1]
+    expect(freshPeaksData([4, 5], pyramid)).toEqual({
+      peaks: [4, 5],
+      editorPeaks: pyramid,
+      editorPeaksFailures: 0,
+    })
   })
 })

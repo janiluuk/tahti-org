@@ -2342,6 +2342,9 @@ model Sound {
   tracklist            Json? // M22: [{startSec, title, artist?, artistUsername?}]
   editList             Json? // Pro editor v3 draft (@tahti/audio-edit EditList v1)
   editorPeaks          Json? // Pro editor: PeaksPyramid from ingest (PERF-04)
+  /// Backfill runs that could not compute editorPeaks for the current audio;
+  /// the daily sweep stops picking a sound at EDITOR_PEAKS_MAX_FAILURES.
+  editorPeaksFailures  Int                @default(0)
   bannerUrl            String? // M24: cover image URL
   backgroundUrl        String? // per-track background image
   slideshowUrls        String[] // ordered images for track page slideshow
