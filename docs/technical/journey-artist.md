@@ -366,7 +366,6 @@ graph LR
 | Layer | Script / test |
 |-------|----------------|
 | CI bash | `tests/e2e/user-journeys.sh` → `journeys/artist.sh`, `dashboard-player.sh` |
-| Playwright (local) | `tests/e2e/user-journeys.mjs`, `dashboard-player.mjs` |
 | Vitest | `apps/api/src/routes/journeys/persona-journeys.test.ts` (artist describe) |
 | Fixtures | `apps/api/scripts/seed-e2e-screenshots.ts` (demo EP, archive, fan tier) |
 | Index | [user-flows.md](../user-flows.md) |

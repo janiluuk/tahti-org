@@ -2,7 +2,7 @@
 # User journey e2e — listener, artist, member, director, ops, and fan-supporter paths.
 #
 # Usage:
-#   API_URL=http://localhost:3001 APP_URL=http://localhost:3010 bash tests/e2e/user-journeys.sh
+#   API_URL=http://localhost:3001 bash tests/e2e/user-journeys.sh
 #
 # With seeded demo fixtures (recommended):
 #   SEED_JOURNEY_FIXTURES=1 DATABASE_URL=postgres://... bash tests/e2e/user-journeys.sh
@@ -37,7 +37,6 @@ source "$SCRIPT_DIR/admin/director.sh"
 
 echo "── Tahti user journey e2e ────────────────────────────────"
 echo "   API: $API_URL"
-echo "   APP: $APP_URL"
 echo ""
 
 if ! e2e_wait_for_api "$API_URL/health"; then

@@ -48,7 +48,6 @@ fi
 echo ""
 echo "══ Phase 1 — Stack health (local) ══"
 API_URL="${API_URL:-http://localhost:15011}"
-WEB_URL="${WEB_URL:-http://localhost:17777}"
 
 if curl -sf "${API_URL}/health" >/dev/null 2>&1; then
   pass "API ${API_URL}/health"
@@ -67,17 +66,6 @@ else
   echo "  ⚠ API not reachable at ${API_URL} — skip local stack checks (start with ./scripts/stack-up.sh)"
 fi
 
-if curl -sf "${WEB_URL}/" >/dev/null 2>&1; then
-  pass "Web ${WEB_URL}/"
-  if curl -sf "${WEB_URL}/radio" | grep -qE 'ch-radio-player-wrap|radio-player'; then
-    pass "Local /radio player markup"
-  else
-    fail "Local /radio missing player (rebuild web?)"
-  fi
-else
-  echo "  ⚠ Web not reachable at ${WEB_URL}"
-fi
-
 if [[ "$PROD" == true ]]; then
   echo ""
   echo "══ Phase 6 — Production smoke ══"
@@ -94,7 +82,6 @@ if [[ "$PROD" == true ]]; then
   prod_check "Prod API status" "curl -sf ${PAPI}/api/v1/status | grep -q postgres"
   prod_check "Prod app home" "curl -sf ${PWEB}/ | grep -qi tahti"
   prod_check "Prod /listen" "curl -sf ${PWEB}/listen | grep -qi listen"
-  prod_check "Prod /radio player" "curl -sf ${PWEB}/radio | grep -qE 'ch-radio-player-wrap|radio-player'"
   prod_check "Prod radio chat" "curl -sf -X POST ${PAPI}/api/chat/tahti-radio/viewer-token | grep -q token"
   prod_check "Prod transparency" "curl -sf ${PAPI}/api/v1/transparency/ytd | grep -q runningSurplus"
   prod_check "Prod /login" "test \$(curl -sf -o /dev/null -w '%{http_code}' ${PWEB}/login) = 200"
@@ -108,7 +95,6 @@ if [[ "$E2E" == true ]]; then
     fail "E2E skipped — API not up at ${API_URL}"
   else
     export API_URL
-    export APP_URL="${APP_URL:-http://localhost:17777}"
     if [[ "$SEED" == true ]]; then
       echo "  Seeding journey fixtures..."
       if DATABASE_URL="${DATABASE_URL:-postgresql://tahti:tahti_dev@localhost:16432/tahti}" \

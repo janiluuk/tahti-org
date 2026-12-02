@@ -3,16 +3,14 @@
 # Tests registration, email verification, login, session, and channel creation.
 #
 # Usage:
-#   APP_URL=https://app.tahti.live API_URL=https://api.tahti.live ./tests/e2e/phase-4.sh
+#   API_URL=https://api.tahti.live ./tests/e2e/phase-4.sh
 #
 # Environment variables:
-#   APP_URL   — Next.js web base URL (default: http://localhost:3000)
 #   API_URL   — Fastify API base URL (default: http://localhost:3001)
 #   MAILHOG_URL — MailHog API URL (default: http://localhost:8025)
 
 set -euo pipefail
 
-APP_URL="${APP_URL:-http://localhost:3000}"
 API_URL="${API_URL:-http://localhost:3001}"
 MAILHOG_URL="${MAILHOG_URL:-http://localhost:8025}"
 
@@ -47,7 +45,6 @@ check_output() {
 
 echo "── Phase 4 exit criteria — artist app alpha ──────────────"
 echo "   API:  $API_URL"
-echo "   APP:  $APP_URL"
 echo ""
 
 # ── API health ────────────────────────────────────────────────────────────────
@@ -62,19 +59,6 @@ check "API /source redirects to source repo" \
 
 check "API responses include Source-Code header (AGPL §13)" \
   "curl -sf -I '$API_URL/health' | grep -qi 'source-code'"
-
-# ── Web app ───────────────────────────────────────────────────────────────────
-echo ""
-echo "── Web app ───────────────────────────────────────────────"
-
-check "Web app root returns 200" \
-  "curl -sf -o /dev/null -w '%{http_code}' '$APP_URL/' | grep -q 200"
-
-check "Join legacy alias redirects to signup" \
-  "code=\$(curl -s -o /dev/null -w '%{http_code}' '$APP_URL/join'); test \"\$code\" = '307' -o \"\$code\" = '308'"
-
-check "Web page includes AGPL footer link" \
-  "curl -sf '$APP_URL/' | grep -qi 'AGPL'"
 
 # ── Artist registration flow ──────────────────────────────────────────────────
 echo ""

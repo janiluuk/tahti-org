@@ -4,7 +4,7 @@
 > Four parts: [anonymous listener](flows/anonymous-listener.md) · [logged-in listener / member](flows/logged-in-listener.md) · [artist](flows/artist.md) · [board member](flows/board-member.md).  
 > Design-review embed pack: [flows/navigation-flows-design-review.md](flows/navigation-flows-design-review.md) · full route map: [flows/site-map.md](flows/site-map.md).
 
-Screenshots live in [e2e-screenshots/](e2e-screenshots/). Capture locally via `./scripts/e2e-screenshots.sh` (not run in CI).
+Screenshots live in [e2e-screenshots/](e2e-screenshots/). They are an archive of the removed Next.js client and are no longer regenerated.
 
 For **how to distribute Swarm nodes by bottleneck** (API, chat, transcode, ingest, egress), see [scaling-node-distribution.md](scaling-node-distribution.md).
 
@@ -73,15 +73,11 @@ graph including every dashboard/admin sidebar item.
 | `tests/e2e/admin/director.sh`                                        | Board admin grants preview, members CSV, public transparency                       |
 | `tests/e2e/anonymous/ops-health.sh`                                  | `/health`, `/api/v1/status`, `/metrics`, `/docs`                                   |
 | `tests/e2e/artist/artist.sh (run_artist_player_journey)`             | Dashboard studio APIs + channel/embed player data                                  |
-| `tests/e2e/user-journeys.mjs`                                        | Same personas in Playwright (needs `APP_URL` + seeded fixtures)                    |
-| `tests/e2e/artist/dashboard-player.mjs`                              | Playwright: dashboard navigation + archive/live players                            |
 | `apps/api/src/routes/journeys/persona-journeys.test.ts`              | Listener / artist / member / director / ops API paths (Vitest)                     |
 | `apps/api/src/routes/journeys/vital-flows.test.ts`                   | Onboarding, fan subs, catalog gates, live broadcast (Vitest)                       |
 | `apps/api/src/routes/journeys/public-surfaces-journey.test.ts`       | Home, discover, radio, venues, status (Vitest)                                     |
 | `apps/api/src/routes/journeys/tahti-radio-journey.test.ts`           | Tahti Radio chat + announcements (Vitest)                                          |
 | `apps/api/src/routes/journeys/tahti-radio-live-show-journey.test.ts` | Rotation → go live → 1 min → announcement → continue (Vitest)                      |
-| `tests/e2e/artist/radio-live-show.mjs`                               | Same arc in Playwright (`pnpm test:e2e:radio-live-show`)                           |
-| `tests/e2e/artist/live-chat.mjs`                                     | Playwright: two clients join chat and exchange messages                            |
 | `pnpm smoke` / `scripts/unified-smoke.sh`                            | CI gate + stack health; `--prod`, `--e2e`, `--all`                                 |
 
 ```bash
@@ -95,9 +91,6 @@ SEED_JOURNEY_FIXTURES=1 DATABASE_URL=postgres://... API_URL=http://localhost:300
 # Per persona
 pnpm test:e2e:journeys:director
 pnpm test:e2e:journeys:ops
-
-# Local Playwright
-API_URL=http://localhost:3011 APP_URL=http://localhost:3010 pnpm test:e2e:journeys:web
 ```
 
 Seed fixtures: `cd apps/api && DATABASE_URL=... pnpm exec tsx scripts/seed-e2e-screenshots.ts` or `make stack-up --seed`.
@@ -114,7 +107,7 @@ Each technical doc expands sequence diagrams and friction maps. This table maps 
 
 | Step                | Web route                | API                               | E2e                             |
 | ------------------- | ------------------------ | --------------------------------- | ------------------------------- |
-| Land on home        | `/`                      | —                                 | Playwright `user-journeys.mjs`  |
+| Land on home        | `/`                      | —                                 | —                               |
 | Open Link page      | `/u/:username` (apex)    | `GET /api/v1/u/:username/profile` (`linkPage`) | Vitest |
 | Open full artist site | `https://:username.tahti.live/` → `/u/:username` | same profile payload | Vitest (`channelSubdomain`) |
 | Browse fan tiers    | `/u/:username/subscribe` | `GET /api/v1/u/:username/tiers`   | `listener.sh`, Vitest           |

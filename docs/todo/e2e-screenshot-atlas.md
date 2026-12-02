@@ -6,6 +6,11 @@ Note (2026-10-28): `apps/web` was removed, so the capture scripts below target
 a UI that no longer exists and the "page inside `apps/web`" option is gone.
 Captures of the live app need the tahti-player SPA.
 
+Note (2026-12-02): `scripts/capture-e2e-screenshots.mjs`,
+`capture-mobile-screenshots.mjs` and the other capture scripts were deleted
+(they drove the removed Next client). `apps/api/scripts/seed-e2e-screenshots.ts`
+stays. A new capture tool belongs in tahti-player.
+
 ## Ask (from Jani, 2026-09-22)
 
 - Re-run the e2e screenshot capture with richer seed data so every screen

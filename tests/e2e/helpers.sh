@@ -5,7 +5,6 @@
 set -euo pipefail
 
 API_URL="${API_URL:-http://localhost:${PORT:-15011}}"
-APP_URL="${APP_URL:-http://localhost:${WEB_PORT:-17777}}"
 COOKIE_JAR="${COOKIE_JAR:-/tmp/tahti_e2e_cookies.txt}"
 
 E2E_PASS=0
@@ -71,11 +70,6 @@ e2e_summary() {
   fi
   echo "   RESULT: PASSED ✓"
   return 0
-}
-
-e2e_app_reachable() {
-  local path="${1:-/}"
-  e2e_http_code "$APP_URL$path" | grep -q '^200$'
 }
 
 e2e_api_login() {

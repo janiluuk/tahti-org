@@ -88,7 +88,6 @@ Many members only listen and vote. They use the **listener** paths for audio and
 | Layer              | Script / test                                                                                                       |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------- |
 | CI bash            | `tests/e2e/user-journeys.sh` → `anonymous/public-discovery.sh`, `artist/artist.sh`, `listener/member-governance.sh` |
-| Playwright (local) | `tests/e2e/user-journeys.mjs`                                                                                       |
 | Vitest             | `apps/api/src/routes/journeys/persona-journeys.test.ts`                                                             |
 | Fixtures           | `apps/api/scripts/seed-e2e-screenshots.ts` (demo motion + fan sub)                                                  |
 | Index              | [user-flows.md](../user-flows.md)                                                                                   |

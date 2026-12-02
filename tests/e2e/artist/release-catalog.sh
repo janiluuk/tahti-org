@@ -42,12 +42,6 @@ run_release_catalog_journey() {
   local vault_code
   vault_code=$(e2e_http_code "$API_URL/api/v1/collections/${E2E_DEMO_ARTIST_USER}-album-stash" || echo '000')
   e2e_check_http "private album stash collection 404 publicly" '404' "$vault_code"
-
-  if e2e_app_reachable "/dashboard#releases"; then
-    e2e_green "web: dashboard releases tab"
-  else
-    e2e_yellow "web: dashboard releases skipped"
-  fi
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

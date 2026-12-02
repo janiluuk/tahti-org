@@ -69,18 +69,6 @@ run_pro_audio_editor_journey() {
   else
     e2e_yellow "no seeded editor project — optional"
   fi
-
-  if e2e_app_reachable "/dashboard/editor"; then
-    e2e_green "web: multitrack editor index"
-  else
-    e2e_yellow "web: editor index skipped"
-  fi
-
-  if [[ -n "$archive_id" ]] && e2e_app_reachable "/dashboard/archive/${archive_id}/editor"; then
-    e2e_green "web: per-archive pro editor route"
-  else
-    e2e_yellow "web: pro editor route skipped"
-  fi
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

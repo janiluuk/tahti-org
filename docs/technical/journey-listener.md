@@ -271,7 +271,6 @@ Live HLS playback and anonymous chat require a running media stack; API e2e vali
 | Layer | Script / test |
 |-------|----------------|
 | CI bash | `tests/e2e/user-journeys.sh` → `journeys/listener.sh`, `dashboard-player.sh` |
-| Playwright (local) | `tests/e2e/user-journeys.mjs`, `dashboard-player.mjs` |
 | Vitest | `apps/api/src/routes/journeys/persona-journeys.test.ts` (listener describe) |
 | Fixtures | `apps/api/scripts/seed-e2e-screenshots.ts` (`screenshot-demo` artist) |
 | Index | [user-flows.md](../user-flows.md) |
