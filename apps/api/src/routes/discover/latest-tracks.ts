@@ -3,10 +3,12 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import { LatestTracksResponseSchema, openApiResponse } from '@tahti/shared'
+import { getCachedJson } from '../../lib/json-cache.js'
 import { toGatedGalleryItem } from '../../lib/playback-url.js'
 import { listedArtistSoundWhere } from '../../lib/listed-artist.js'
 import { loadSoundEngagementCounts } from '../../lib/sound-engagement-counts.js'
 
+const CACHE_TTL_SEC = 30
 const DEFAULT_LIMIT = 24
 const MAX_LIMIT = 50
 const VALID_CONTENT_TYPES = [
@@ -52,55 +54,65 @@ const latestTracksRoute: FastifyPluginAsync = async (fastify) => {
         }
       }
 
-      const rows = await fastify.prisma.sound.findMany({
-        where: {
-          isPublic: true,
-          status: 'READY',
-          ...listedArtistSoundWhere,
-          ...(genre ? { genre } : {}),
-          ...(contentTypes ? { contentType: { in: contentTypes as never[] } } : {}),
-          OR: [{ mp3Key: { not: null } }, { flacKey: { not: null } }],
-        },
-        orderBy: { releasedAt: 'desc' },
-        take: limit,
-        select: {
-          id: true,
-          title: true,
-          artistName: true,
-          bannerUrl: true,
-          durationSec: true,
-          mp3Key: true,
-          flacKey: true,
-          accessMode: true,
-          purchaseTierId: true,
-          genre: true,
-          genreCustom: true,
-          peaks: true,
-          createdAt: true,
-          downloadsEnabled: true,
-          channel: {
-            select: {
-              slug: true,
-              userId: true,
-              user: { select: { username: true, displayName: true, avatarUrl: true } },
+      // Only the catalog query is shared between viewers: playback gating
+      // below still runs per request.
+      const cacheKey = `latest-tracks:${limit}:${genre ?? ''}:${(contentTypes ?? []).slice().sort().join(',')}`
+      const cached = await getCachedJson(cacheKey, CACHE_TTL_SEC, async () => {
+        const found = await fastify.prisma.sound.findMany({
+          where: {
+            isPublic: true,
+            status: 'READY',
+            ...listedArtistSoundWhere,
+            ...(genre ? { genre } : {}),
+            ...(contentTypes ? { contentType: { in: contentTypes as never[] } } : {}),
+            OR: [{ mp3Key: { not: null } }, { flacKey: { not: null } }],
+          },
+          orderBy: { releasedAt: 'desc' },
+          take: limit,
+          select: {
+            id: true,
+            title: true,
+            artistName: true,
+            bannerUrl: true,
+            durationSec: true,
+            mp3Key: true,
+            flacKey: true,
+            accessMode: true,
+            purchaseTierId: true,
+            genre: true,
+            genreCustom: true,
+            peaks: true,
+            createdAt: true,
+            downloadsEnabled: true,
+            channel: {
+              select: {
+                slug: true,
+                userId: true,
+                user: { select: { username: true, displayName: true, avatarUrl: true } },
+              },
             },
           },
-        },
+        })
+        const countsFor = await loadSoundEngagementCounts(
+          fastify.prisma,
+          found.map((row) => row.id),
+        )
+        return found.map((row) => ({
+          ...row,
+          createdAt: row.createdAt.toISOString(),
+          counts: countsFor(row.id),
+        }))
       })
 
       const viewerUserId = request.sessionUser?.id ?? null
-      const countsFor = await loadSoundEngagementCounts(
-        fastify.prisma,
-        rows.map((row) => row.id),
-      )
       const items = await Promise.all(
-        rows.map(async (item) => ({
+        cached.map(async ({ counts, ...item }) => ({
           ...(await toGatedGalleryItem(fastify.prisma, item, viewerUserId)),
           artistAvatarUrl: item.artistName ? null : item.channel.user.avatarUrl,
           genre: item.genreCustom ?? item.genre,
-          createdAt: item.createdAt.toISOString(),
+          createdAt: item.createdAt,
           downloadsEnabled: item.downloadsEnabled,
-          ...countsFor(item.id),
+          ...counts,
         })),
       )
 
