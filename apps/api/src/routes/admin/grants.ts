@@ -13,7 +13,7 @@ import {
 } from '@tahti/shared'
 import { buildGrantPreview, runAnnualGrantCalc } from '@tahti/ledger'
 import { requireBoard } from '../../plugins/auth.js'
-import { announceMoneyMove, formatEuros } from '../../lib/money-moves.js'
+import { announceMoneyMove } from '../../lib/money-moves.js'
 import { auditLog } from '../../lib/audit.js'
 import { sendCsv } from '../../lib/csv.js'
 
@@ -89,7 +89,7 @@ const adminGrantsRoutes: FastifyPluginAsync = async (fastify) => {
           {
             type: 'GRANT_AWARDED',
             actorUserId: null,
-            title: `You were awarded a ${forYear} grant of ${formatEuros(Number(grant.amountCents))}`,
+            move: { kind: 'grant', forYear, amountCents: Number(grant.amountCents) },
             url: '/studio/revenue',
           },
           request.log,

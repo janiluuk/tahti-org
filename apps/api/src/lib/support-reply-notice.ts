@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { PrismaClient } from '@tahti/db'
+import { resolveEmailLocale, supportReplyCopy, supportResolvedCopy } from '@tahti/shared'
 import { config } from '../config.js'
 import { sendMail } from './email.js'
 
@@ -23,22 +24,28 @@ export async function notifyRequesterOfSupportReply(
       select: {
         subject: true,
         contactEmail: true,
-        artist: { select: { id: true, email: true, emailVerifiedAt: true, deletedAt: true } },
+        artist: {
+          select: { id: true, email: true, emailVerifiedAt: true, deletedAt: true, uiLocale: true },
+        },
       },
     })
     if (!ticket) return
     const requester = ticket.artist
     if (requester && (requester.deletedAt || requester.id === reply.authorId)) return
 
-    const title = `Tahti support replied to "${ticket.subject}"`
     const helpUrl = `${config.appUrl.replace(/\/$/, '')}/help`
+    const copy = supportReplyCopy(resolveEmailLocale(requester?.uiLocale), {
+      ticketSubject: ticket.subject,
+      replyBody: reply.body,
+      helpUrl: requester ? helpUrl : null,
+    })
 
     if (requester) {
       await prisma.notification.create({
         data: {
           userId: requester.id,
           type: 'SUPPORT_REPLY',
-          title,
+          title: copy.notificationTitle,
           body: reply.body.slice(0, BODY_PREVIEW_LENGTH),
           url: '/help',
         },
@@ -53,8 +60,8 @@ export async function notifyRequesterOfSupportReply(
     if (!to) return
     await sendMail({
       to,
-      subject: `Tahti · Re: ${ticket.subject}`,
-      text: requester ? `${reply.body}\n\nSee the whole conversation: ${helpUrl}` : reply.body,
+      subject: copy.emailSubject,
+      text: copy.emailText,
     })
   } catch (err) {
     log.warn({ err, ticketId: ticketId.toString() }, 'support reply notice failed')
@@ -77,23 +84,28 @@ export async function notifyRequesterOfSupportResolved(
       select: {
         subject: true,
         contactEmail: true,
-        artist: { select: { id: true, email: true, emailVerifiedAt: true, deletedAt: true } },
+        artist: {
+          select: { id: true, email: true, emailVerifiedAt: true, deletedAt: true, uiLocale: true },
+        },
       },
     })
     if (!ticket) return
     const requester = ticket.artist
     if (requester && (requester.deletedAt || requester.id === actorId)) return
 
-    const title = `Your support request "${ticket.subject}" was resolved`
     const helpUrl = `${config.appUrl.replace(/\/$/, '')}/help`
+    const copy = supportResolvedCopy(resolveEmailLocale(requester?.uiLocale), {
+      ticketSubject: ticket.subject,
+      helpUrl: requester ? helpUrl : null,
+    })
 
     if (requester) {
       await prisma.notification.create({
         data: {
           userId: requester.id,
           type: 'SUPPORT_REPLY',
-          title,
-          body: 'Reply to it if something is still wrong and it opens again.',
+          title: copy.notificationTitle,
+          body: copy.notificationBody,
           url: '/help',
         },
       })
@@ -107,10 +119,8 @@ export async function notifyRequesterOfSupportResolved(
     if (!to) return
     await sendMail({
       to,
-      subject: `Tahti · Resolved: ${ticket.subject}`,
-      text: requester
-        ? `The Tahti board marked your support request resolved. If something is still wrong, reply to it and it opens again: ${helpUrl}`
-        : 'The Tahti board marked your support request resolved. If something is still wrong, write to us again.',
+      subject: copy.emailSubject,
+      text: copy.emailText,
     })
   } catch (err) {
     log.warn({ err, ticketId: ticketId.toString() }, 'support resolved notice failed')

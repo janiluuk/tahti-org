@@ -9,6 +9,7 @@ import {
   openApiNoContentResponse,
   openApiResponse,
   safeDisplayName,
+  securityNotice,
 } from '@tahti/shared'
 import { requireSession } from '../../plugins/auth.js'
 import { hashPassword, verifyPassword } from '../../lib/password.js'
@@ -38,7 +39,13 @@ const mePasswordRoutes: FastifyPluginAsync = async (fastify) => {
       const userId = request.sessionUser!.id
       const user = await fastify.prisma.user.findUnique({
         where: { id: userId },
-        select: { passwordHash: true, email: true, username: true, displayName: true },
+        select: {
+          passwordHash: true,
+          email: true,
+          username: true,
+          displayName: true,
+          uiLocale: true,
+        },
       })
       if (!user?.passwordHash) {
         return reply.status(400).send({ error: 'This account has no password yet — set one first' })
@@ -58,8 +65,7 @@ const mePasswordRoutes: FastifyPluginAsync = async (fastify) => {
         {
           to: user.email,
           displayName: safeDisplayName(user.displayName, user.username),
-          subject: 'Your Tahti password was changed',
-          what: 'The password on your Tahti account was just changed, and your other devices were signed out.',
+          ...securityNotice(user.uiLocale, { kind: 'password-changed' }),
         },
         request.log,
       )
@@ -108,8 +114,7 @@ const mePasswordRoutes: FastifyPluginAsync = async (fastify) => {
         {
           to: user.email,
           displayName: safeDisplayName(user.displayName, user.username),
-          subject: 'A password was added to your Tahti account',
-          what: 'A password was just added to your Tahti account. You can now also sign in with your email address and this password.',
+          ...securityNotice(user.uiLocale, { kind: 'password-added' }),
         },
         request.log,
       )

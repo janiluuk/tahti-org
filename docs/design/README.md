@@ -8,11 +8,11 @@ If you (the agent) read only this file, you know where everything is.
 channels (live → archive fallback), listeners need no account, surplus returns to
 artists. Product surfaces:
 
-| Surface | Role |
-| --- | --- |
-| `apps/web` + `@tahti/ui` | Canonical hosted product (studio, channel, listen, admin) |
-| [Tahti Player](https://github.com/janiluuk/tahti-player) (`beta.tahti.live`, separate repo) | Listen / studio client that talks to the same public API |
-| `GET https://api.tahti.live/api` | Public Scalar / OpenAPI for integrators |
+| Surface                                                                                     | Role                                                      |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `apps/web` + `@tahti/ui`                                                                    | Canonical hosted product (studio, channel, listen, admin) |
+| [Tahti Player](https://github.com/janiluuk/tahti-player) (`beta.tahti.live`, separate repo) | Listen / studio client that talks to the same public API  |
+| `GET https://api.tahti.live/api`                                                            | Public Scalar / OpenAPI for integrators                   |
 
 Visual truth for the **web app** is the **live UI** plus committed Docker-stack
 captures in `docs/e2e-screenshots/` — not old HTML mockups.
@@ -21,7 +21,7 @@ captures in `docs/e2e-screenshots/` — not old HTML mockups.
 
 1. **Constitution** — `docs/CONSTITUTION.md`. Sacrosanct. Wins over any UX preference.
 2. **Agent brief** — `docs/AGENT.md`. Mission, streaming rules, terminology.
-3. **UI library** — `.cursor/rules/ui-library.mdc` + `packages/ui` (+ `reference/tokens.css` for legacy token names still cited in older notes).
+3. **UI library** — `.cursor/rules/ui-library.mdc` (UI lives in `../tahti-player`; `reference/tokens.css` keeps legacy token names still cited in older notes).
 4. **E2E screenshots** — `docs/e2e-screenshots/` (+ mobile sibling `docs/e2e-screenshots-mobile/`). Update after meaningful UI changes.
 5. **Active design briefs:**
    - `docs/design/AGENT-INSTRUCTIONS.md` — conformance methodology

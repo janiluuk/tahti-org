@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Tahti ry <https://tahti.live>
+
+import { describe, expect, it } from 'vitest'
+import {
+  emailChangeLinkEmail,
+  passwordResetEmail,
+  securityNotice,
+  securityNoticeCopy,
+  securityNoticeText,
+  type SecurityNotice,
+} from './account-email-copy.js'
+import { resolveEmailLocale } from './email-locale.js'
+
+describe('resolveEmailLocale', () => {
+  it('sends Finnish only for a Finnish uiLocale', () => {
+    expect(resolveEmailLocale('fi')).toBe('fi')
+    expect(resolveEmailLocale('fi-FI')).toBe('fi')
+    expect(resolveEmailLocale('en')).toBe('en')
+    expect(resolveEmailLocale('de')).toBe('en')
+    expect(resolveEmailLocale(null)).toBe('en')
+    expect(resolveEmailLocale(undefined)).toBe('en')
+  })
+})
+
+describe('securityNoticeCopy', () => {
+  const cases: Array<[SecurityNotice, string, string, string, string]> = [
+    [
+      { kind: 'new-sign-in', deviceLabel: 'Firefox on Linux' },
+      'New sign-in to your Tahti account',
+      'Firefox on Linux',
+      'Uusi kirjautuminen Tahti-tilillesi',
+      'Asetukset → Tili → Laitteet',
+    ],
+    [
+      { kind: 'password-reset' },
+      'Your Tahti password was reset',
+      'reset from an emailed link',
+      'Tahti-salasanasi nollattiin',
+      'kaikki muut laitteet kirjattiin ulos',
+    ],
+    [
+      { kind: 'password-changed' },
+      'Your Tahti password was changed',
+      'just changed',
+      'Tahti-salasanasi vaihdettiin',
+      'salasana vaihdettiin juuri',
+    ],
+    [
+      { kind: 'password-added' },
+      'A password was added to your Tahti account',
+      'also sign in with your email',
+      'Tahti-tilillesi lisättiin salasana',
+      'sähköpostiosoitteellasi',
+    ],
+    [
+      { kind: 'api-token-created', name: 'CI', tokenPrefix: 'tht_ab', scopes: ['read', 'write'] },
+      'A new API token was created on your Tahti account',
+      '"CI" (tht_ab…, read + write access)',
+      'Tahti-tilillesi luotiin uusi API-avain',
+      '”CI” (tht_ab…, oikeudet: read + write)',
+    ],
+    [
+      { kind: 'email-change-requested', newEmail: 'new@example.com' },
+      'Someone asked to change your Tahti email address',
+      'new@example.com',
+      'Tahti-sähköpostiosoitettasi pyydettiin vaihtamaan',
+      'Osoitteeseen new@example.com',
+    ],
+    [
+      { kind: 'email-changed', newEmail: 'new@example.com' },
+      'Your Tahti email address was changed',
+      'now uses new@example.com',
+      'Tahti-sähköpostiosoitteesi vaihdettiin',
+      'käyttää nyt osoitetta new@example.com',
+    ],
+    [
+      { kind: 'totp-enabled' },
+      'Two-step sign-in is on for your Tahti account',
+      'backup codes',
+      'Kaksivaiheinen tunnistus on päällä Tahti-tililläsi',
+      'varakoodit',
+    ],
+    [
+      { kind: 'totp-disabled' },
+      'Two-step sign-in is off for your Tahti account',
+      'only your password',
+      'Kaksivaiheinen tunnistus on pois päältä Tahti-tililläsi',
+      'pelkkä salasana',
+    ],
+  ]
+
+  it.each(cases)('%o in English and Finnish', (notice, enSubject, enWhat, fiSubject, fiWhat) => {
+    const en = securityNoticeCopy('en', notice)
+    expect(en.subject).toBe(enSubject)
+    expect(en.what).toContain(enWhat)
+    const fi = securityNoticeCopy('fi', notice)
+    expect(fi.subject).toBe(fiSubject)
+    expect(fi.what).toContain(fiWhat)
+  })
+
+  it('picks the language from uiLocale, falling back to English', () => {
+    expect(securityNotice('fi', { kind: 'password-changed' })).toMatchObject({
+      locale: 'fi',
+      subject: 'Tahti-salasanasi vaihdettiin',
+    })
+    expect(securityNotice(null, { kind: 'password-changed' })).toMatchObject({
+      locale: 'en',
+      subject: 'Your Tahti password was changed',
+    })
+  })
+
+  it('wraps the notice with a greeting and what to do if it was not them', () => {
+    const opts = { displayName: 'Aino', what: 'X happened.', supportInbox: 'help@tahti.live' }
+    expect(securityNoticeText('en', opts)).toBe(
+      [
+        'Hi Aino,',
+        '',
+        'X happened.',
+        '',
+        "If this wasn't you, reset your password straight away and write to help@tahti.live.",
+        '',
+        '— Tahti ry',
+      ].join('\n'),
+    )
+    const fi = securityNoticeText('fi', opts)
+    expect(fi.startsWith('Hei Aino,\n')).toBe(true)
+    expect(fi).toContain('Jos tämä et ollut sinä, nollaa salasanasi heti')
+  })
+})
+
+describe('passwordResetEmail', () => {
+  const opts = { displayName: 'Aino <3', resetUrl: 'https://app.test/reset-password?token=t' }
+
+  it('English', () => {
+    const mail = passwordResetEmail('en', opts)
+    expect(mail.subject).toBe('Reset your Tahti password')
+    expect(mail.text).toContain('Hi Aino <3,')
+    expect(mail.text).toContain(opts.resetUrl)
+    expect(mail.html).toContain('Hi Aino &lt;3,')
+  })
+
+  it('Finnish', () => {
+    const mail = passwordResetEmail('fi', opts)
+    expect(mail.subject).toBe('Nollaa Tahti-salasanasi')
+    expect(mail.text).toContain('Hei Aino <3,')
+    expect(mail.text).toContain('Linkki vanhenee tunnin kuluttua.')
+    expect(mail.html).toContain(`<a href="${opts.resetUrl}">Nollaa salasana</a>`)
+  })
+})
+
+describe('emailChangeLinkEmail', () => {
+  const opts = { displayName: 'Aino', confirmUrl: 'https://app.test/email-change?token=t' }
+
+  it('English', () => {
+    const mail = emailChangeLinkEmail('en', opts)
+    expect(mail.subject).toBe('Confirm your new Tahti email address')
+    expect(mail.text).toContain(opts.confirmUrl)
+  })
+
+  it('Finnish', () => {
+    const mail = emailChangeLinkEmail('fi', opts)
+    expect(mail.subject).toBe('Vahvista uusi Tahti-sähköpostiosoitteesi')
+    expect(mail.text).toContain('Hei Aino,')
+    expect(mail.text).toContain(opts.confirmUrl)
+    expect(mail.text).toContain('Linkki vanhenee 24 tunnin kuluttua.')
+  })
+})

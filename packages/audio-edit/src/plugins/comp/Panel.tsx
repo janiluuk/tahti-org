@@ -4,7 +4,7 @@
 'use client'
 
 import React from 'react'
-import { Knob } from '@tahti/ui'
+import { Knob } from '../Knob.js'
 import type { CompParams } from './index.js'
 
 export function CompPanel({

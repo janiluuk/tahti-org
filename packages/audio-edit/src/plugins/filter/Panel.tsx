@@ -4,7 +4,7 @@
 'use client'
 
 import React from 'react'
-import { Knob } from '@tahti/ui'
+import { Knob } from '../Knob.js'
 import { FILTER_MODES, FILTER_SLOPES } from '../../types.js'
 import type { FilterMode, FilterSlope } from '../../types.js'
 import type { FilterParams } from './index.js'

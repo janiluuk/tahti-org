@@ -1,0 +1,241 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Tahti ry <https://tahti.live>
+
+import {
+  EMAIL_SIGN_OFF,
+  emailGreeting,
+  escapeEmailHtml,
+  resolveEmailLocale,
+  type EmailLocale,
+} from './email-locale.js'
+
+export type SecurityNotice =
+  | { kind: 'new-sign-in'; deviceLabel: string }
+  | { kind: 'password-reset' }
+  | { kind: 'password-changed' }
+  | { kind: 'password-added' }
+  | { kind: 'api-token-created'; name: string; tokenPrefix: string; scopes: string[] }
+  | { kind: 'email-change-requested'; newEmail: string }
+  | { kind: 'email-changed'; newEmail: string }
+  | { kind: 'totp-enabled' }
+  | { kind: 'totp-disabled' }
+
+export type SecurityNoticeCopy = { subject: string; what: string }
+
+export function securityNoticeCopy(
+  locale: EmailLocale,
+  notice: SecurityNotice,
+): SecurityNoticeCopy {
+  const fi = locale === 'fi'
+  switch (notice.kind) {
+    case 'new-sign-in':
+      return fi
+        ? {
+            subject: 'Uusi kirjautuminen Tahti-tilillesi',
+            what: `Tahti-tilillesi kirjauduttiin juuri laitteelta, jota se ei ole ennen käyttänyt: ${notice.deviceLabel}. Voit kirjata muut laitteet ulos kohdassa Asetukset → Tili → Laitteet.`,
+          }
+        : {
+            subject: 'New sign-in to your Tahti account',
+            what: `Your Tahti account was just signed in to from a device it hasn't used before: ${notice.deviceLabel}. You can sign other devices out in Settings → Account → Devices.`,
+          }
+    case 'password-reset':
+      return fi
+        ? {
+            subject: 'Tahti-salasanasi nollattiin',
+            what: 'Tahti-tilisi salasana nollattiin juuri sähköpostiin lähetetyn linkin kautta, ja kaikki muut laitteet kirjattiin ulos.',
+          }
+        : {
+            subject: 'Your Tahti password was reset',
+            what: 'The password on your Tahti account was just reset from an emailed link, and all other devices were signed out.',
+          }
+    case 'password-changed':
+      return fi
+        ? {
+            subject: 'Tahti-salasanasi vaihdettiin',
+            what: 'Tahti-tilisi salasana vaihdettiin juuri, ja muut laitteesi kirjattiin ulos.',
+          }
+        : {
+            subject: 'Your Tahti password was changed',
+            what: 'The password on your Tahti account was just changed, and your other devices were signed out.',
+          }
+    case 'password-added':
+      return fi
+        ? {
+            subject: 'Tahti-tilillesi lisättiin salasana',
+            what: 'Tahti-tilillesi lisättiin juuri salasana. Voit nyt kirjautua myös sähköpostiosoitteellasi ja tällä salasanalla.',
+          }
+        : {
+            subject: 'A password was added to your Tahti account',
+            what: 'A password was just added to your Tahti account. You can now also sign in with your email address and this password.',
+          }
+    case 'api-token-created': {
+      const scopes = notice.scopes.join(' + ')
+      return fi
+        ? {
+            subject: 'Tahti-tilillesi luotiin uusi API-avain',
+            what: `Tahti-tilillesi luotiin juuri API-avain ”${notice.name}” (${notice.tokenPrefix}…, oikeudet: ${scopes}). Voit poistaa sen kohdassa Asetukset → Tili → API-avaimet.`,
+          }
+        : {
+            subject: 'A new API token was created on your Tahti account',
+            what: `An API token named "${notice.name}" (${notice.tokenPrefix}…, ${scopes} access) was just created on your Tahti account. You can revoke it in Settings → Account → API tokens.`,
+          }
+    }
+    case 'email-change-requested':
+      return fi
+        ? {
+            subject: 'Tahti-sähköpostiosoitettasi pyydettiin vaihtamaan',
+            what: `Osoitteeseen ${notice.newEmail} lähetettiin juuri linkki, jolla Tahti-tilisi siirretään siihen. Mikään ei muutu ennen kuin linkki avataan. Voit perua vaihdon kohdassa Asetukset → Tili → Salasana ja sähköposti.`,
+          }
+        : {
+            subject: 'Someone asked to change your Tahti email address',
+            what: `A link to move your Tahti account to ${notice.newEmail} was just sent there. Nothing changes until it is opened; you can cancel it in Settings → Account → Password & email.`,
+          }
+    case 'email-changed':
+      return fi
+        ? {
+            subject: 'Tahti-sähköpostiosoitteesi vaihdettiin',
+            what: `Tahti-tilisi käyttää nyt osoitetta ${notice.newEmail}. Tahdin viestit menevät tästä lähtien sinne.`,
+          }
+        : {
+            subject: 'Your Tahti email address was changed',
+            what: `Your Tahti account now uses ${notice.newEmail}. Emails from Tahti go there from now on.`,
+          }
+    case 'totp-enabled':
+      return fi
+        ? {
+            subject: 'Kaksivaiheinen tunnistus on päällä Tahti-tililläsi',
+            what: 'Tahti-tilisi kaksivaiheinen tunnistus otettiin juuri käyttöön. Pidä varakoodit tallessa turvallisessa paikassa.',
+          }
+        : {
+            subject: 'Two-step sign-in is on for your Tahti account',
+            what: 'Two-step sign-in was just turned on for your Tahti account. Keep your backup codes somewhere safe.',
+          }
+    case 'totp-disabled':
+      return fi
+        ? {
+            subject: 'Kaksivaiheinen tunnistus on pois päältä Tahti-tililläsi',
+            what: 'Tahti-tilisi kaksivaiheinen tunnistus poistettiin juuri käytöstä. Kirjautumiseen riittää nyt pelkkä salasana.',
+          }
+        : {
+            subject: 'Two-step sign-in is off for your Tahti account',
+            what: 'Two-step sign-in was just turned off for your Tahti account. Signing in now needs only your password.',
+          }
+  }
+}
+
+/** Subject and body line for a security notice in the language of `User.uiLocale`. */
+export function securityNotice(
+  uiLocale: string | null | undefined,
+  notice: SecurityNotice,
+): SecurityNoticeCopy & { locale: EmailLocale } {
+  const locale = resolveEmailLocale(uiLocale)
+  return { ...securityNoticeCopy(locale, notice), locale }
+}
+
+/** The body around a security notice's `what`, with where to go if it wasn't them. */
+export function securityNoticeText(
+  locale: EmailLocale,
+  opts: { displayName: string; what: string; supportInbox: string },
+): string {
+  const ifNotYou =
+    locale === 'fi'
+      ? `Jos tämä et ollut sinä, nollaa salasanasi heti ja kirjoita osoitteeseen ${opts.supportInbox}.`
+      : `If this wasn't you, reset your password straight away and write to ${opts.supportInbox}.`
+  return [
+    emailGreeting(locale, opts.displayName),
+    '',
+    opts.what,
+    '',
+    ifNotYou,
+    '',
+    EMAIL_SIGN_OFF,
+  ].join('\n')
+}
+
+export type EmailContent = { subject: string; text: string; html?: string }
+
+export function passwordResetEmail(
+  locale: EmailLocale,
+  opts: { displayName: string; resetUrl: string },
+): EmailContent {
+  const name = opts.displayName
+  if (locale === 'fi') {
+    return {
+      subject: 'Nollaa Tahti-salasanasi',
+      text: [
+        emailGreeting('fi', name),
+        '',
+        'Saimme pyynnön nollata Tahti-salasanasi. Valitse uusi salasana alla olevasta linkistä:',
+        '',
+        opts.resetUrl,
+        '',
+        'Linkki vanhenee tunnin kuluttua. Jos et pyytänyt tätä, voit jättää viestin huomiotta.',
+        '',
+        EMAIL_SIGN_OFF,
+      ].join('\n'),
+      html: `
+      <p>${escapeEmailHtml(emailGreeting('fi', name))}</p>
+      <p>Saimme pyynnön nollata Tahti-salasanasi. Valitse uusi salasana alla olevasta linkistä:</p>
+      <p><a href="${opts.resetUrl}">Nollaa salasana</a></p>
+      <p>Linkki vanhenee tunnin kuluttua. Jos et pyytänyt tätä, voit jättää viestin huomiotta.</p>
+      <p>${EMAIL_SIGN_OFF}</p>
+    `,
+    }
+  }
+  return {
+    subject: 'Reset your Tahti password',
+    text: [
+      emailGreeting('en', name),
+      '',
+      'We received a request to reset your Tahti password. Click the link below to choose a new one:',
+      '',
+      opts.resetUrl,
+      '',
+      "This link expires in 1 hour. If you didn't request this, you can ignore this email.",
+      '',
+      EMAIL_SIGN_OFF,
+    ].join('\n'),
+    html: `
+      <p>${escapeEmailHtml(emailGreeting('en', name))}</p>
+      <p>We received a request to reset your Tahti password. Click below to choose a new one:</p>
+      <p><a href="${opts.resetUrl}">Reset your password</a></p>
+      <p>This link expires in 1 hour. If you didn't request this, you can ignore this email.</p>
+      <p>${EMAIL_SIGN_OFF}</p>
+    `,
+  }
+}
+
+/** The link that confirms a new account address; it goes to that address. */
+export function emailChangeLinkEmail(
+  locale: EmailLocale,
+  opts: { displayName: string; confirmUrl: string },
+): EmailContent {
+  if (locale === 'fi') {
+    return {
+      subject: 'Vahvista uusi Tahti-sähköpostiosoitteesi',
+      text: [
+        emailGreeting('fi', opts.displayName),
+        '',
+        'Avaa tämä linkki, niin Tahti-tilisi alkaa käyttää tätä osoitetta:',
+        opts.confirmUrl,
+        '',
+        'Linkki vanhenee 24 tunnin kuluttua. Siihen asti tilisi käyttää nykyistä osoitettaan. Jos et pyytänyt tätä, jätä viesti huomiotta.',
+        '',
+        EMAIL_SIGN_OFF,
+      ].join('\n'),
+    }
+  }
+  return {
+    subject: 'Confirm your new Tahti email address',
+    text: [
+      emailGreeting('en', opts.displayName),
+      '',
+      'Open this link to use this address for your Tahti account:',
+      opts.confirmUrl,
+      '',
+      'The link expires in 24 hours. Until then your account keeps its current address. If you did not ask for this, ignore this email.',
+      '',
+      EMAIL_SIGN_OFF,
+    ].join('\n'),
+  }
+}
