@@ -14,6 +14,7 @@
 #   ./scripts/deploy_minio_remote.sh --bootstrap-env   # copy MINIO_SECRET_KEY from vimage stack.env
 #
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops deploy minio (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 REMOTE_HOST="${REMOTE_HOST:-jani@tahti.local}"
 REMOTE_PATH="${REMOTE_PATH:-$HOME/tahti-minio}"

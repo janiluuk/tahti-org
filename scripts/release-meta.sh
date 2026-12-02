@@ -6,6 +6,7 @@
 #   scripts/release-meta.sh github     # append key=value lines to GITHUB_OUTPUT
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops release meta (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 TAG="$("${ROOT}/next-release-tag.sh")"

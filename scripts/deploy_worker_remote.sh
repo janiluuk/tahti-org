@@ -17,6 +17,7 @@
 #   ./scripts/deploy_worker_remote.sh --bootstrap-env   # copy secrets from vimage stack.env
 #
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops deploy worker (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 REMOTE_HOST="${REMOTE_HOST:-jani@vimage7.local}"
 REMOTE_PATH="${REMOTE_PATH:-$HOME/tahti-worker}"

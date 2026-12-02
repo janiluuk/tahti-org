@@ -290,7 +290,7 @@ Deploy and incident journeys above describe the full ops lifecycle. **API-level 
 | Monitoring | Prometheus scrape | `GET /metrics` (`tahti_api_healthy`, uptime, backup age) | `ops.sh`, Vitest |
 | Monitoring | OpenAPI | `GET /docs` | `ops.sh` |
 | Incident | Postgres down | manual SSH + `docker service update` | runbook only |
-| Backup drill | Restore test | `scripts/backup.sh restore-test` | manual / cron on prod |
+| Backup drill | Restore test | `tahti-ops backup restore-test` | manual / cron on prod |
 
 Grafana dashboards and alert rules: `ops/monitoring/vimage6/`.
 

@@ -36,6 +36,7 @@
 #                       so values set in docker-stack.yml (RATE_LIMIT_REDIS_FAIL_OPEN) are left alone
 #
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops env (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 HOST="${DEPLOY_HOST:-vimage}"
 REMOTE_PATH="${DEPLOY_PATH:-/srv/tahti}"

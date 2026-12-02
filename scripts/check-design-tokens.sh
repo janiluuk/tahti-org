@@ -2,6 +2,7 @@
 # Fails if any raw hex color codes appear outside token source files.
 # All colors must be referenced via CSS custom properties (see AGENT-INSTRUCTIONS.md).
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops check design tokens (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 cd "$(dirname "$0")/.."
 

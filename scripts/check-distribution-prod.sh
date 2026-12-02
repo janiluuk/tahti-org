@@ -2,6 +2,7 @@
 # PLAT-056 / PLAT-057 — verify distribution integrations (Mixcloud + Revelator).
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops check distribution (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 fail=0

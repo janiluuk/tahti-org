@@ -41,10 +41,10 @@ For full stack + journey fixtures: `./scripts/stack-up.sh --seed` (API `:15011`)
 
 For a concurrent public HLS smoke test, run `pnpm test:load:hls` (or pass a
 manifest URL, listener count, and requests per listener to
-`scripts/channel-load-test.sh`). The harness reports HTTP success rate and
+`tahti-ops load channel`, which wraps `scripts/channel-load-test.sh`). The harness reports HTTP success rate and
 request latency; it does not require authentication.
 
-Other scripts: `pnpm tor-exit:check`, `./scripts/status-monitor.sh`, persona-specific `pnpm test:e2e:journeys:*`.
+Other scripts: `pnpm tor-exit:check`, `tahti-ops stack status`, persona-specific `pnpm test:e2e:journeys:*`.
 
 **Journey map** (routes, APIs, scripts): [`user-flows.md`](user-flows.md).
 
@@ -93,10 +93,10 @@ Under `apps/api/src/routes/journeys/`:
 ### Smoke script flags
 
 ```bash
-./scripts/unified-smoke.sh              # Phase 0–1 (ci:check + local stack)
-./scripts/unified-smoke.sh --prod       # + production HTTP checks
-./scripts/unified-smoke.sh --e2e        # + vital-flows.sh + user-journeys.sh
-./scripts/unified-smoke.sh --all --seed # prod + e2e with fixture seed
+tahti-ops stack smoke --unified         # Phase 0–1 (ci:check + local stack)
+tahti-ops stack smoke --unified --prod  # + production HTTP checks
+tahti-ops stack smoke --unified --e2e   # + vital-flows.sh + user-journeys.sh
+tahti-ops stack smoke --unified --all --seed # prod + e2e with fixture seed
 ```
 
 ## Coverage expectations

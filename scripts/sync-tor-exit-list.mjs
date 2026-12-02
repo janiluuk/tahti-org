@@ -7,6 +7,8 @@
 import { writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+if (process.stderr.isTTY && !process.env.TAHTI_OPS_QUIET) console.error('hint: tahti-ops check tor --sync (tahti-player) wraps this script')
+process.env.TAHTI_OPS_QUIET = '1'
 
 const URL = 'https://check.torproject.org/torbulkexitlist?ip=0.0.0.0'
 const outPath = join(dirname(fileURLToPath(import.meta.url)), '../packages/shared/data/tor-exit-cidrs.txt')

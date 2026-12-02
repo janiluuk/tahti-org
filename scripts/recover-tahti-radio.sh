@@ -10,6 +10,7 @@
 # recovery, then asks the orchestrator (via the API admin restart path inside
 # the stack) / docker to respawn Liquidsoap.
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops recover radio (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 DEPLOY_PATH="${DEPLOY_PATH:-/srv/tahti}"
 INCLUDE_SELECTS=0

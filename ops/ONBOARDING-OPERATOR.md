@@ -29,7 +29,7 @@ rollback one service without data loss.
 
 - Read [`ARCHITECTURE.md`](ARCHITECTURE.md) and skim `infra/docker-stack.yml`
 - Log in to Swarm manager; run `docker service ls` and identify `tahti_*` services
-- Open Grafana / Prometheus (vimage6) or run `./scripts/status-monitor.sh`
+- Open Grafana / Prometheus (vimage6) or run `tahti-ops stack status`
 
 ### Module 2 — Deploy & rollback (3 h)
 
@@ -39,8 +39,8 @@ rollback one service without data loss.
 
 ### Module 3 — Backups (2 h)
 
-- Run `./scripts/backup.sh status` and interpret exit codes ([`BACKUP.md`](BACKUP.md))
-- Run `./scripts/backup.sh restore-test` on a non-prod host or read last log on prod
+- Run `tahti-ops backup status` and interpret exit codes ([`BACKUP.md`](BACKUP.md))
+- Run `tahti-ops backup restore-test` on a non-prod host or read last log on prod
 - Review cron: `cat /etc/cron.d/tahti-backup`
 
 ### Module 4 — Incidents (2 h)

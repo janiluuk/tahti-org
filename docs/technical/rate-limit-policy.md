@@ -33,15 +33,15 @@ Other anti-fraud knobs remain in `DOWNLOAD_NO_COUNT_CIDRS`, `DOWNLOAD_TRUST_OVER
 
 ## Changing limits in production
 
-Use `scripts/stack-env.sh` instead of editing `infra/stack.env` by hand. It
+Use `tahti-ops env` (wraps `scripts/stack-env.sh`) instead of editing `infra/stack.env` by hand. It
 backs the file up, prints old → new values with secrets masked, and restarts
 only the api (compose) or pushes the keys with `docker service update`
 (Swarm). Values set in `infra/docker-stack.yml`, such as
 `RATE_LIMIT_REDIS_FAIL_OPEN`, are never removed by it.
 
 ```bash
-./scripts/stack-env.sh list RATE_LIMIT                   # current overrides
-./scripts/stack-env.sh preset ratelimit-loose --apply    # load / e2e runs: 2000 auth, 20000 api per IP per minute
-./scripts/stack-env.sh preset ratelimit-default --apply  # back to the stack defaults
-./scripts/stack-env.sh restore --apply                   # undo the last change
+tahti-ops env list RATE_LIMIT                   # current overrides
+tahti-ops env preset ratelimit-loose --apply    # load / e2e runs: 2000 auth, 20000 api per IP per minute
+tahti-ops env preset ratelimit-default --apply  # back to the stack defaults
+tahti-ops env restore --apply                   # undo the last change
 ```

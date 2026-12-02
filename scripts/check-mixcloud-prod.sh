@@ -8,6 +8,7 @@
 # Exit 0 when client ID + Swarm secret are present; exit 1 otherwise.
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops check mixcloud (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 STACK_ENV="${STACK_ENV:-/srv/tahti/stack.env}"
 SECRET_NAME="${MIXCLOUD_SECRET_NAME:-mixcloud_client_secret}"

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Verifies core layout + color values in production tokens match reference/tokens.css.
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops check design reference (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 cd "$(dirname "$0")/.."
 

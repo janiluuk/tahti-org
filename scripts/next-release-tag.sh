@@ -2,6 +2,7 @@
 # Print the next release tag: YYYY-MM-DD-buildnr (UTC calendar date, daily incrementing buildnr).
 # Example: 2026-06-03-1, 2026-06-03-2
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops release tag (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 PREFIX="$(date -u +%Y-%m-%d)"
 
