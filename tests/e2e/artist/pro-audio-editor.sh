@@ -18,7 +18,7 @@ run_pro_audio_editor_journey() {
   if echo "$archive_json" | grep -q 'Live at Klubi'; then
     e2e_green "seeded archive item present for editor"
   else
-    e2e_yellow "seeded archive missing — run seed-e2e-screenshots"
+    e2e_yellow "seeded archive missing — run seed-e2e.ts screenshots"
     return 0
   fi
 

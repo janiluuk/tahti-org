@@ -98,7 +98,7 @@ if [[ "$E2E" == true ]]; then
     if [[ "$SEED" == true ]]; then
       echo "  Seeding journey fixtures..."
       if DATABASE_URL="${DATABASE_URL:-postgresql://tahti:tahti_dev@localhost:16432/tahti}" \
-        pnpm dlx tsx apps/api/scripts/seed-e2e-screenshots.ts >/dev/null 2>&1; then
+        pnpm dlx tsx apps/api/scripts/seed-e2e.ts screenshots >/dev/null 2>&1; then
         pass "e2e fixtures seeded"
       else
         fail "e2e fixture seed failed"

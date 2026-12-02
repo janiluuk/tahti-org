@@ -27,6 +27,17 @@ SEED_JOURNEY_FIXTURES=1 DATABASE_URL=postgres://tahti:tahti_dev@localhost:5432/t
 
 For full stack + journey fixtures: `./scripts/stack-up.sh --seed` (API `:15011`). The stack has no web UI; the app is the tahti-player SPA (`infra/docker-compose.tahti-web.yml`, `:17778`).
 
+E2E seed data comes from one entry point, `apps/api/scripts/seed-e2e.ts`, with one module per scenario under `apps/api/scripts/e2e-seed/`:
+
+```bash
+cd apps/api
+pnpm seed:e2e --list                      # scenario table
+pnpm seed:e2e screenshots                 # persona journeys + screenshot fixtures
+pnpm seed:e2e reset-fresh                 # fresh-artist account back to no channel
+```
+
+`scripts/seed-e2e-screenshots.ts` and `scripts/reset-e2e-fresh.ts` still work and run the same scenarios.
+
 ## Commands
 
 | Command                      | What it runs                                                           |

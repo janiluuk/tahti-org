@@ -97,5 +97,5 @@ e2e_seed_journey_fixtures() {
     e2e_yellow "DATABASE_URL unset — skip journey fixture seed"
     return 1
   fi
-  (cd "$(dirname "$0")/../../apps/api" && pnpm exec tsx scripts/seed-e2e-screenshots.ts) >/dev/null
+  (cd "$(dirname "$0")/../../apps/api" && pnpm exec tsx scripts/seed-e2e.ts screenshots) >/dev/null
 }

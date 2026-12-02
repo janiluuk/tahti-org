@@ -5,7 +5,8 @@
       "files": [
         "src/lib/palette-extract.ts",
         "src/lib/generate-cover-art.ts",
-        "scripts/seed-local-dev-catalog.ts"
+        "scripts/seed-local-dev-catalog.ts",
+        "scripts/e2e-seed/screenshots.ts"
       ],
       "rules": { "no-restricted-syntax": "off" }
     },

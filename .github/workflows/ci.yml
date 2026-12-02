@@ -513,7 +513,7 @@ jobs:
         run: pnpm --filter @tahti/db db:migrate:test
 
       - name: Seed journey fixtures
-        run: cd apps/api && pnpm exec tsx scripts/seed-e2e-screenshots.ts
+        run: cd apps/api && pnpm exec tsx scripts/seed-e2e.ts screenshots
 
       - name: Start API server
         working-directory: apps/api

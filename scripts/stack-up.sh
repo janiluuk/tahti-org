@@ -109,7 +109,7 @@ if [[ "$SEED" == true ]]; then
   "${COMPOSE[@]}" run --rm --no-deps \
     -e DATABASE_URL=postgresql://tahti:tahti_dev@postgres:5432/tahti \
     -w /app \
-    api tsx apps/api/scripts/seed-e2e-screenshots.ts 2>/dev/null > "$ROOT/docs/e2e-screenshots/.seed-output.json"
+    api tsx apps/api/scripts/seed-e2e.ts screenshots 2>/dev/null > "$ROOT/docs/e2e-screenshots/.seed-output.json"
   echo "Fixtures seeded. Token in docs/e2e-screenshots/.seed-output.json"
 fi
 
