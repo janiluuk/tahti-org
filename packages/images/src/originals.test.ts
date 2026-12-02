@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { ORIGINAL_MAX_EDGE, normalizeOriginal } from './originals.js'
 
 const solid = (width: number, height: number) =>
-  sharp({ create: { width, height, channels: 3, background: '#336699' } })
+  sharp({ create: { width, height, channels: 3, background: { r: 51, g: 102, b: 153 } } })
 
 describe('normalizeOriginal', () => {
   it('caps the longest edge and reports the scale', async () => {
