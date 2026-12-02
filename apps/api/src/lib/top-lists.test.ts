@@ -26,13 +26,14 @@ describe('top list ranking in SQL', () => {
       { name: 'threeB', listens: 3, contentType: 'DJ_SET' },
       { name: 'one', listens: 1, contentType: 'DJ_SET' },
       { name: 'none', listens: 0, contentType: 'TRACK' },
+      { name: 'untagged', listens: 2, contentType: 'TRACK', genre: null },
     ] as const
     for (const row of plan) {
       const sound = await prisma.sound.create({
         data: {
           channelId: artist.channel!.id,
           title: row.name,
-          genre: GENRE,
+          genre: 'genre' in row ? row.genre : GENRE,
           contentType: row.contentType,
           status: 'READY',
           isPublic: true,
@@ -83,6 +84,25 @@ describe('top list ranking in SQL', () => {
     expect(buckets.map((b) => [b.bucket, b.entries.map((e) => [e.soundId, e.listens])])).toEqual([
       ['TRACK', [[ids.five, 5]]],
       ['DJ_SET', [[ids.threeB, 3]]],
+    ])
+  })
+  it('ranks least-listened first per genre, untagged tracks under Unspecified', async () => {
+    const [firstTie] = [ids.threeA!, ids.threeB!].sort()
+    const buckets = await buildTopListsByDimension(prisma, {
+      dimension: 'genre',
+      userId: artistId,
+      limitPerBucket: 2,
+      sort: 'asc',
+    })
+    expect(buckets.map((b) => [b.bucket, b.entries.map((e) => [e.soundId, e.listens])])).toEqual([
+      ['Unspecified', [[ids.untagged, 2]]],
+      [
+        GENRE,
+        [
+          [ids.one, 1],
+          [firstTie, 3],
+        ],
+      ],
     ])
   })
 })

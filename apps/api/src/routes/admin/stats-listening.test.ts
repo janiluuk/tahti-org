@@ -17,6 +17,7 @@ describe('GET /api/admin/stats/listening', () => {
   let boardCookie: string
   let memberCookie: string
   let channelId: string
+  let quietChannelId: string
   let listenerId: string
 
   beforeAll(async () => {
@@ -36,6 +37,12 @@ describe('GET /api/admin/stats/listening', () => {
     })
     channelId = artist.channel!.id
     memberCookie = await sessionCookieFor(prisma, artist.id)
+    const quiet = await createTestArtist(prisma, {
+      email: `${PREFIX}quiet@example.com`,
+      username: `${PREFIX}quiet`,
+      displayName: 'Quiet Channel',
+    })
+    quietChannelId = quiet.channel!.id
     const listener = await createTestArtist(prisma, {
       email: `${PREFIX}listener@example.com`,
       username: `${PREFIX}listener`,
@@ -44,7 +51,9 @@ describe('GET /api/admin/stats/listening', () => {
   })
 
   afterAll(async () => {
-    await prisma.listenSession.deleteMany({ where: { channelId } })
+    await prisma.listenSession.deleteMany({
+      where: { channelId: { in: [channelId, quietChannelId] } },
+    })
     await cleanupUsersByEmailPrefix(prisma, PREFIX)
     await app.close()
   })
@@ -84,6 +93,44 @@ describe('GET /api/admin/stats/listening', () => {
       listens: 2,
     })
     expect(after.surfaces.map((s: { name: string }) => s.name)).toContain('TAHTI_RADIO')
+  })
+
+  it('counts a session as the longer of its wall-clock span and its play position', async () => {
+    const now = Date.now()
+    const base = {
+      channelId: quietChannelId,
+      byIpHash: 'x',
+      source: 'TAHTI_RADIO' as const,
+    }
+    await prisma.listenSession.createMany({
+      data: [
+        {
+          ...base,
+          byFingerprint: `${PREFIX}pos`,
+          startedAt: new Date(now - 60_000),
+          lastSeenAt: new Date(now),
+          maxPositionSec: 600,
+        },
+        {
+          ...base,
+          byFingerprint: `${PREFIX}span`,
+          startedAt: new Date(now - 3 * 60_000),
+          lastSeenAt: new Date(now),
+          maxPositionSec: 30,
+        },
+        {
+          ...base,
+          byFingerprint: `${PREFIX}clock-skew`,
+          startedAt: new Date(now),
+          lastSeenAt: new Date(now - 60_000),
+        },
+      ],
+    })
+
+    const quiet = (await get(boardCookie))
+      .json()
+      .topChannels.find((c: { name: string }) => c.name === 'Quiet Channel')
+    expect(quiet).toMatchObject({ minutes: 13, listens: 3 })
   })
 
   it('is for the board only', async () => {
