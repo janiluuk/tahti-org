@@ -35,7 +35,10 @@ describe("collection editor and another artist's withdrawn track", () => {
     })
     cookie = await sessionCookieFor(prisma, owner.id)
     const own = await createReadySound(prisma, owner.channel!.id, 'My private demo')
-    await prisma.sound.update({ where: { id: own.id }, data: { isPublic: false } })
+    await prisma.sound.update({
+      where: { id: own.id },
+      data: { isPublic: false, peaks: [10, 200, 30] },
+    })
     ownId = own.id
     const theirs = await createReadySound(prisma, other.channel!.id, 'Their withdrawn track')
     theirsId = theirs.id
@@ -102,5 +105,15 @@ describe("collection editor and another artist's withdrawn track", () => {
       'collection-withdrawn-owner',
     )
     expect(JSON.stringify(res.json())).not.toContain('other@example.com')
+  })
+  it('returns each sound row with its stored waveform peaks', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/me/collections/${SLUG}`,
+      headers: { cookie },
+    })
+    const items = res.json().items as Array<{ sound: { id: string; peaks: unknown } }>
+    expect(items.find((i) => i.sound.id === ownId)!.sound.peaks).toEqual([10, 200, 30])
+    expect(items.find((i) => i.sound.id === theirsId)!.sound.peaks).toBeNull()
   })
 })

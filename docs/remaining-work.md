@@ -73,8 +73,8 @@ adopted bylaws and legal review.
 | Board roles, terms, election history, conflicts, recusals, and scoped permissions                      | `[~]`  | Dev / Board | board records           |
 | Privacy controls and historical membership eligibility records                                         | `[ ]`  | Dev / Legal | GDPR / bylaws           |
 
-`[~]` rows have API support from #763–#831 (HISTORY 2026-10-15) but no web UI;
-what is open per item is in `docs/governance-worklog.md`.
+`[~]` rows have API support from #763–#831 (HISTORY 2026-10-15), and tahti-web
+calls those endpoints; what is open per item is in `docs/governance-worklog.md`.
 
 Additional governance gaps from the audit:
 
@@ -82,8 +82,8 @@ Additional governance gaps from the audit:
 - [ ] Add official ballot receipts, secret-ballot protection, recount, and correction procedure.
 - [ ] Add member notices, reminders, delivery evidence, and circulation deadlines.
 - [ ] Add permanent public archive pages for decisions, minutes, bylaws, and historical reports.
-- [~] Add legal association information: Business ID, registered details, contacts, auditor, and signatories. API has all but signatories; no web UI.
-- [~] Add annual filing checklist and approval status for accounts, auditor report, and PRH submission. API records approval, publication and filing date/reference on the yearly report; no checklist, auditor report or PRH submission, no web UI.
+- [~] Add legal association information: Business ID, registered details, contacts, auditor, and signatories. API has all but signatories.
+- [~] Add annual filing checklist and approval status for accounts, auditor report, and PRH submission. API records approval, publication and filing date/reference on the yearly report; no checklist, auditor report or PRH submission.
 
 ---
 
@@ -152,12 +152,9 @@ Folded here when their worklogs/todos were archived to `docs/todo/HISTORY.md`.
 | Stream manager on artist studio page             | Playlist name in collapsed rotation block; remove manager from Go live                                                                                                                                                                                                                                               |
 | Channel Designer block system                    | Logo + addon blocks                                                                                                                                                                                                                                                                                                  |
 | Public list/play `audioUrl` still ungated        | Download gate restored; streaming bypasses remain on list/play `audioUrl`                                                                                                                                                                                                                                            |
-| Unify remaining uploaders on `FileDropzone`      | Channel identity image, album-folder, and multitrack still specialized (UX-05 leftover)                                                                                                                                                                                                                              |
-| Deduplicate chat panel logic                     | `chat-panel.tsx` / `fan-chat-panel.tsx`                                                                                                                                                                                                                                                                              |
 | Verify cron consolidation in prod                | After deploy: per-task CronRun rows for the dispatcher/tick jobs keep ticking at old cadence; old repeatables gone (cron-runner resets on boot)                                                                                                                                                                      |
 | hearthis.at real-audio import                    | Self-owned tracks/sets only; embed-only was a ToS/rights choice                                                                                                                                                                                                                                                      |
 | Fallback cover for releases without artwork      | Gradient placeholder exists; no approved fallback asset                                                                                                                                                                                                                                                              |
-| Jam SSE multi-instance                           | In-process fan-out only; needs Redis pub/sub before >1 API replica                                                                                                                                                                                                                                                   |
 | Discord bot → Tahti Radio                        | **Ops:** set non-empty `TAHTI_RADIO_AUDIO_URL` (HLS) on the bot in prod; do **not** use `GET /api/v1/radio` as audio. Code/docs: `docs/technical/discord-bot-credentials.md`                                                                                                                                         |
 | Revelator export webhook sync                    | Shipped — webhook updates `Release.revelatorStatus` (see gap-mapping batch 2)                                                                                                                                                                                                                                        |
 | Per-DSP export submit                            | hearthis-export sound submit is live; storefront DSP rows remain deep-links via Revelator                                                                                                                                                                                                                            |
@@ -170,9 +167,7 @@ Folded here when their worklogs/todos were archived to `docs/todo/HISTORY.md`.
 | Dormant Swarm + Caddy path has no web upstream   | `infra/docker-stack*.yml` / `infra/Caddyfile*` no longer route `app.` / `<slug>.` hosts (deploy.yml build/deploy jobs are skipped today). Add the SPA service before reviving that path                                                                                                                              |
 | Raw event table retention                        | `ListenSession`, `ListenEvent`, `Download`, `Notification`, `ChatMessage`, `SmartLinkClick`, `RadioPlayLog`, `Mention`, `NewsletterSend` grow forever. Needs retention windows decided, and daily rollups before pruning anything grants or stats read. `Session` / `RefreshToken` are swept by `auth-row-retention` |
 | `AuditLog` retention                             | No retention; how long to keep it is a legal question, not an engineering one                                                                                                                                                                                                                                        |
-| Admin listening stats in SQL                     | `/api/admin/stats/listening` (cached 20 s since #1137) still loads up to 500k `ListenSession` rows to sum minutes per channel in Node; move to `SUM(GREATEST(...)) GROUP BY channelId`                                                                                                                               |
-| Per-dimension top lists                          | Admin/artist top lists by type or genre still group every ranked track in the window (display rows load for winners only since #1137); bound with a window-function query or a daily per-sound rollup                                                                                                                |
-| DB audit minor caches                            | Latest-tracks Redis cache and caching sitemaps / `/api/v1/stats` from the 2026-11 DB audit are not done (indexes, `pg_trgm` and redundant-index drops shipped in #1138)                                                                                                                                              |
+| Peaks on `GET /api/me/feed`                      | Feed cards carry no `Sound.peaks`; the player draws them as cards, not waveform rows, so only needed if the feed gets waveform rows                                                                                                                                                                                  |
 
 Marketing apex / `website/` cutover (R13–R14) stays off-limits unless explicitly requested.
 
