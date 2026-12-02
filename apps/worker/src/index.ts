@@ -17,6 +17,7 @@ import { processBackdropVideoBackfill } from './jobs/backdrop-video-backfill.js'
 import { processLiveShowRecurrenceJob } from './jobs/live-show-recurrence.js'
 import { processEmbedCoverBackfillJob } from './jobs/embed-cover-backfill.js'
 import { processImageRenditionsBackfillJob } from './jobs/image-renditions-backfill.js'
+import { processImageOriginalsCleanupJob } from './jobs/image-originals-cleanup.js'
 import { processCronRunRetentionJob } from './jobs/cron-run-retention.js'
 import { processAuthRowRetentionJob } from './jobs/auth-row-retention.js'
 import { processMissedLiveShowScanJob } from './jobs/missed-live-show-scan.js'
@@ -288,6 +289,7 @@ const worker = new Worker(
           'live-show-recurrence-generate': () => processLiveShowRecurrenceJob(job),
           'embed-cover-backfill': () => processEmbedCoverBackfillJob(),
           'image-renditions-backfill': () => processImageRenditionsBackfillJob(),
+          'image-originals-cleanup': () => processImageOriginalsCleanupJob(),
           'cron-run-retention': () => processCronRunRetentionJob(prisma),
           'auth-row-retention': () => processAuthRowRetentionJob(prisma),
         })

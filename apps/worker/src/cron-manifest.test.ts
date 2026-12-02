@@ -84,6 +84,7 @@ describe('WORKER_CRON_JOBS', () => {
       'live-show-recurrence-generate',
       'embed-cover-backfill',
       'image-renditions-backfill',
+      'image-originals-cleanup',
       'cron-run-retention',
       'auth-row-retention',
     ])
