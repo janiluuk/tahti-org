@@ -10,6 +10,7 @@ import swaggerUi from '@fastify/swagger-ui'
 import basicAuth from '@fastify/basic-auth'
 import dbPlugin from './plugins/db.js'
 import authPlugin from './plugins/auth.js'
+import csrfPlugin from './plugins/csrf.js'
 import { registerAllRoutes } from './register-routes/index.js'
 import rateLimitPlugin from './plugins/rate-limit.js'
 import requestLogPlugin from './plugins/request-log.js'
@@ -358,6 +359,7 @@ export async function buildApp(opts: BuildOptions = {}) {
   await fastify.register(requestLogPlugin)
   await fastify.register(dbPlugin)
   await fastify.register(authPlugin)
+  await fastify.register(csrfPlugin)
   await fastify.register(rateLimitPlugin)
 
   // Add Source-Code header for AGPL §13 compliance

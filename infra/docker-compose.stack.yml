@@ -47,6 +47,11 @@ x-app-env: &app-env
   INTERNAL_SECRET: ${INTERNAL_SECRET:-local-stack-internal-secret}
   DOCS_PASS: ${DOCS_PASS:-local-stack-docs-pass}
   HCAPTCHA_SECRET: ${HCAPTCHA_SECRET:-local-stack-hcaptcha-secret}
+  # CSRF rollout (apps/api/src/config.ts): off -> report -> enforce. Defaults keep
+  # today's behaviour; SESSION_COOKIE_DOMAIN=host makes the session cookie host-only.
+  CSRF_PROTECTION: ${CSRF_PROTECTION:-off}
+  CORS_CREDENTIALED_ORIGINS: ${CORS_CREDENTIALED_ORIGINS:-}
+  SESSION_COOKIE_DOMAIN: ${SESSION_COOKIE_DOMAIN:-.tahti.live}
   SMTP_HOST: ${SMTP_HOST:-mailhog}
   SMTP_PORT: ${SMTP_PORT:-1025}
   SMTP_USER: ${SMTP_USER:-}

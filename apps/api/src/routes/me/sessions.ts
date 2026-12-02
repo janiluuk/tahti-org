@@ -13,6 +13,7 @@ import { deleteSession, revokeAllSessions } from '../../lib/session.js'
 import { revokeAllRefreshForUser, revokeRefreshForSession } from '../../auth/tokens/refresh.js'
 import { clearRefreshCookie } from '../../auth/tokens/cookies.js'
 import { sessionCookieCandidates } from '../../lib/session-cookie.js'
+import { clearCsrfCookie } from '../../lib/csrf.js'
 
 const sessionsRoute: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -83,6 +84,7 @@ const sessionsRoute: FastifyPluginAsync = async (fastify) => {
           domain: config.sessionCookieDomain,
         })
         clearRefreshCookie(reply)
+        clearCsrfCookie(reply)
       }
       return reply.send({ message: 'Session revoked' })
     },
@@ -106,6 +108,7 @@ const sessionsRoute: FastifyPluginAsync = async (fastify) => {
         domain: config.sessionCookieDomain,
       })
       clearRefreshCookie(reply)
+      clearCsrfCookie(reply)
       return reply.send({ message: 'Signed out everywhere' })
     },
   )

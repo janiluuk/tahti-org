@@ -9,10 +9,11 @@
 
 import fp from 'fastify-plugin'
 import type { FastifyPluginAsync } from 'fastify'
-import { isAllowedOrigin } from '../lib/allowed-origin.js'
+import { isAllowedOrigin, isCredentialedOrigin } from '../lib/allowed-origin.js'
+import { CSRF_HEADER } from '../lib/csrf.js'
 
 const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS'
-const ALLOWED_HEADERS = 'Content-Type, Authorization'
+const ALLOWED_HEADERS = `Content-Type, Authorization, ${CSRF_HEADER}`
 
 const corsPlugin: FastifyPluginAsync = async (fastify) => {
   fastify.addHook('onRequest', async (request, reply) => {
@@ -20,7 +21,10 @@ const corsPlugin: FastifyPluginAsync = async (fastify) => {
     if (!origin || !isAllowedOrigin(origin)) return
 
     reply.header('Access-Control-Allow-Origin', origin)
-    reply.header('Access-Control-Allow-Credentials', 'true')
+    if (isCredentialedOrigin(origin)) {
+      reply.header('Access-Control-Allow-Credentials', 'true')
+      reply.header('Access-Control-Expose-Headers', CSRF_HEADER)
+    }
     reply.header('Vary', 'Origin')
 
     if (request.method === 'OPTIONS') {

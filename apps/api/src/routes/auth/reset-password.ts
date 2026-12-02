@@ -16,6 +16,7 @@ import { createSession, revokeAllSessions } from '../../lib/session.js'
 import { config } from '../../config.js'
 import { sendSecurityNotice } from '../../lib/security-email.js'
 import { restrictionErrorMessage } from '@tahti/db'
+import { issueCsrfToken } from '../../lib/csrf.js'
 
 const resetPasswordRoute: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -139,6 +140,7 @@ const resetPasswordRoute: FastifyPluginAsync = async (fastify) => {
         maxAge: config.sessionMaxAgeSec,
         domain: config.sessionCookieDomain,
       })
+      issueCsrfToken(reply, session.id)
 
       return reply.send({
         ok: true as const,
