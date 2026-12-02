@@ -2548,12 +2548,16 @@ model AnnouncementClip {
   editorSettings       Json?
   draftSettings        Json?
   draftAudioKey        String?
+  // Lossless FLAC master of the draft render; audioKey and draftAudioKey are
+  // the compressed broadcast derivatives.
+  draftMasterAudioKey  String?
   draftDurationSec     Int?
   draftStatus          AnnouncementRenderStatus?
   renderToken          String?
   placement            String                   @default("BETWEEN")
   targetSoundId        String?
   durationSec          Int?
+  masterAudioKey       String?
   isEnabled            Boolean                  @default(true)
   scheduleMode         AnnouncementScheduleMode @default(RANDOM)
   everyNth             Int?

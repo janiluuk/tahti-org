@@ -50,7 +50,8 @@ beforeEach(async () => {
     audioKey: 'on-air.wav',
     renderToken: 'token',
     draftStatus: 'READY',
-    draftAudioKey: 'preview.wav',
+    draftAudioKey: 'preview.mp3',
+    draftMasterAudioKey: 'preview.flac',
     draftDurationSec: 5,
     draftSettings: settings,
   })
@@ -81,6 +82,7 @@ describe('announcement audition and activation', () => {
     expect(response.statusCode).toBe(200)
     const data = mocks.announcementClip.update.mock.calls[0]![0].data
     expect(data.draftStatus).toBe('PROCESSING')
+    expect(data.draftMasterAudioKey).toBeNull()
     expect(data).not.toHaveProperty('audioKey')
     expect(data).not.toHaveProperty('isEnabled')
     expect(mocks.enqueueRenderAnnouncementTrim).toHaveBeenCalledWith(
@@ -111,7 +113,9 @@ describe('announcement audition and activation', () => {
       expect.objectContaining({
         where: { id: 'clip', renderToken: 'token', draftStatus: 'READY' },
         data: expect.objectContaining({
-          audioKey: 'preview.wav',
+          audioKey: 'preview.mp3',
+          masterAudioKey: 'preview.flac',
+          draftMasterAudioKey: null,
           isEnabled: true,
           renderToken: null,
           draftStatus: null,

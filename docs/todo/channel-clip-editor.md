@@ -72,7 +72,7 @@ Pause is a reversible one-click action that retains audio and placement. Delete 
 - `packages/tahti-web/src/components/ChannelRadioPlaylistPanel.tsx`: channel-wide announcement switch, currently saved with rotation settings.
 - `packages/tahti-web/src/views/studio/StudioChannelView.tsx`: separate 24/7 and Announcements tabs today.
 - `../tahti-org/apps/api/src/routes/me/announcements.ts`: original preserved during upload; editor source returns current and original URLs. Owner PATCH supports title and enabled only. Scheduling fields are explicitly ignored for owner clips.
-- `../tahti-org/apps/worker/src/jobs/render-announcement-trim.ts`: trim/fade only; hard-coded 192 kbps MP3 output. It needs changing before claiming edited lossless preservation.
+- `apps/worker/src/jobs/render-announcement-trim.ts`: renders trim, fades and the vocal chain from `originalAudioKey` into a 24-bit FLAC master at the source sample rate (`masterAudioKey` / `draftMasterAudioKey`), then a separate 192 kbps MP3 broadcast derivative from that master (`audioKey` / `draftAudioKey`; MP3 resamples to 48 kHz only when the source rate is not an MP3 rate). The editor source response carries `masterUrl`. Clips rendered before 2026-12-02 have no master until re-rendered.
 - `../tahti-org/apps/worker/src/lib/sound-fallback-cache.ts`: integrates enabled owner announcements into fallback playback. Precise placement needs work here and in shared scheduling logic.
 
 ## Implementation sequence
