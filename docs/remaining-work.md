@@ -41,7 +41,6 @@ shipped; the row below retains `[~]` for the remaining true-lossless fMP4 work.
 | **M29** — pgBackRest PITR (interim `backup.sh` exists)                                                                                                                                             | `[~]`  | Dev / Ops   | roadmap M29                                                                          |
 | MVP manual matrix: Mixxx/Icecast path, stop→archive, chat ban expiry, membership register→pay→export, load test                                                                                    | `[ ]`  | Dev         | roadmap Phase 3 test matrix                                                          |
 | **PLAT-010** — Turbo remote cache secrets in CI                                                                                                                                                    | `[~]`  | Dev         | `.github/TURBO_REMOTE_CACHE.md`                                                      |
-| **PLAT-012** — Vitest Testcontainers + parallel workers                                                                                                                                            | `[~]`  | Dev         | future-improvements                                                                  |
 
 ---
 

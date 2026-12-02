@@ -196,9 +196,8 @@ jobs:
     name: Unit + integration tests (${{ matrix.shard }}/5)
     # No `needs: lint` — same reasoning as typecheck above.
     runs-on: ubuntu-24.04
-    # vitest.config.ts runs files one at a time because they share one
-    # Postgres, so the suite is split across jobs that each get their own
-    # database instead.
+    # Sharded for wall time; within a shard apps/api clones one database
+    # per Vitest worker from tahti_test (apps/api/src/test/worker-db.ts).
     strategy:
       fail-fast: false
       matrix:

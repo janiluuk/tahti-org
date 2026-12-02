@@ -127,7 +127,7 @@ Incomplete manual/MVP matrix items (Mixxx path, load test, etc.) are tracked in
 
 - Prefer `cleanupUsersByEmailPrefix(prisma, 'my-prefix-')` for artist fixtures.
 - Use `allocateMemberNumber(prisma)` instead of hard-coded `memberNumber` bands (PLAT-012).
-- Vitest: `maxWorkers: 1` in root `vitest.config.ts` until Testcontainers lands.
+- Vitest (`apps/api`): each worker runs against its own database. `src/test/global-setup.ts` snapshots `DATABASE_URL`'s database into `<db>_tpl` before any test connects, each worker clones `<db>_w<VITEST_POOL_ID>` from it on first use (`src/test/worker-db.ts`), and teardown drops them. Nothing else may be connected to the base database when the run starts (Postgres refuses to copy it); stop a dev API on it or set `TAHTI_TEST_DB_PER_WORKER=0` to go back to one shared database with files run one at a time. Redis is still shared between workers.
 - CI applies schema with `db push`, then baselines `_prisma_migrations` via `migrate resolve --applied` when `prisma/migrations/` exists; deploy uses `migrate deploy`.
 
 ## Failure triage
