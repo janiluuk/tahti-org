@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { PrismaClient } from '@tahti/db'
-import { safeDisplayName } from '@tahti/shared'
+import { safeDisplayName, securityNotice } from '@tahti/shared'
 import { auditLog } from './audit.js'
 import { sendSecurityNotice } from './security-email.js'
 
@@ -32,12 +32,15 @@ export async function recordSignIn(
         }),
       ])
       if (earlier && !sameDevice) {
+        const locale = await prisma.user.findUnique({
+          where: { id: user.id },
+          select: { uiLocale: true },
+        })
         await sendSecurityNotice(
           {
             to: user.email,
             displayName: safeDisplayName(user.displayName, user.username),
-            subject: 'New sign-in to your Tahti account',
-            what: `Your Tahti account was just signed in to from a device it hasn't used before: ${deviceLabel}. You can sign other devices out in Settings → Account → Devices.`,
+            ...securityNotice(locale?.uiLocale, { kind: 'new-sign-in', deviceLabel }),
           },
           log,
         )

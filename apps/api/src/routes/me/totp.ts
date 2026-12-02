@@ -10,6 +10,7 @@ import {
   TotpStatusResponseSchema,
   openApiResponse,
   safeDisplayName,
+  securityNotice,
 } from '@tahti/shared'
 import { requireAuth, requireSession } from '../../plugins/auth.js'
 import { hashPassword, verifyPassword } from '../../lib/password.js'
@@ -107,8 +108,7 @@ const meTotpRoutes: FastifyPluginAsync = async (fastify) => {
         {
           to: user.email,
           displayName: safeDisplayName(user.displayName, user.username),
-          subject: 'Two-step sign-in is on for your Tahti account',
-          what: 'Two-step sign-in was just turned on for your Tahti account. Keep your backup codes somewhere safe.',
+          ...securityNotice(user.uiLocale, { kind: 'totp-enabled' }),
         },
         request.log,
       )
@@ -141,8 +141,7 @@ const meTotpRoutes: FastifyPluginAsync = async (fastify) => {
         {
           to: user.email,
           displayName: safeDisplayName(user.displayName, user.username),
-          subject: 'Two-step sign-in is off for your Tahti account',
-          what: 'Two-step sign-in was just turned off for your Tahti account. Signing in now needs only your password.',
+          ...securityNotice(user.uiLocale, { kind: 'totp-disabled' }),
         },
         request.log,
       )

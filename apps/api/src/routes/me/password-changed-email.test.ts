@@ -57,6 +57,22 @@ describe('A password change is emailed to the account', () => {
     )
   })
 
+  it('in Finnish when the account uses Finnish', async () => {
+    await prisma.user.update({ where: { id: userId }, data: { uiLocale: 'fi' } })
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/me/password',
+      headers: { cookie: await sessionCookieFor(prisma, userId) },
+      payload: { currentPassword: 'NewPassword123', newPassword: 'FinnishPass789' },
+    })
+    await prisma.user.update({ where: { id: userId }, data: { uiLocale: null } })
+    expect(res.statusCode).toBe(200)
+    expect(sendSecurityNotice).toHaveBeenLastCalledWith(
+      expect.objectContaining({ subject: 'Tahti-salasanasi vaihdettiin', locale: 'fi' }),
+      expect.anything(),
+    )
+  })
+
   it('after a reset from an emailed link', async () => {
     const token = `${PREFIX}reset-token`
     await prisma.passwordSetup.create({
