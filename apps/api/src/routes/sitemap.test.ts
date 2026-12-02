@@ -5,6 +5,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { prisma } from '@tahti/db'
 import { buildApp } from '../server.js'
 import { cleanupUsersByEmailPrefix, createTestArtist } from '../test/helpers.js'
+import { deleteRedisKeys, hasTestRedis, useRealRedis } from '../test/real-redis.js'
 
 const PREFIX = 'sitemap-route-'
 
@@ -13,6 +14,7 @@ describe('GET /api/sitemap/*', () => {
   let publicTrackId: string
   let privateTrackId: string
   let suspendedTrackId: string
+  let artistChannelId: string
 
   beforeAll(async () => {
     app = await buildApp({ logger: false })
@@ -32,6 +34,7 @@ describe('GET /api/sitemap/*', () => {
       data: { suspendedAt: new Date(), suspendReason: 'test' },
     })
 
+    artistChannelId = artist.channel!.id
     const track = (channelId: string, title: string, isPublic = true) =>
       prisma.sound.create({ data: { channelId, title, status: 'READY', isPublic } })
     publicTrackId = (await track(artist.channel!.id, 'Sitemap public')).id
@@ -80,5 +83,29 @@ describe('GET /api/sitemap/*', () => {
     expect(res.statusCode).toBe(200)
     expect(res.body).toContain(`${PREFIX}artist</loc>`)
     expect(res.body).not.toContain(`${PREFIX}suspended</loc>`)
+  })
+  it.skipIf(!hasTestRedis)('serves a cached sitemap until the key expires', async () => {
+    const tracksXml = async () =>
+      (await app.inject({ method: 'GET', url: '/api/sitemap/tracks.xml' })).body
+    const restore = await useRealRedis()
+    try {
+      await deleteRedisKeys('sitemap:')
+      const first = await tracksXml()
+      const added = await prisma.sound.create({
+        data: {
+          channelId: artistChannelId,
+          title: 'Sitemap late',
+          status: 'READY',
+          isPublic: true,
+        },
+      })
+      expect(await tracksXml()).toBe(first)
+
+      await deleteRedisKeys('sitemap:')
+      expect(await tracksXml()).toContain(`/t/${added.id}`)
+    } finally {
+      await deleteRedisKeys('sitemap:')
+      await restore()
+    }
   })
 })
