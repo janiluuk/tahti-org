@@ -2,3 +2,4 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 export * from './renditions.js'
+export * from './originals.js'

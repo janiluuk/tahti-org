@@ -17,7 +17,7 @@ import {
 } from '@tahti/shared'
 import { notifyPlaylistOfNewTrack } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
-import { resolveCollectionCoverUrl } from '../../lib/collection-cover.js'
+import { resolveCollectionCover } from '../../lib/collection-cover.js'
 import { refreshCollectionCoverPalette } from '../../lib/collection-palette.js'
 import { createCollection, defaultCollectionSlug } from '../../lib/create-collection.js'
 import { isUniqueConstraintError } from '../../lib/prisma-errors.js'
@@ -91,7 +91,7 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
             include: { _count: { select: { items: true } } },
           })
       const withCovers = await Promise.all(
-        cols.map(async (col) => ({ ...col, coverUrl: await resolveCollectionCoverUrl(col) })),
+        cols.map(async (col) => ({ ...col, ...(await resolveCollectionCover(col)) })),
       )
       return reply.send(withCovers)
     },
@@ -134,7 +134,7 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
     if (!col) return reply.status(404).send({ error: 'Collection not found' })
     const managed = await addManagementPlayback(
       fastify,
-      { ...withDateOnly(col), coverUrl: await resolveCollectionCoverUrl(col) },
+      { ...withDateOnly(col), ...(await resolveCollectionCover(col)) },
       user.id,
     )
     return reply.send({ ...managed, items: withTrackNumbers(managed.items) })

@@ -53,6 +53,8 @@ export const LatestReleaseCardSchema = z.object({
   type: z.string(),
   releaseDate: z.string().datetime(),
   artworkUrl: z.string().nullable(),
+  /** Presigned 640 px copy of the artwork for grids. */
+  artworkThumbUrl: z.string().nullable().optional(),
   smartLinkSlug: z.string(),
   artistDisplayName: z.string(),
   /** Links the card to the artist's page (`/u/:username`). */

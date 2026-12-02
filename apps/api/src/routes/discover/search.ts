@@ -9,7 +9,7 @@ import {
   type SearchResponse,
   openApiResponse,
 } from '@tahti/shared'
-import { resolveCollectionCoverUrl } from '../../lib/collection-cover.js'
+import { resolveCollectionCover } from '../../lib/collection-cover.js'
 import { trackArtistName, userName } from '../../lib/safe-names.js'
 import { resolveGatedPlaybackUrl } from '../../lib/playback-url.js'
 import { soundPlaybackKey } from '@tahti/shared'
@@ -126,7 +126,7 @@ export async function performSearch(
     collections.map(async (c) => ({
       slug: c.slug,
       name: c.name,
-      coverUrl: await resolveCollectionCoverUrl(c),
+      ...(await resolveCollectionCover(c)),
       ownerUsername: c.user.username,
       ownerDisplayName: userName(c.user),
     })),

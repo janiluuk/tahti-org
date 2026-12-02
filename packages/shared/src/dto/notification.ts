@@ -176,6 +176,8 @@ export const FeedItemSchema = z.discriminatedUnion('kind', [
     title: z.string(),
     releaseType: z.string(),
     artworkUrl: z.string().nullable(),
+    /** Presigned 640 px copy of the artwork for cards. */
+    artworkThumbUrl: z.string().nullable().optional(),
     url: z.string(),
   }),
   z.object({

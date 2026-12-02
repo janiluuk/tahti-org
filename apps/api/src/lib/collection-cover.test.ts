@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import { describe, it, expect } from 'vitest'
-import { resolveCollectionCoverUrl } from './collection-cover.js'
+import { resolveCollectionCover, resolveCollectionCoverUrl } from './collection-cover.js'
 import { config } from '../config.js'
 
 describe('resolveCollectionCoverUrl', () => {
@@ -35,5 +35,37 @@ describe('resolveCollectionCoverUrl', () => {
   it('returns null when neither is set', async () => {
     const url = await resolveCollectionCoverUrl({ coverUrl: null, coverKey: null })
     expect(url).toBeNull()
+  })
+})
+
+describe('resolveCollectionCover', () => {
+  it('adds a presigned 640 px copy for a stored raster cover', async () => {
+    const cover = await resolveCollectionCover({
+      coverUrl: null,
+      coverKey: 'collections/artist/slug/cover-abc.png',
+    })
+    expect(cover.coverUrl).toContain('collections/artist/slug/cover-abc.png?')
+    expect(cover.coverThumbUrl).toContain('collections/artist/slug/cover-abc.png.w640.webp?')
+    expect(cover.coverThumbUrl).toMatch(/X-Amz-Signature=/)
+  })
+
+  it('has no copy for an SVG cover', async () => {
+    const cover = await resolveCollectionCover({
+      coverUrl: null,
+      coverKey: 'collections/artist/slug/cover-abc.svg',
+    })
+    expect(cover.coverUrl).toContain('cover-abc.svg')
+    expect(cover.coverThumbUrl).toBeNull()
+  })
+
+  it('has no copy for an external URL', async () => {
+    const cover = await resolveCollectionCover({
+      coverUrl: 'https://cdn.example.com/external-cover.jpg',
+      coverKey: null,
+    })
+    expect(cover).toEqual({
+      coverUrl: 'https://cdn.example.com/external-cover.jpg',
+      coverThumbUrl: null,
+    })
   })
 })

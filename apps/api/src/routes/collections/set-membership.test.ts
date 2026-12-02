@@ -130,6 +130,7 @@ describe('GET /api/me/sound/:id/set-membership', () => {
     })
     expect(Object.keys(inEntry).sort()).toEqual(
       [
+        'coverThumbUrl',
         'coverUrl',
         'id',
         'isPublic',

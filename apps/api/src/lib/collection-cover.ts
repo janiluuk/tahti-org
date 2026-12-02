@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import { config } from '../config.js'
+import { presignedThumbUrl } from './image-thumb.js'
 import { presignedGetUrl } from './minio.js'
 
 const COVER_PRESIGN_SEC = 3600
@@ -35,4 +36,18 @@ export async function resolveCollectionCoverUrl(collection: {
   const key = collectionCoverKey(collection)
   if (key) return presignedGetUrl(key, COVER_PRESIGN_SEC)
   return collection.coverUrl
+}
+
+/** Cover URL plus a presigned 640 px copy for grids and rows. */
+export async function resolveCollectionCover(collection: {
+  coverUrl: string | null
+  coverKey: string | null
+}): Promise<{ coverUrl: string | null; coverThumbUrl: string | null }> {
+  const key = collectionCoverKey(collection)
+  if (!key) return { coverUrl: collection.coverUrl, coverThumbUrl: null }
+  const [coverUrl, coverThumbUrl] = await Promise.all([
+    presignedGetUrl(key, COVER_PRESIGN_SEC),
+    presignedThumbUrl(key, COVER_PRESIGN_SEC),
+  ])
+  return { coverUrl, coverThumbUrl }
 }

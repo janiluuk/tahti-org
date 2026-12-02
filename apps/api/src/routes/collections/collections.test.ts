@@ -447,6 +447,17 @@ describe('M23 — collections and RSS', () => {
     })
     expect(pub.statusCode).toBe(200)
     expect(pub.json().coverUrl).toMatch(/X-Amz-Signature=/)
+    expect(pub.json().coverThumbUrl).toContain(`${uploadKey}.w640.webp`)
+    expect(pub.json().coverThumbUrl).toMatch(/X-Amz-Signature=/)
+    expect(owner.json().coverThumbUrl).toContain(`${uploadKey}.w640.webp`)
+
+    const profile = await app.inject({ method: 'GET', url: `/api/v1/u/${username}/profile` })
+    expect(profile.statusCode).toBe(200)
+    const listed = profile
+      .json()
+      .collections.find((c: { slug: string }) => c.slug === collectionSlug)
+    expect(listed.coverThumbUrl).toContain(`${uploadKey}.w640.webp`)
+    expect(listed.coverThumbUrl).toMatch(/X-Amz-Signature=/)
     // coverKey itself is allowed through by CollectionPublicViewSchema's
     // .passthrough() — harmless here: this route already 404s for any
     // non-public collection, and a bare key with no valid signature can't

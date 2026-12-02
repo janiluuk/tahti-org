@@ -17,7 +17,7 @@ import {
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { config } from '../../config.js'
-import { resolveCollectionCoverUrl } from '../../lib/collection-cover.js'
+import { resolveCollectionCover } from '../../lib/collection-cover.js'
 import { availableUserWhere } from '../../lib/listed-artist.js'
 import { isUniqueConstraintError } from '../../lib/prisma-errors.js'
 import { resolveGatedPlaybackUrl } from '../../lib/playback-url.js'
@@ -132,7 +132,7 @@ export const publicCollectionRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.send({
         ...col,
         user: safeUser(col.user),
-        coverUrl: await resolveCollectionCoverUrl(col),
+        ...(await resolveCollectionCover(col)),
         items,
         links: {
           page: `${config.appUrl}/u/${col.user.username}/c/${col.slug}`,
