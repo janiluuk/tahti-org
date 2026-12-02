@@ -15,6 +15,7 @@ import { auditLog } from '../../lib/audit.js'
 import { canUseFanChat } from '../../lib/fan-perks.js'
 import { isBlockedEitherWay } from '../../lib/user-blocks.js'
 import { isAccountChatBanned } from '../../lib/chat-ban.js'
+import { chatSlowModeWaitSec, liveChatSlowModeSec } from '../../lib/chat-slow-mode.js'
 
 // Centrifugo proxy publish webhook.
 // Centrifugo calls this before allowing a client to publish.
@@ -119,6 +120,23 @@ const chatMessageRoute: FastifyPluginAsync = async (fastify) => {
         (await isAccountChatBanned(fastify.prisma, channel.id, mentionerUserId))
       ) {
         return refusePublish(reply, 403, 'banned')
+      }
+
+      // A live listening party's slow mode holds back everyone but the host
+      // and the channel's moderators; the fan room keeps its own pace.
+      const isChannelStaff =
+        tokenMeta.channelRole !== null || (!!mentionerUserId && mentionerUserId === channel.userId)
+      if (text && !isFanChannel && !isChannelStaff) {
+        const now = new Date()
+        const slowModeSec = await liveChatSlowModeSec(fastify.prisma, channel.id, now)
+        const waitSec = await chatSlowModeWaitSec(fastify.prisma, {
+          channelId: channel.id,
+          slowModeSec,
+          userId: mentionerUserId,
+          fingerprint: fingerprint || null,
+          now,
+        })
+        if (waitSec > 0) return refusePublish(reply, 403, 'slow_mode')
       }
 
       // @mentions → Mention rows + in-app notifications (signed-in chatters only).

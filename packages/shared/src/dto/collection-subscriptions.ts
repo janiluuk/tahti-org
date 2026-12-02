@@ -8,6 +8,8 @@ export const SubscribedCollectionSchema = z.object({
   name: z.string(),
   type: z.string(),
   coverUrl: z.string().nullable(),
+  /** Presigned 640 px copy of the cover for grids. */
+  coverThumbUrl: z.string().nullable().optional(),
   itemCount: z.number().int(),
   ownerUsername: z.string(),
   ownerDisplayName: z.string(),

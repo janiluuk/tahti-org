@@ -7,6 +7,10 @@ import { config } from '../config.js'
 import { isTrustedInternalRequest } from '../lib/internal-request.js'
 import { cachedInProcess } from '../lib/admin-stats-cache.js'
 import { collectBackupMetrics, renderBackupMetricLines } from '../lib/backup-metrics.js'
+import {
+  collectCronFailureMetrics,
+  renderCronFailureMetricLines,
+} from '../lib/cron-failure-metrics.js'
 import { renderAcrcloudMetricLines } from '../lib/acrcloud-metrics.js'
 import { renderPrometheusMetrics, runDependencyChecks } from '../lib/health-checks.js'
 import { renderHttpMetricLines } from '../lib/http-metrics.js'
@@ -33,12 +37,13 @@ const metricsRoute: FastifyPluginAsync = async (fastify) => {
     },
     async (_request, reply) => {
       const checks = await runDependencyChecks(fastify.prisma)
-      const { platform, listen } = await cachedInProcess(
+      const { platform, listen, cronFailures } = await cachedInProcess(
         'metrics:db',
         config.metricsCacheSec,
         async () => ({
           platform: await collectPlatformMetrics(fastify.prisma),
           listen: await collectListenMetrics(fastify.prisma),
+          cronFailures: await collectCronFailureMetrics(fastify.prisma),
         }),
       )
       const backup = await collectBackupMetrics()
@@ -52,6 +57,7 @@ const metricsRoute: FastifyPluginAsync = async (fastify) => {
         ...renderStripeWebhookMetricLines(),
         ...renderListenMetricLines(listen),
         ...renderQueueMetricLines(queue),
+        ...renderCronFailureMetricLines(cronFailures),
       ]
       return reply
         .header('Content-Type', 'text/plain; version=0.0.4; charset=utf-8')

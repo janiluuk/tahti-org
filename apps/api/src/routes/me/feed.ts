@@ -7,7 +7,7 @@ import { MyFeedResponseSchema, soundPlaybackKey, openApiResponse } from '@tahti/
 import { requireAuth } from '../../plugins/auth.js'
 import { resolveChannelUrl } from '../../lib/channel-url.js'
 import { availableUserWhere } from '../../lib/listed-artist.js'
-import { resolveReleaseArtworkUrl } from '../../lib/release-artwork.js'
+import { resolveReleaseArtwork } from '../../lib/release-artwork.js'
 import { resolveGatedPlaybackUrl } from '../../lib/playback-url.js'
 
 const FEED_LIMIT = 40
@@ -138,7 +138,7 @@ const meFeedRoutes: FastifyPluginAsync = async (fastify) => {
           artist: r.user,
           title: r.title,
           releaseType: r.type,
-          artworkUrl: await resolveReleaseArtworkUrl(r),
+          ...(await resolveReleaseArtwork(r)),
           url: `/r/${r.smartLinkSlug}`,
         })),
       )

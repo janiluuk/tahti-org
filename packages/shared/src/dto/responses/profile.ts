@@ -126,6 +126,8 @@ export const PublicProfileViewSchema = z.object({
       style: z.string(),
       description: z.string().nullable(),
       coverUrl: z.string().nullable(),
+      /** Presigned 640 px copy of the cover for grids. */
+      coverThumbUrl: z.string().nullable().optional(),
       /** Extracted-from-cover (or artist-overridden) ambient palette — null
        * when the cover has no extracted colors yet. */
       colorScheme: ColorSchemeSchema.nullable(),

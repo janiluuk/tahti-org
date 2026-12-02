@@ -8,7 +8,7 @@ import {
   safeDisplayName,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
-import { resolveCollectionCoverUrl } from '../../lib/collection-cover.js'
+import { resolveCollectionCover } from '../../lib/collection-cover.js'
 import { linkReachableCollectionWhere, publicCollectionItemCountSelect } from './helpers.js'
 
 const SUBSCRIPTIONS_LIMIT = 200
@@ -67,7 +67,7 @@ export const collectionSubscriptionRoutes: FastifyPluginAsync = async (fastify) 
           slug: collection.slug,
           name: collection.name,
           type: collection.type,
-          coverUrl: await resolveCollectionCoverUrl(collection),
+          ...(await resolveCollectionCover(collection)),
           itemCount: collection._count.items,
           ownerUsername: collection.user.username,
           ownerDisplayName: safeDisplayName(collection.user.displayName, collection.user.username),

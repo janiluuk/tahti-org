@@ -91,3 +91,20 @@ groups:
             Device {{ $labels.device }} on vimage is {{ $value | humanizePercentage }} busy.
             Redis (AOF) and Postgres on a saturated disk stall API requests. Find the
             writer with cAdvisor `container_fs_writes_total` and `mc admin trace` for MinIO.
+
+  - name: tahti-worker-crons
+    rules:
+      # From the CronRun log; retries of one scheduled run count once, a success resets it.
+      - alert: TahtiEventsImportFailing
+        expr: |
+          tahti_cron_consecutive_failures{job="tahti_api_metrics", cron="import-helsinki-music-events"} >= 3
+        labels:
+          severity: warning
+          service: tahti
+        annotations:
+          summary: Linked Events import failed three daily runs in a row
+          description: >-
+            import-helsinki-music-events has failed {{ $value }} scheduled runs since its last
+            success. See /admin/crons for the error and Loki for
+            `import-helsinki-music-events` lines; Linked Events (api.hel.fi) may be down or
+            have changed its response.

@@ -23,6 +23,7 @@ import meProfileRoutes from '../routes/me/profile.js'
 import meTotpRoutes from '../routes/me/totp.js'
 import meAvatarRoutes from '../routes/me/avatar.js'
 import meMediaRoutes from '../routes/me/media.js'
+import meImageOriginalRoutes from '../routes/me/image-originals.js'
 import meChannelBackdropRoutes from '../routes/me/channel-backdrop.js'
 import mePrivacyRoutes, { publicPressKitRoutes } from '../routes/me/privacy.js'
 import mePressKitImages from '../routes/me/press-kit-images.js'
@@ -39,6 +40,7 @@ export async function registerReleaseRoutes(fastify: FastifyInstance): Promise<v
   await fastify.register(releaseTrackOrderRoutes)
   await fastify.register(releaseDeleteRoutes)
   await fastify.register(releaseArtworkRoutes)
+  await fastify.register(meImageOriginalRoutes)
   await fastify.register(releaseDownloadRoutes)
   await fastify.register(embedRoutes)
   await fastify.register(publicProfileRoutes)
