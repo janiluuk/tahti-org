@@ -7,6 +7,7 @@ import { prisma } from '@tahti/db'
 import { editListFromV0Trim } from '@tahti/audio-edit'
 import { hashPassword } from '../../src/lib/password.js'
 import { buildSeedChannelData, printResult, type Scenario } from './shared.js'
+import { clearScreenshotExtras, EXTRA_EMAILS, seedScreenshotExtras } from './screenshots-extras.js'
 import { generateVerificationToken, verificationExpiresAt } from '../../src/lib/token.js'
 import { s3 } from '../../src/lib/minio.js'
 import { config } from '../../src/config.js'
@@ -142,6 +143,8 @@ async function seedScreenshots() {
     },
   })
 
+  await clearScreenshotExtras()
+
   for (const email of [
     ARTIST.email,
     MEMBER.email,
@@ -149,6 +152,7 @@ async function seedScreenshots() {
     FREE.email,
     FRESH.email,
     LIVE_ARTIST.email,
+    ...EXTRA_EMAILS,
   ]) {
     const existing = await prisma.user.findUnique({
       where: { email },
@@ -412,7 +416,7 @@ async function seedScreenshots() {
     },
   })
 
-  await prisma.user.create({
+  const free = await prisma.user.create({
     data: {
       email: FREE.email,
       passwordHash,
@@ -479,6 +483,21 @@ async function seedScreenshots() {
       },
     },
     include: { channel: true },
+  })
+
+  const extras = await seedScreenshotExtras({
+    passwordHash,
+    now: new Date(),
+    artist: { id: artist.id, channelId: artist.channel!.id, displayName: ARTIST.displayName },
+    liveArtist: {
+      id: liveArtist.id,
+      channelId: liveArtist.channel!.id,
+      displayName: LIVE_ARTIST.displayName,
+    },
+    member,
+    free,
+    board,
+    archiveSoundId: archiveItem.id,
   })
 
   const tier = await prisma.fanTier.findFirst({
@@ -791,7 +810,7 @@ async function seedScreenshots() {
         action: 'GRANT_RUN',
         actorId: board.id,
         targetId: String(now.getFullYear() - 1),
-        meta: { grantCount: 1, poolCents: 35000 },
+        meta: { grantCount: extras.grantCount, poolCents: extras.poolCents },
       },
       {
         action: 'SOUND_EDIT_PUBLISH',
@@ -887,6 +906,11 @@ async function seedScreenshots() {
       nextBroadcastNote: NEXT_BROADCAST_NOTE,
       motionTitle: DEMO_MOTION_TITLE,
       verifyToken,
+      grantYear: extras.grantYear,
+      showSeries: extras.showSeries,
+      listeners: extras.listeners,
+      extraArtists: extras.extraArtists,
+      counts: extras.counts,
     },
     true,
   )

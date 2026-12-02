@@ -1,6 +1,6 @@
 # E2E screenshot atlas + richer fixture data
 
-Status: **open, not started**
+Status: **partial** — step 1 (richer seed data) done 2026-12-02; capture + Atlas page open
 
 Note (2026-10-28): `apps/web` was removed, so the capture scripts below target
 a UI that no longer exists and the "page inside `apps/web`" option is gone.
@@ -42,17 +42,20 @@ stays. A new capture tool belongs in tahti-player.
     here" strongly suggests the Artifact route (comments land in
     `ArtifactComments`, readable by Claude directly) — default to that
     unless told otherwise.
-- Which journeys/fixtures need "richer" data — likely
-  `apps/api/scripts/seed-e2e-screenshots.ts`; needs a pass to add more
-  releases/episodes/listeners/grants/etc. so list/grid views aren't empty.
 - Confirm 1280px replaces or supplements the existing capture widths (check
   `docs/e2e-screenshots/` and `docs/e2e-screenshots-mobile/` for current
   dimensions before assuming).
 
 ## Rough plan
 
-1. Beef up `apps/api/scripts/seed-e2e-screenshots.ts` with more realistic
-   volume per entity so every captured screen has populated lists/grids.
+1. ~~Beef up the screenshots seed with more realistic volume per entity.~~
+   Done: `pnpm --filter @tahti/api seed:e2e screenshots`
+   (`apps/api/scripts/e2e-seed/screenshots-extras.ts`) adds 12 listener
+   accounts (follows, likes, comments, 90 listen sessions, listen events),
+   4 more artists with channels, 10 more published releases, a
+   "Northern Frequencies" show series with 6 episodes plus 4 mixes, and
+   published grants for the previous two years. The seed runs on its own;
+   it does not need a capture script.
 2. Add/adjust a 1280px desktop viewport in
    `scripts/capture-e2e-screenshots.mjs` (and confirm mobile script is
    unaffected).
