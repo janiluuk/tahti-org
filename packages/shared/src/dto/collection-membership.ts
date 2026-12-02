@@ -10,6 +10,8 @@ export const SetMembershipEntrySchema = z.object({
   slug: z.string(),
   name: z.string(),
   coverUrl: z.string().nullable(),
+  /** Presigned 640 px copy of the cover for rows. */
+  coverThumbUrl: z.string().nullable().optional(),
   style: z.string(),
   isPublic: z.boolean(),
   visibility: z.enum(['PUBLIC', 'UNLISTED', 'DRAFT']),

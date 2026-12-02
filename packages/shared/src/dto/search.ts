@@ -45,6 +45,8 @@ export const SearchCollectionResultSchema = z.object({
   slug: z.string(),
   name: z.string(),
   coverUrl: z.string().nullable(),
+  /** Presigned 640 px copy of the cover for grids. */
+  coverThumbUrl: z.string().nullable().optional(),
   ownerUsername: z.string(),
   ownerDisplayName: z.string(),
 })

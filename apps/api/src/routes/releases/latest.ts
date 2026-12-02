@@ -3,7 +3,7 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import { LatestReleasesResponseSchema, openApiResponse } from '@tahti/shared'
-import { resolveReleaseArtworkUrl } from '../../lib/release-artwork.js'
+import { resolveReleaseArtwork } from '../../lib/release-artwork.js'
 import { userName } from '../../lib/safe-names.js'
 
 const VALID_TYPES = ['SINGLE', 'EP', 'ALBUM', 'COMPILATION', 'REMIX']
@@ -50,7 +50,7 @@ const latestReleasesRoutes: FastifyPluginAsync = async (fastify) => {
           title: r.title,
           type: r.type,
           releaseDate: r.releaseDate.toISOString(),
-          artworkUrl: await resolveReleaseArtworkUrl(r),
+          ...(await resolveReleaseArtwork(r)),
           smartLinkSlug: r.smartLinkSlug,
           artistDisplayName: userName(r.user),
           artistUsername: r.user.username,

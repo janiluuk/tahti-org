@@ -14,8 +14,8 @@ import {
   resolveColorScheme,
 } from '@tahti/shared'
 import { presignedGetUrl } from '../../lib/minio.js'
-import { resolveReleaseArtworkUrl } from '../../lib/release-artwork.js'
-import { resolveCollectionCoverUrl } from '../../lib/collection-cover.js'
+import { resolveReleaseArtwork } from '../../lib/release-artwork.js'
+import { resolveCollectionCover } from '../../lib/collection-cover.js'
 import { resolveChannelUrl } from '../../lib/channel-url.js'
 import { resolvePublicLinkPage } from '../../lib/link-page.js'
 import { serializePublicReleaseTrackStem } from '../../lib/release-track-stems.js'
@@ -418,7 +418,7 @@ async function buildPublicProfile(fastify: FastifyInstance, username: string) {
     user.releases.map(async (release) => ({
       ...release,
       pinned: release.pinnedAt != null,
-      artworkUrl: await resolveReleaseArtworkUrl(release),
+      ...(await resolveReleaseArtwork(release)),
       tracks: await Promise.all(
         release.tracks.map(async (track) => {
           let playUrl: string | null = null
@@ -554,7 +554,7 @@ async function buildPublicProfile(fastify: FastifyInstance, username: string) {
         type: c.type,
         style: c.style,
         description: c.description,
-        coverUrl: await resolveCollectionCoverUrl(c),
+        ...(await resolveCollectionCover(c)),
         colorScheme:
           c.colorSchemeJson || c.paletteJson
             ? resolveColorScheme(c.colorSchemeJson, c.paletteJson)

@@ -9,7 +9,7 @@ import {
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
-import { resolveCollectionCoverUrl } from '../../lib/collection-cover.js'
+import { resolveCollectionCover } from '../../lib/collection-cover.js'
 import { publicCollectionSoundWhere } from './helpers.js'
 
 const SET_MEMBERSHIP_TAKE = 500
@@ -66,7 +66,7 @@ const setMembershipRoutes: FastifyPluginAsync = async (fastify) => {
             id: col.id,
             slug: col.slug,
             name: col.name,
-            coverUrl: await resolveCollectionCoverUrl(col),
+            ...(await resolveCollectionCover(col)),
             style: col.style,
             isPublic: col.isPublic,
             visibility: col.visibility,
