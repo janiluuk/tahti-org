@@ -7,6 +7,7 @@
 #   ./scripts/e2e-screenshots.sh --capture # stack must already be up + seeded
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops e2e capture desktop (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 if [[ -n "${CI:-}" || -n "${GITHUB_ACTIONS:-}" ]]; then
   echo "e2e-screenshots.sh is for local docs only — not CI." >&2

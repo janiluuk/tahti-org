@@ -126,7 +126,7 @@ export async function processTranscodeReleaseTrackJob(job: Job): Promise<void> {
     if (meta.duration < 1) throw new Error('Audio too short (< 1 second)')
     if (meta.duration > 8 * 3600) throw new Error('Audio too long (> 8 hours)')
 
-    const peaks = (await extractWaveformPeaks(srcPath)) ?? undefined
+    const peaks = await extractWaveformPeaks(srcPath)
 
     await prisma.releaseTrack.update({
       where: { id: trackId },
@@ -178,7 +178,8 @@ export async function processTranscodeReleaseTrackJob(job: Job): Promise<void> {
         flacKey: flacKey ?? null,
         r2Key: r2?.r2Key ?? null,
         r2SizeBytes: r2?.sizeBytes ?? null,
-        peaks: peaks as Prisma.InputJsonValue | undefined,
+        // New audio: a failed extraction must not leave the previous audio's waveform.
+        peaks: peaks ?? Prisma.DbNull,
         fingerprint,
         fingerprintMatch: match ?? Prisma.JsonNull,
         status: 'READY',

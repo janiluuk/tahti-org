@@ -9,6 +9,7 @@
 #   ./scripts/unified-smoke.sh --all        # prod + e2e
 #
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops stack smoke --unified (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"

@@ -19,6 +19,8 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { chromium } from 'playwright'
 import { assertAuthenticated, apiLogin } from '../tests/e2e/lib/playwright-auth.mjs'
+if (process.stderr.isTTY && !process.env.TAHTI_OPS_QUIET) console.error('hint: tahti-ops e2e capture mobile (tahti-player) wraps this script')
+process.env.TAHTI_OPS_QUIET = '1'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const OUT = join(__dirname, '../docs/e2e-screenshots-mobile')

@@ -63,6 +63,7 @@ import { resolveEmbedProviderCovers } from '@tahti/shared'
 import type { TracklistEntry } from '@tahti/shared'
 import { SOUND_LIST_ORDER_BY } from './sound-helpers.js'
 import { loadSoundEngagementCounts } from '../../lib/sound-engagement-counts.js'
+import { queueBackgroundVideoCopies } from '../../lib/background-video.js'
 
 const ImportEmbedBodySchema = z.object({
   trackUrl: z
@@ -900,7 +901,14 @@ const meSoundCrudRoutes: FastifyPluginAsync = async (fastify) => {
 
       const item = await fastify.prisma.sound.findFirst({
         where: { id, channel: { userId: user.id } },
-        select: { id: true, channelId: true, isFallback: true, isPublic: true, venueId: true },
+        select: {
+          id: true,
+          channelId: true,
+          isFallback: true,
+          isPublic: true,
+          venueId: true,
+          backgroundUrl: true,
+        },
       })
       if (!item) return reply.status(404).send({ error: 'Sound item not found' })
 
@@ -968,6 +976,9 @@ const meSoundCrudRoutes: FastifyPluginAsync = async (fastify) => {
         data: patch.data,
         select: soundMetadataSelect,
       })
+      await queueBackgroundVideoCopies(updated.backgroundUrl, item.backgroundUrl, user).catch((e) =>
+        fastify.log.warn(e, 'background video copies not queued'),
+      )
 
       // Fan out to followers exactly once, the moment a track first goes public —
       // not on every subsequent metadata edit.

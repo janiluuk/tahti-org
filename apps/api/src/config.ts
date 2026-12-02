@@ -37,6 +37,37 @@ if (
   )
 }
 
+/** `off` (default): no CSRF cookie, header or check. `report`: issue the
+ * token and log unsafe cookie-session requests without it. `enforce`: also
+ * answer them 403. Turn on `enforce` only once every web build in use sends
+ * `X-CSRF-Token`. */
+export type CsrfMode = 'off' | 'report' | 'enforce'
+
+export function parseCsrfMode(value: string | undefined): CsrfMode {
+  const mode = value?.trim().toLowerCase()
+  return mode === 'report' || mode === 'enforce' ? mode : 'off'
+}
+
+/** `SESSION_COOKIE_DOMAIN=host` (or empty) makes the session cookie
+ * host-only even in production. */
+export function parseSessionCookieDomain(
+  value: string | undefined,
+  isProd: boolean,
+): string | undefined {
+  if (value === undefined) return isProd ? '.tahti.live' : undefined
+  const domain = value.trim()
+  return domain === '' || domain.toLowerCase() === 'host' ? undefined : domain
+}
+
+/** Unset or empty: every allowed origin gets credentialed CORS. */
+export function parseOriginList(value: string | undefined): string[] | null {
+  const origins = (value ?? '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/$/, ''))
+    .filter(Boolean)
+  return origins.length > 0 ? origins : null
+}
+
 const jwtAccessSecret = process.env.JWT_ACCESS_SECRET ?? sessionSecret
 if (
   process.env.NODE_ENV === 'production' &&
@@ -118,9 +149,14 @@ export const config = {
   // have a shared parent domain to scope to. In prod, a leading dot lets the
   // session cookie carry over from app.tahti.live to every artist's
   // <slug>.tahti.live subdomain instead of being scoped to app.tahti.live only.
-  sessionCookieDomain:
-    process.env.SESSION_COOKIE_DOMAIN ??
-    (process.env.NODE_ENV === 'production' ? '.tahti.live' : undefined),
+  sessionCookieDomain: parseSessionCookieDomain(
+    process.env.SESSION_COOKIE_DOMAIN,
+    process.env.NODE_ENV === 'production',
+  ),
+  csrfProtection: parseCsrfMode(process.env.CSRF_PROTECTION),
+  csrfCookieName: 'tahti_csrf',
+  /** Origins allowed credentialed CORS; null keeps every `isAllowedOrigin`. */
+  corsCredentialedOrigins: parseOriginList(process.env.CORS_CREDENTIALED_ORIGINS),
   jwtAccessSecret,
   accessTokenTtlSec: parseInt(process.env.ACCESS_TOKEN_TTL_SEC ?? String(15 * 60), 10),
   refreshTokenTtlSec: parseInt(process.env.REFRESH_TOKEN_TTL_SEC ?? String(60 * 24 * 60 * 60), 10),

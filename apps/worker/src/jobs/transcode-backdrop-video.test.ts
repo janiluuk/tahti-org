@@ -166,6 +166,18 @@ describe('transcodeBackdropVideo', () => {
     expect(deps.removeTmpDir).toHaveBeenCalledWith('/tmp/backdrop-test')
   })
 
+  it('also makes copies of collection and sound background videos', async () => {
+    for (const key of ['collections/artist/loop.mp4', 'sound/artist/s1/bg.webm']) {
+      const deps = fakeDeps()
+      expect(await transcodeBackdropVideo(key, deps)).toMatchObject({ status: 'done' })
+      expect(deps.uploadFile).toHaveBeenCalledWith(
+        `${key}.h720.mp4`,
+        expect.any(String),
+        'video/mp4',
+      )
+    }
+  })
+
   it('finishes without encoding when the probe rejects the source', async () => {
     const deps = fakeDeps({ probe: vi.fn().mockResolvedValue({ streams: [] }) })
     expect(await transcodeBackdropVideo(KEY, deps)).toEqual({
@@ -188,7 +200,7 @@ describe('transcodeBackdropVideo', () => {
   it('skips missing sources, non-originals and renditions without downloading', async () => {
     const deps = fakeDeps({ objectByteSize: vi.fn().mockResolvedValue(null) })
     expect(await transcodeBackdropVideo(KEY, deps)).toMatchObject({ reason: 'source missing' })
-    for (const key of [`${KEY}.h720.mp4`, 'channel-backdrops/artist/x.png', 'media/a/x.mp4']) {
+    for (const key of [`${KEY}.h720.mp4`, 'channel-backdrops/artist/x.png', 'raw/a/x.mp4']) {
       expect(await transcodeBackdropVideo(key, deps)).toMatchObject({ status: 'skipped' })
     }
     expect(deps.downloadToFile).not.toHaveBeenCalled()

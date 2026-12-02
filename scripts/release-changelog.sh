@@ -7,6 +7,7 @@
 # Uses `gh api …/releases/generate-notes` in CI; falls back to git log locally.
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops release changelog (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 TAG="${1:?tag required}"
 SHA="${2:?commit sha required}"

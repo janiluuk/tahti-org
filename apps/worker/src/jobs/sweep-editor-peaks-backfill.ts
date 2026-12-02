@@ -8,6 +8,9 @@ import { clearFinishedJob } from '@tahti/shared'
 
 const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379'
 const BATCH_SIZE = 24
+/** Failed backfill runs after which the sweep leaves a sound alone until its
+ * audio changes (a new transcode resets the count). */
+export const EDITOR_PEAKS_MAX_FAILURES = 3
 
 const connection = {
   host: new URL(REDIS_URL).hostname,
@@ -30,6 +33,7 @@ export async function processSweepEditorPeaksBackfillJob(_job: Job): Promise<{ e
     where: {
       status: 'READY',
       OR: [{ editorPeaks: { equals: Prisma.DbNull } }, { peaks: { equals: Prisma.DbNull } }],
+      editorPeaksFailures: { lt: EDITOR_PEAKS_MAX_FAILURES },
       // Oldest-first with a small batch: rows the job can never fill (embed-only
       // sounds have no audio) would otherwise hold the head of the sweep forever.
       AND: [
@@ -38,7 +42,7 @@ export async function processSweepEditorPeaksBackfillJob(_job: Job): Promise<{ e
     },
     select: { id: true },
     take: BATCH_SIZE,
-    orderBy: { createdAt: 'asc' },
+    orderBy: [{ editorPeaksFailures: 'asc' }, { createdAt: 'asc' }],
   })
 
   if (items.length === 0) return { enqueued: 0 }

@@ -6,7 +6,13 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import ffmpeg from 'fluent-ffmpeg'
-import { notifyJobOutcome, prisma, syncActiveVersionToItem, type JobOutcome } from '@tahti/db'
+import {
+  notifyJobOutcome,
+  prisma,
+  Prisma,
+  syncActiveVersionToItem,
+  type JobOutcome,
+} from '@tahti/db'
 import { isFinalAttempt } from '../lib/sound-processing-error.js'
 import {
   chooseLossyOutputBitrateKbps,
@@ -129,7 +135,8 @@ export async function processTranscodeVersionJob(job: Job): Promise<void> {
 
     const sourceMeta = await ffprobeFormat(rawPath)
     const lossless = isLosslessSource(sourceMeta.format) || isLosslessCodec(sourceMeta.codec)
-    const peaks = (await extractWaveformPeaks(rawPath)) ?? undefined
+    // New audio: a failed extraction must not leave the previous audio's waveform.
+    const peaks = (await extractWaveformPeaks(rawPath)) ?? Prisma.DbNull
     const sourceFormat = sourceFormatLabel(sourceMeta.codec)
 
     if (lossless) {

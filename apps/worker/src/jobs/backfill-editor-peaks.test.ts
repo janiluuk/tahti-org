@@ -92,4 +92,44 @@ describe('processBackfillEditorPeaksJob', () => {
     expect(download).not.toHaveBeenCalled()
     expect(prismaMock.sound.update).not.toHaveBeenCalled()
   })
+  const missingEditorPeaks = {
+    id: 's1',
+    status: 'READY',
+    durationSec: 120,
+    editorPeaks: null,
+    peaks: [1, 2],
+    rawKey: 'raw/s1',
+    flacKey: null,
+    mp3Key: null,
+    sourceChannels: 2,
+    channel: { slug: 'minh' },
+  }
+
+  it('counts a run that could not compute editor peaks', async () => {
+    prismaMock.sound.findUnique.mockResolvedValue(missingEditorPeaks)
+    pyramid.mockResolvedValue(null)
+    await processBackfillEditorPeaksJob(job)
+    expect(prismaMock.sound.update).toHaveBeenCalledTimes(1)
+    expect(prismaMock.sound.update).toHaveBeenCalledWith({
+      where: { id: 's1' },
+      data: { editorPeaksFailures: { increment: 1 } },
+    })
+  })
+
+  it('counts a run that throws only after its last retry', async () => {
+    prismaMock.sound.findUnique.mockResolvedValue(missingEditorPeaks)
+    prismaMock.sound.update.mockResolvedValue({})
+    download.mockRejectedValue(new Error('NoSuchKey'))
+    const attempt = (attemptsMade: number) =>
+      ({ data: { itemId: 's1' }, attemptsMade, opts: { attempts: 3 } }) as unknown as Job
+
+    await expect(processBackfillEditorPeaksJob(attempt(0))).rejects.toThrow('NoSuchKey')
+    expect(prismaMock.sound.update).not.toHaveBeenCalled()
+
+    await expect(processBackfillEditorPeaksJob(attempt(2))).rejects.toThrow('NoSuchKey')
+    expect(prismaMock.sound.update).toHaveBeenCalledWith({
+      where: { id: 's1' },
+      data: { editorPeaksFailures: { increment: 1 } },
+    })
+  })
 })

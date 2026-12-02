@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import { backdropVideoRenditionKey } from '@tahti/shared'
-import { listAllObjects, type ListedObject } from '../lib/minio.js'
+import { listAllObjects, objectByteSize, type ListedObject } from '../lib/minio.js'
+import { referencedBackgroundVideoKeys } from '../lib/background-video-refs.js'
 import {
   BACKDROP_KEY_PREFIX,
   isBackdropVideoOriginalKey,
@@ -18,12 +19,14 @@ export function selectBackdropVideosMissingRenditions(
   objects: readonly Pick<ListedObject, 'key' | 'lastModified'>[],
   now: Date,
   minAgeMs: number = BACKDROP_BACKFILL_MIN_AGE_MS,
+  referenced?: ReadonlySet<string>,
 ): string[] {
   const keys = new Set(objects.map((o) => o.key))
   return objects
     .filter(
       (o) =>
         isBackdropVideoOriginalKey(o.key) &&
+        (!referenced || referenced.has(o.key)) &&
         !keys.has(backdropVideoRenditionKey(o.key, 720)) &&
         now.getTime() - o.lastModified.getTime() >= minAgeMs,
     )
@@ -42,6 +45,9 @@ function shuffle<T>(items: T[]): T[] {
 
 export interface BackdropBackfillDeps {
   listObjects: (prefix: string) => Promise<Pick<ListedObject, 'key' | 'lastModified'>[]>
+  /** Videos some row shows as a background; only these get copies. */
+  referencedKeys: () => Promise<Set<string>>
+  exists: (key: string) => Promise<boolean>
   transcode: (key: string) => Promise<BackdropTranscodeResult>
   now: () => Date
   /** Ordering for this run's picks. Random by default so sources that are
@@ -51,9 +57,26 @@ export interface BackdropBackfillDeps {
 
 const defaultDeps: BackdropBackfillDeps = {
   listObjects: listAllObjects,
+  referencedKeys: () => referencedBackgroundVideoKeys(),
+  exists: async (key) => (await objectByteSize(key)) !== null,
   transcode: (key) => transcodeBackdropVideo(key),
   now: () => new Date(),
   order: shuffle,
+}
+
+/** Background videos outside `channel-backdrops/` (collections, sounds,
+ * profiles), which one listing cannot find, so each is checked by key. */
+async function referencedElsewhereMissingRenditions(
+  referenced: ReadonlySet<string>,
+  exists: BackdropBackfillDeps['exists'],
+): Promise<string[]> {
+  const missing: string[] = []
+  for (const key of [...referenced].sort()) {
+    if (key.startsWith(BACKDROP_KEY_PREFIX)) continue
+    if (await exists(backdropVideoRenditionKey(key, 720))) continue
+    if (await exists(key)) missing.push(key)
+  }
+  return missing
 }
 
 export interface BackdropBackfillResult {
@@ -65,8 +88,17 @@ export async function processBackdropVideoBackfill(
   deps: BackdropBackfillDeps = defaultDeps,
   limit: number = BACKDROP_BACKFILL_LIMIT,
 ): Promise<BackdropBackfillResult> {
+  const referenced = await deps.referencedKeys()
   const objects = await deps.listObjects(BACKDROP_KEY_PREFIX)
-  const missing = selectBackdropVideosMissingRenditions(objects, deps.now())
+  const missing = [
+    ...selectBackdropVideosMissingRenditions(
+      objects,
+      deps.now(),
+      BACKDROP_BACKFILL_MIN_AGE_MS,
+      referenced,
+    ),
+    ...(await referencedElsewhereMissingRenditions(referenced, deps.exists)),
+  ]
   const results: BackdropBackfillResult['results'] = []
   for (const key of deps.order(missing).slice(0, limit)) {
     try {

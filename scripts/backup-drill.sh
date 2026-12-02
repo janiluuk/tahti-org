@@ -8,6 +8,7 @@
 # Log timing to stdout; suitable for quarterly ops exercise without the director.
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops backup drill (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LOG="${BACKUP_DRILL_LOG:-/var/log/tahti-backup-drill.log}"

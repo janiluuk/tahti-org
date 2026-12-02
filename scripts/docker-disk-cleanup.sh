@@ -9,6 +9,7 @@
 # Safe to run anytime: never touches running containers, named volumes, or
 # tagged images still in use (only dangling/untagged ones and build cache).
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops docker cleanup (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 echo "── Docker disk usage before ──────────────────────────────"
 docker system df

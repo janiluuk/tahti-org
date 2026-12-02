@@ -11,6 +11,7 @@
 # Run manually before `prisma migrate`, `db push`, or Postgres volume changes.
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops backup snapshot (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DATE=$(date -u +%Y%m%d-%H%M%S)

@@ -14,7 +14,7 @@ How to communicate during outages and who to involve. Technical restore steps ar
 ## First 15 minutes (any SEV-1/2)
 
 1. **Acknowledge** — post to internal ops channel; assign incident lead.
-2. **Assess** — `curl -sf https://api.tahti.live/health` and `/api/v1/status`; check Grafana / `./scripts/status-monitor.sh`.
+2. **Assess** — `curl -sf https://api.tahti.live/health` and `/api/v1/status`; check Grafana / `tahti-ops stack status`.
 3. **Mitigate** — rollback service (`docker service rollback tahti_api`), scale problematic service to 0, or fail over ingest per RUNBOOK.
 4. **Status page** — update Upptime fork or interim status repo when user-visible (&gt; 5 min outage).
 

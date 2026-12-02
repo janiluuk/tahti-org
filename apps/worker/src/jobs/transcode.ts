@@ -33,7 +33,7 @@ import {
   extractEditorPeaksPyramid,
   finePeaksKey,
 } from '../lib/editor-peaks.js'
-import { FINE_PEAKS_MIN_DURATION_SEC } from '@tahti/audio-edit'
+import { FINE_PEAKS_MIN_DURATION_SEC, type PeaksPyramid } from '@tahti/audio-edit'
 import {
   isFinalAttempt,
   soundProcessingErrorMessage,
@@ -42,6 +42,19 @@ import {
 
 const DOWNLOAD_TIMEOUT_MS = 15 * 60 * 1000
 const STORE_TIMEOUT_MS = 15 * 60 * 1000
+
+/** Peaks columns for newly transcoded audio. A failed extraction clears the
+ * column rather than keeping the previous audio's peaks, so the daily sweep
+ * refills it, and the sweep's failure count starts over for the new audio. */
+export function freshPeaksData(peaks: number[] | null, editorPeaks: PeaksPyramid | null) {
+  return {
+    peaks: peaks ?? Prisma.DbNull,
+    editorPeaks: editorPeaks
+      ? (editorPeaks as unknown as Prisma.InputJsonValue)
+      : (Prisma.DbNull as Prisma.NullableJsonNullValueInput),
+    editorPeaksFailures: 0,
+  }
+}
 
 /** fluent-ffmpeg's errors for a process ended by a signal, e.g. the ffmpeg watchdog. */
 export function isKilledFfmpeg(err: unknown): boolean {
@@ -215,8 +228,8 @@ export async function processTranscodeJob(job: Job): Promise<void> {
     const embeddedTags = await ffprobeEmbeddedTags(rawPath).catch(() => ({}))
     const tagPatch = await buildTagPatch(item, embeddedTags, rawPath, tmpDir, sourceMeta.duration)
     const lossless = isLosslessSource(sourceMeta.format) || isLosslessCodec(sourceMeta.codec)
-    const peaks = (await extractWaveformPeaks(rawPath)) ?? undefined
-    const editorPeaks = (await extractEditorPeaksPyramid(rawPath, sourceMeta.duration)) ?? undefined
+    const peaks = await extractWaveformPeaks(rawPath)
+    const editorPeaks = await extractEditorPeaksPyramid(rawPath, sourceMeta.duration)
     if (editorPeaks && sourceMeta.duration >= FINE_PEAKS_MIN_DURATION_SEC) {
       const fine = await extractAndStoreFinePeaks(
         rawPath,
@@ -248,8 +261,7 @@ export async function processTranscodeJob(job: Job): Promise<void> {
           // hold up this one going READY.
           streamingCopyStatus: 'PENDING',
           durationSec: sourceMeta.duration,
-          peaks,
-          editorPeaks: (editorPeaks ?? undefined) as Prisma.InputJsonValue | undefined,
+          ...freshPeaksData(peaks, editorPeaks),
           sourceFormat,
           sourceBitrateKbps: null,
           sourceSampleRateHz: sourceMeta.sampleRateHz,
@@ -293,8 +305,7 @@ export async function processTranscodeJob(job: Job): Promise<void> {
         processingError: null,
         mp3Key,
         durationSec: sourceMeta.duration,
-        peaks,
-        editorPeaks: (editorPeaks ?? undefined) as Prisma.InputJsonValue | undefined,
+        ...freshPeaksData(peaks, editorPeaks),
         sourceFormat,
         sourceBitrateKbps: sourceMeta.bitrateKbps,
         sourceSampleRateHz: sourceMeta.sampleRateHz,

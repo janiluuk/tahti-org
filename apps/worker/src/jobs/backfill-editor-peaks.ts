@@ -14,6 +14,7 @@ import {
   finePeaksKey,
 } from '../lib/editor-peaks.js'
 import { extractWaveformPeaks } from '../lib/waveform.js'
+import { isFinalAttempt } from '../lib/sound-processing-error.js'
 
 /** PERF-04 backfill: compute editorPeaks for sounds ingested before the
  * column existed, fine peaks for long sounds that don't have them, and the
@@ -48,6 +49,7 @@ export async function processBackfillEditorPeaksJob(job: Job): Promise<void> {
 
   const durationSec = item.durationSec ?? 60
   const tmpDir = await mkdtemp(join(tmpdir(), 'tahti-backfill-peaks-'))
+  let failureRecorded = false
   try {
     const rawPath = join(tmpDir, 'source')
     await downloadSourceCached(sourceKey, rawPath)
@@ -58,9 +60,11 @@ export async function processBackfillEditorPeaksJob(job: Job): Promise<void> {
     // stops picking this row; the next transcode of new audio overwrites it.
     const rowPeaks = wantsRowPeaks ? ((await extractWaveformPeaks(rawPath)) ?? []) : null
     if (!editorPeaks) {
-      if (rowPeaks) {
-        await prisma.sound.update({ where: { id: itemId }, data: { peaks: rowPeaks } })
-      }
+      failureRecorded = true
+      await prisma.sound.update({
+        where: { id: itemId },
+        data: { editorPeaksFailures: { increment: 1 }, ...(rowPeaks ? { peaks: rowPeaks } : {}) },
+      })
       return
     }
     if (wantsFine) {
@@ -79,6 +83,14 @@ export async function processBackfillEditorPeaksJob(job: Job): Promise<void> {
         ...(rowPeaks ? { peaks: rowPeaks } : {}),
       },
     })
+  } catch (err) {
+    // Count a thrown run once, after BullMQ's last retry, not once per retry.
+    if (!failureRecorded && isFinalAttempt(job)) {
+      await prisma.sound
+        .update({ where: { id: itemId }, data: { editorPeaksFailures: { increment: 1 } } })
+        .catch(() => undefined)
+    }
+    throw err
   } finally {
     await rm(tmpDir, { recursive: true, force: true })
   }

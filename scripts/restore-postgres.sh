@@ -9,6 +9,7 @@
 # All existing data will be dropped. Run only during a declared incident.
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops backup restore (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 MINIO_ALIAS="${MINIO_ALIAS:-tahti}"
 BACKUP_BUCKET="${BACKUP_BUCKET:-tahti}"

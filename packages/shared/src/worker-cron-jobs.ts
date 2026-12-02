@@ -127,15 +127,20 @@ export const WORKER_CRON_JOBS: CronJobSpec[] = [
     pattern: '0 3 * * *',
     jobId: 'media-daily-sweeps-cron',
     description:
-      'Daily 03:00 UTC: backfill missing editorPeaks (PERF-04), delete stem output past its 7-day retention, transcode up to 5 channel backdrop videos missing renditions',
-    subTasks: ['sweep-editor-peaks-backfill', 'sweep-expired-stems', 'backdrop-video-backfill'],
+      'Daily 03:00 UTC: backfill missing editorPeaks (PERF-04), delete stem output past its 7-day retention, delete copies of background videos nothing shows any more, transcode up to 5 shown background videos missing renditions',
+    subTasks: [
+      'sweep-editor-peaks-backfill',
+      'sweep-expired-stems',
+      'backdrop-video-cleanup',
+      'backdrop-video-backfill',
+    ],
   },
   {
     name: 'light-daily',
     pattern: '30 5 * * *',
     jobId: 'light-daily-cron',
     description:
-      'Daily 05:30 UTC (light lane): M18 sync Tor exit CIDRs to Redis, then M18 download velocity fraud scan, then engagement pattern detection (batch accounts / even intervals / network clusters / reciprocal rings), then roll recurring LiveShowSeries forward (generate missing ScheduledLiveShow occurrences up to each series’ horizon), then fill missing covers on embedded sounds (provider art, else an artwork preset; 100 oldest per run), then prune CronRun history past CRON_RUN_RETENTION_DAYS (default 30), keeping the newest 20 runs per job, then delete Session and RefreshToken rows dead for more than AUTH_ROW_GRACE_DAYS (default 7)',
+      'Daily 05:30 UTC (light lane): M18 sync Tor exit CIDRs to Redis, then M18 download velocity fraud scan, then engagement pattern detection (batch accounts / even intervals / network clusters / reciprocal rings), then roll recurring LiveShowSeries forward (generate missing ScheduledLiveShow occurrences up to each series’ horizon), then fill missing covers on embedded sounds (provider art, else an artwork preset; 100 oldest per run), then write missing image renditions, then delete ImageOriginal rows whose cropped image is gone and stored originals no row uses (older than a day), then prune CronRun history past CRON_RUN_RETENTION_DAYS (default 30), keeping the newest 20 runs per job, then delete Session and RefreshToken rows dead for more than AUTH_ROW_GRACE_DAYS (default 7)',
     subTasks: [
       'tor-exit-list-sync',
       'download-fraud-scan',
@@ -143,6 +148,7 @@ export const WORKER_CRON_JOBS: CronJobSpec[] = [
       'live-show-recurrence-generate',
       'embed-cover-backfill',
       'image-renditions-backfill',
+      'image-originals-cleanup',
       'cron-run-retention',
       'auth-row-retention',
     ],

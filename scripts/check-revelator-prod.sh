@@ -7,6 +7,7 @@
 # Exit 0 when Swarm secret exists and worker-dist mounts it; exit 1 otherwise.
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops check revelator (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 SECRET_NAME="${REVELATOR_SECRET_NAME:-revelator_api_key}"
 fail=0

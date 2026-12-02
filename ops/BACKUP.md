@@ -31,7 +31,7 @@ MinIO copy is a secondary convenience copy only.
 
 ## Cron schedule (UTC)
 
-Installed by `sudo ./scripts/install-crons.sh` on the Swarm manager:
+Installed by `sudo -E tahti-ops backup crons` on the Swarm manager:
 
 | Schedule | Job | Log |
 |----------|-----|-----|
@@ -57,7 +57,7 @@ Configure with `mc alias set` on the manager. Env overrides: `SRC_ALIAS`, `DST_A
 
 ## Monitoring & alerts
 
-- **CLI:** `./scripts/backup.sh status` — exit 1 if backup age &gt; 26 h, exit 2 if &gt; 48 h
+- **CLI:** `tahti-ops backup status` — exit 1 if backup age &gt; 26 h, exit 2 if &gt; 48 h
 - **Prometheus:** `tahti_postgres_backup_age_hours` on `GET /metrics`
 - **Quarterly drill pass criteria:** restore-test exit 0 + status exit 0 (see RUNBOOK drills table)
 

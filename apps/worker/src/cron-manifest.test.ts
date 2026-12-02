@@ -51,6 +51,7 @@ describe('WORKER_CRON_JOBS', () => {
     expect(byName.get('media-daily-sweeps')?.subTasks).toEqual([
       'sweep-editor-peaks-backfill',
       'sweep-expired-stems',
+      'backdrop-video-cleanup',
       'backdrop-video-backfill',
     ])
   })
@@ -84,6 +85,7 @@ describe('WORKER_CRON_JOBS', () => {
       'live-show-recurrence-generate',
       'embed-cover-backfill',
       'image-renditions-backfill',
+      'image-originals-cleanup',
       'cron-run-retention',
       'auth-row-retention',
     ])

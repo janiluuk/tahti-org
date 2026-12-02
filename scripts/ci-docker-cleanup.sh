@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops docker cleanup --ci (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 # Clean up giggi-e2e-app containers
 echo "── Cleanup giggi-e2e-app containers ───────────────────────"

@@ -7,6 +7,7 @@
 # Requires: ffmpeg, ffprobe
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops load editor (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 DURATION_MIN="${1:-60}"
 TMP_DIR="$(mktemp -d)"

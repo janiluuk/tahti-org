@@ -194,7 +194,7 @@ jobs:
         run: pnpm typecheck
 
   test:
-    name: Unit + integration tests (${{ matrix.shard }}/4)
+    name: Unit + integration tests (${{ matrix.shard }}/5)
     # No `needs: lint` — same reasoning as typecheck above.
     runs-on: ubuntu-24.04
     # vitest.config.ts runs files one at a time because they share one
@@ -203,7 +203,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     timeout-minutes: 20
 
     services:
@@ -293,7 +293,7 @@ jobs:
         run: pnpm --filter @tahti/db db:migrate:test
 
       - name: Run tests
-        run: pnpm exec vitest run --reporter=verbose --shard=${{ matrix.shard }}/4
+        run: pnpm exec vitest run --reporter=verbose --shard=${{ matrix.shard }}/5
 
       - name: Upload coverage
         if: always()

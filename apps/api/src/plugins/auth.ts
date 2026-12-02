@@ -19,6 +19,9 @@ declare module 'fastify' {
     apiTokenScopes: string[] | null
     /** Session id for cookie or access-JWT auth (not API tokens). */
     authSessionId: string | null
+    /** True when the session came from the cookie the browser attaches by
+     * itself, which is what the CSRF check guards. */
+    authViaCookie: boolean
     /** Set by requireArtist once it's confirmed sessionUser owns a channel. */
     channel: Channel | null
   }
@@ -41,6 +44,7 @@ const authPlugin: FastifyPluginAsync = async (fastify) => {
   fastify.decorateRequest('sessionUser', null)
   fastify.decorateRequest('apiTokenScopes', null)
   fastify.decorateRequest('authSessionId', null)
+  fastify.decorateRequest('authViaCookie', false)
   fastify.decorateRequest('channel', null)
 
   fastify.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
@@ -98,6 +102,7 @@ const authPlugin: FastifyPluginAsync = async (fastify) => {
       if (!session) continue
       request.sessionUser = session.user
       request.authSessionId = session.id
+      request.authViaCookie = true
       break
     }
   })
