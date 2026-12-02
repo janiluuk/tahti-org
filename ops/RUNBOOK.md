@@ -9,6 +9,12 @@ live in Git; this document covers **data** recovery (Postgres, MinIO).
 - `mc` alias configured for `registry.tahti.live` and backup bucket (see `scripts/backup.sh`)
 - Docker Swarm stack name: `tahti` (production) or `tahti-staging`
 - Production secrets: [`ops/secrets-management.md`](secrets-management.md)
+- `tahti-ops` (tahti-player `packages/tahti-ops`, run as `pnpm tahti-ops …` there).
+  Each command runs the matching file in this repo's `scripts/` with
+  `TAHTI_ORG_ROOT` pointing at the checkout (`/srv/tahti` on the manager);
+  `tahti-ops <command> --help` names the script, for a host without tahti-player.
+  Recovery: `tahti-ops recover radio|transcodes|bullmq|media`, and
+  `tahti-ops backup snapshot` before any destructive database change.
 - Operator docs: [`ARCHITECTURE.md`](ARCHITECTURE.md), [`BACKUP.md`](BACKUP.md), [`EMAIL.md`](EMAIL.md)
 
 ## Deploy and rollback
@@ -30,7 +36,7 @@ docker service rollback tahti_web
 **Lab Compose stack** (ports 3010/3011):
 
 ```bash
-cd /srv/tahti && TAG=<git-sha> ./scripts/stack-up.sh
+TAHTI_ORG_ROOT=/srv/tahti TAG=<git-sha> tahti-ops stack up
 ```
 
 ## Database migrations
@@ -110,10 +116,10 @@ All backup operations use **`scripts/backup.sh`**:
 
 ```bash
 chmod +x scripts/backup-drill.sh   # once after clone
-sudo ./scripts/backup-drill.sh     # restore-test + status; logs to /var/log/tahti-backup-drill.log
+sudo -E tahti-ops backup drill     # restore-test + status; logs to /var/log/tahti-backup-drill.log
 ```
 
-Install host cron: `sudo ./scripts/install-crons.sh` → `/etc/cron.d/tahti-backup`
+Install host cron: `sudo -E tahti-ops backup crons` → `/etc/cron.d/tahti-backup`
 
 Legacy wrappers (`backup-postgres.sh`, `backup-minio.sh`, `restore-test.sh`, `ops/backup-*.sh`) forward to `backup.sh`.
 
@@ -127,13 +133,13 @@ Daily backups: `pg_dump` → `backups/pg/YYYYMMDD-HHMMSS.sql.gz` on the primary 
 
 ```bash
 mc ls tahti/backups/pg/ | tail -5
-# or: ./scripts/backup.sh status
+# or: tahti-ops backup status
 ```
 
 **Restore to a throwaway database** (verify backup integrity — same as weekly cron):
 
 ```bash
-./scripts/backup.sh restore-test
+tahti-ops backup restore-test
 # log: /var/log/tahti-restore-test.log
 # last result: /var/log/tahti-restore-test-last.txt
 ```
@@ -159,18 +165,18 @@ mc ls tahti/backups/pg/ | tail -5
 5. Apply any migrations newer than the backup:
    ```bash
    cd /srv/tahti && set -a && . stack.env && set +a
-   TAG=<deployed-tag> ./scripts/db-migrate-deploy.sh --image
+   TAG=<deployed-tag> tahti-ops deploy migrate --image
    ```
 6. Scale services back to desired replicas; smoke-test:
    ```bash
    curl -sf https://api.tahti.live/health
    curl -sf https://api.tahti.live/api/transparency/ytd | jq .
    ```
-7. Run `./scripts/backup.sh restore-test` within 7 days to confirm pipeline still healthy.
+7. Run `tahti-ops backup restore-test` within 7 days to confirm pipeline still healthy.
 
 ## MinIO backup and restore
 
-Daily mirror: `./scripts/backup.sh minio` mirrors `audio`, `covers`, and `backups` from alias **`tahti`**
+Daily mirror: `tahti-ops backup minio` mirrors `audio`, `covers`, and `backups` from alias **`tahti`**
 to DR alias **`tahti-dr`** (UpCloud bucket). Configure both aliases on the manager (`mc alias set …`).
 
 **Verify mirror counts** (included in `backup.sh minio` output; 1% tolerance):
@@ -206,7 +212,7 @@ mc cp tahti-dr/audio/channels/<channelId>/<file> tahti/audio/channels/<channelId
 
 Use when the primary VPS or MinIO volume is unavailable but UpCloud DR mirror is intact.
 
-1. **Confirm DR data:** `mc ls tahti-dr/backups/pg/` and `./scripts/backup.sh status` on a host with DR alias.
+1. **Confirm DR data:** `mc ls tahti-dr/backups/pg/` and `tahti-ops backup status` on a host with DR alias.
 2. **Postgres:** restore latest `pg/*.sql.gz` from `tahti-dr` into a promoted Postgres instance (UpCloud managed DB or fresh Swarm `postgres` service). Update `DATABASE_URL` in `stack.env`.
 3. **Object storage:** point `MINIO_ENDPOINT` / public CDN at the DR bucket endpoint, or `mc mirror tahti-dr/…` to a new primary once hardware is rebuilt.
 4. **Read-only mode** — set on API/worker env until primary is trusted again:
@@ -226,7 +232,7 @@ leaving only 6.7GB free on a 926GB disk. This is a Docker engine disk problem,
 **not** app data — `stack_hls`/`stack_recordings`/`stack_archive_cache`/
 `stack_minio` were all under 300MB combined at the same time.
 
-- **Manual run:** `./scripts/docker-disk-cleanup.sh` — safe to run anytime;
+- **Manual run:** `tahti-ops docker cleanup` — safe to run anytime;
   only prunes build cache and dangling images, never running containers,
   named volumes, or tagged images still in use.
 - **Scheduled:** a `launchd` user agent
@@ -242,10 +248,10 @@ leaving only 6.7GB free on a 926GB disk. This is a Docker engine disk problem,
 ## Monitoring
 
 - **Upptime** (public status page): [`ops/upptime/README.md`](upptime/README.md) — monitors `/api/v1/status` and `/health`.
-- **Interim uptime GHA** (until Upptime fork): `.github/workflows/status-monitor.yml` — hourly when repo var `STATUS_MONITOR_ENABLED=true`; manual `./scripts/status-monitor.sh`.
+- **Interim uptime GHA** (until Upptime fork): `.github/workflows/status-monitor.yml` — hourly when repo var `STATUS_MONITOR_ENABLED=true`; manual `tahti-ops stack status`.
 - **Tor exit bundled list**: weekly `.github/workflows/tor-exit-sync.yml` opens a PR; worker `tor-exit-list-sync` updates Redis daily; CI runs `pnpm tor-exit:check`.
 - **Newsletter bounces** (M13): `POST /api/webhooks/email/bounce` — Postmark bounce/spam or AWS SNS; header `X-Tahti-Webhook-Secret` must match `EMAIL_BOUNCE_WEBHOOK_SECRET` in `stack.env`. Hard bounces and complaints auto-unsubscribe.
-- Backup age: `./scripts/backup.sh status` (env: `BACKUP_WARN_AGE_HOURS=26`, `BACKUP_PAGE_AGE_HOURS=48`).
+- Backup age: `tahti-ops backup status` (env: `BACKUP_WARN_AGE_HOURS=26`, `BACKUP_PAGE_AGE_HOURS=48`).
   Also prints `minio_dr_postgres_backup_age_hours` when `DST_ALIAS` (default `tahti-dr`) is configured.
 - Prometheus: `tahti_postgres_backup_age_hours` on `GET /metrics` (lists MinIO `backups/pg/` from API).
 - Cron runs status check daily at 03:30 UTC after backup (see `install-crons.sh`).
@@ -256,9 +262,9 @@ leaving only 6.7GB free on a 926GB disk. This is a Docker engine disk problem,
 
 | Drill             | Command / check                                                | Pass criteria                         |
 | ----------------- | -------------------------------------------------------------- | ------------------------------------- |
-| Backup freshness  | `./scripts/backup.sh status`                                   | exit 0; age &lt; 26h                  |
-| Restore integrity | `./scripts/backup.sh restore-test`                             | log ends with `PASSED`; tables &gt; 0 |
-| DR mirror         | `./scripts/backup.sh minio`                                    | DR object counts within 1% of primary |
+| Backup freshness  | `tahti-ops backup status`                                   | exit 0; age &lt; 26h                  |
+| Restore integrity | `tahti-ops backup restore-test`                             | log ends with `PASSED`; tables &gt; 0 |
+| DR mirror         | `tahti-ops backup minio`                                    | DR object counts within 1% of primary |
 | Metrics           | `curl -s localhost:3001/metrics \| grep tahti_postgres_backup` | gauge ≥ 0, not `-1`                   |
 
 ## Ingest failover env (STREAM-003 / STREAM-007)
@@ -332,7 +338,7 @@ proxies to the same production API, so those URLs apply there too.
 3. Store **client secret** as Swarm secret `mixcloud_client_secret` (mounted as `MIXCLOUD_CLIENT_SECRET_FILE` on **api** and **worker-media**).
 4. Redeploy stack; artists connect via Dashboard → Distribution → Mixcloud.
 
-**Verify on manager:** `./scripts/check-mixcloud-prod.sh` or `pnpm prod:check-m7` (see also `pnpm prod:check-distribution` and `pnpm prod:readiness`).
+**Verify on manager:** `tahti-ops check mixcloud` or `pnpm prod:check-m7` (see also `pnpm prod:check-distribution` and `pnpm prod:readiness`).
 
 Without `MIXCLOUD_CLIENT_ID`, OAuth and uploads stay in stub mode (CI/dev).
 
@@ -347,7 +353,7 @@ Without `MIXCLOUD_CLIENT_ID`, OAuth and uploads stay in stub mode (CI/dev).
 4. Link an **ISRC registrar** account in the Revelator dashboard (required before first live track submission).
 5. Review Revelator DPA/subprocessor terms (`/admin/settings/vendors`).
 
-**Verify on manager:** `./scripts/check-revelator-prod.sh` or `pnpm prod:check-revelator`.
+**Verify on manager:** `tahti-ops check revelator` or `pnpm prod:check-revelator`.
 
 **Runtime status:** board users can check `/admin/settings/vendors` or `GET /api/admin/integrations` (live vs stub mode).
 

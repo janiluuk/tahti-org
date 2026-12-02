@@ -18,6 +18,7 @@
 #      VIMAGE6_BACKUP_HOST, VIMAGE6_BACKUP_KEY, VIMAGE6_BACKUP_DIR, TEXTFILE_COLLECTOR_DIR
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops backup run|postgres|minio|restore-test|status (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 BACKUP_STATE_DIR="${BACKUP_STATE_DIR:-/var/lib/tahti-backup}"

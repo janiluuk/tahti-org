@@ -17,6 +17,8 @@ import { mkdir, writeFile, readFile } from 'node:fs/promises'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+if (process.stderr.isTTY && !process.env.TAHTI_OPS_QUIET) console.error('hint: tahti-ops e2e capture live (tahti-player) wraps this script')
+process.env.TAHTI_OPS_QUIET = '1'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')

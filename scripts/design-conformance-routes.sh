@@ -2,6 +2,7 @@
 # Maps reference HTML files to production routes for Pass 3 screenshot conformance.
 # Capture at 1280×900 and 375×812; compare side-by-side with reference/.
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops check design routes (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 cat <<'EOF'
 Design conformance routes (reference → production)

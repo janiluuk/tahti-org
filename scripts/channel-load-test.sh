@@ -3,6 +3,7 @@
 # Usage: scripts/channel-load-test.sh [manifest_url] [listeners] [requests_per_listener]
 # Example: scripts/channel-load-test.sh http://localhost:15011/hls/demo/master.m3u8 25 4
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops load channel (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 URL="${1:-${HLS_MANIFEST_URL:-http://localhost:15011/hls/tahti-radio/master.m3u8}}"
 LISTENERS="${2:-${HLS_LOAD_LISTENERS:-10}}"

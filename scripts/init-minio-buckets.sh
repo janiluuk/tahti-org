@@ -6,6 +6,7 @@
 # Requires: mc (MinIO Client) installed and the Swarm stack running.
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops init buckets (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 green() { printf "\033[32m✓\033[0m %s\n" "$1"; }
 blue()  { printf "\033[34m→\033[0m %s\n" "$1"; }

@@ -15,6 +15,7 @@
 #   TRIM_BATCH         records per batch for the full run (default: 2000)
 #   TRIM_PAUSE_MS      pause between batches (default: 200)
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops recover bullmq (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 HOST="${TRIM_HOST:-vimage}"
 MAX_BATCH_MS="${MAX_BATCH_MS:-1000}"

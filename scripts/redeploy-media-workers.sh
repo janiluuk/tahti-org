@@ -12,6 +12,7 @@
 #   DEPLOY_HOST=vimage ./scripts/redeploy-media-workers.sh
 #
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops recover media (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 HOST="${DEPLOY_HOST:-vimage}"
 REMOTE_PATH="${DEPLOY_PATH:-/srv/tahti}"

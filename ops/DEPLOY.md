@@ -5,7 +5,7 @@ Production rolls must apply schema changes **before** API/worker/web replicas st
 ## Order of operations
 
 1. **Build and push images** — `make build TAG=<sha> && make push TAG=<sha>`
-2. **Migrate database** — `./scripts/db-migrate-deploy.sh` (see below)
+2. **Migrate database** — `tahti-ops deploy migrate` (see below)
 3. **Deploy stack** — `make deploy TAG=<sha>`
 4. **Smoke** — `curl -sf https://tahti.live/health` and one authenticated dashboard path
 
@@ -16,10 +16,10 @@ CI and local tests use `prisma db push` (`db:migrate:test`). Production uses **`
 ```bash
 # Manager node — DATABASE_URL must target **postgres:5432** directly (not PgBouncer)
 export DATABASE_URL='postgresql://tahti:…@postgres:5432/tahti'
-./scripts/db-migrate-deploy.sh
+tahti-ops deploy migrate
 
 # Or run inside the API image about to be deployed
-TAG=<sha> REGISTRY=registry.tahti.live ./scripts/db-migrate-deploy.sh --image
+TAG=<sha> REGISTRY=registry.tahti.live tahti-ops deploy migrate --image
 ```
 
 `make deploy` runs migrations automatically when `DATABASE_URL` is set:
@@ -48,4 +48,4 @@ flowchart LR
 | [`deploy-production.yml`](../.github/workflows/deploy-production.yml) | CI success on `main`, or manual dispatch | Deploys the stack to production with `scripts/deploy_prod.sh` |
 | [`deploy.yml`](../.github/workflows/deploy.yml) | `v*.*.*` tag | Semver Swarm production deploy (manual approval). Dormant: production goes through `deploy-production.yml`. |
 
-Preview the next release tag locally: `scripts/next-release-tag.sh`.
+Preview the next release tag locally: `tahti-ops release tag`.

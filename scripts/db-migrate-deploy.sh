@@ -9,6 +9,7 @@
 # With --image, runs migrate inside the API image (production parity).
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops deploy migrate (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 USE_IMAGE=false

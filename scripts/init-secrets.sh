@@ -8,6 +8,7 @@
 # Existing secrets are skipped (docker secret create exits 1 if name exists).
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops init secrets (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 green() { printf "\033[32m✓\033[0m %s\n" "$1"; }
 yellow(){ printf "\033[33m⚠\033[0m %s\n" "$1"; }

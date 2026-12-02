@@ -12,6 +12,7 @@
 # Each requeue call processes up to the API's stuck-list limit (~20).
 #
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops recover transcodes (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 API_BASE="${API_BASE:-https://api.tahti.live}"
 EMAIL="${TAHTI_BOARD_EMAIL:-}"

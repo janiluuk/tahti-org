@@ -6,6 +6,7 @@
 #   API_URL=https://api.staging.tahti.live APP_URL=https://app.staging.tahti.live ./scripts/status-monitor.sh
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops stack status (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 API_URL="${API_URL:-https://api.tahti.live}"
 APP_URL="${APP_URL:-https://tahti.live}"

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fails if font-weight above 500 (600/700/bold) appears in @tahti/ui brand styles.
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops check design font-weight (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 cd "$(dirname "$0")/.."
 

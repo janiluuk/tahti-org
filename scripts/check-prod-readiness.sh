@@ -8,6 +8,7 @@
 # Combines M7 Mixcloud, backup cron presence, and optional email bounce secret.
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops check prod (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STACK_ENV="${STACK_ENV:-/srv/tahti/stack.env}"

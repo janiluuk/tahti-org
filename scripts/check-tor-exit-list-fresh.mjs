@@ -8,6 +8,8 @@
 import { readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+if (process.stderr.isTTY && !process.env.TAHTI_OPS_QUIET) console.error('hint: tahti-ops check tor (tahti-player) wraps this script')
+process.env.TAHTI_OPS_QUIET = '1'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const listPath = join(root, 'packages/shared/data/tor-exit-cidrs.txt')

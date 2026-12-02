@@ -4,6 +4,7 @@
 # Idempotent — overwrites existing tahti cron files.
 
 set -euo pipefail
+[[ -t 2 && -z "${TAHTI_OPS_QUIET:-}" ]] && echo 'hint: tahti-ops backup crons (tahti-player) wraps this script' >&2; export TAHTI_OPS_QUIET=1
 [[ $EUID -eq 0 ]] || { echo "Run as root"; exit 1; }
 
 SCRIPTS_DIR="/srv/tahti/scripts"
