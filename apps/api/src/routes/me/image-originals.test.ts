@@ -4,6 +4,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@tahti/db'
 import { buildApp } from '../../server.js'
+import { publicMediaUrl } from '../../lib/public-media-url.js'
 import {
   cleanupUsersByEmailPrefix,
   createTestArtist,
@@ -125,6 +126,33 @@ describe('image originals', () => {
     expect(save.statusCode).toBe(200)
     expect(save.json().crop).toEqual({ x: 10, y: 20, width: 300, height: 300 })
     expect(objects.get(row.originalKey)).toBe(before)
+  })
+
+  it('keeps the original of a post image and finds it by its public URL', async () => {
+    const row = await prisma.imageOriginal.findUniqueOrThrow({ where: { imageKey } })
+    const postImageKey = `posts/${username}/post1/image-abc12345.webp`
+    objects.set(postImageKey, Buffer.from('post crop'))
+    const save = await app.inject({
+      method: 'POST',
+      url: '/api/me/image-originals',
+      headers: { cookie },
+      payload: {
+        imageKey: postImageKey,
+        originalKey: row.originalKey,
+        crop: { x: 0, y: 0, width: 1, height: 1 },
+      },
+    })
+    expect(save.statusCode).toBe(200)
+
+    const postImageUrl = publicMediaUrl(postImageKey)
+    expect(postImageUrl).toBeTruthy()
+    const found = await app.inject({
+      method: 'GET',
+      url: `/api/me/image-originals?imageUrl=${encodeURIComponent(postImageUrl!)}`,
+      headers: { cookie },
+    })
+    expect(found.statusCode).toBe(200)
+    expect(found.json().originalKey).toBe(row.originalKey)
   })
 
   it("refuses another user's image or original", async () => {

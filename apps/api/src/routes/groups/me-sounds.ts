@@ -18,7 +18,7 @@ import {
   notifyGroupSubmissionResolved,
 } from '../../lib/group-notices.js'
 import { requireAuth } from '../../plugins/auth.js'
-import { resolveCollectionCoverUrl } from '../../lib/collection-cover.js'
+import { resolveCollectionCover } from '../../lib/collection-cover.js'
 import { isUniqueConstraintError } from '../../lib/prisma-errors.js'
 import { isBlockedEitherWay } from '../../lib/user-blocks.js'
 import {
@@ -98,7 +98,7 @@ const meGroupSoundRoutes: FastifyPluginAsync = async (fastify) => {
             id: group.id,
             slug: group.slug,
             name: group.name,
-            coverUrl: await resolveCollectionCoverUrl(group),
+            ...(await resolveCollectionCover(group)),
             isPublic: group.isPublic,
             submitPolicy: group.submitPolicy,
             role,
