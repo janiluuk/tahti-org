@@ -59,6 +59,7 @@ describe('GET /api/v1/c/:slug/sounds/:itemId/audience', () => {
         userId: fan.id,
         slug: `${PREFIX}public`,
         name: 'Public mix',
+        coverKey: `collections/${PREFIX}fan/public/cover-abc.png`,
         items: { create: [{ soundId: sound.id, position: 0 }] },
       },
     })
@@ -118,6 +119,12 @@ describe('GET /api/v1/c/:slug/sounds/:itemId/audience', () => {
       ownerName: 'Fan One',
       itemCount: 1,
     })
+    const [item] = body.collections.items
+    expect(item!.coverUrl).toMatch(/X-Amz-Signature=/)
+    expect(item!.coverThumbUrl).toContain(
+      `collections/${PREFIX}fan/public/cover-abc.png.w640.webp?`,
+    )
+    expect(item!.coverThumbUrl).toMatch(/X-Amz-Signature=/)
   })
 
   it('lists likers and reposters without suspended accounts or email names', async () => {

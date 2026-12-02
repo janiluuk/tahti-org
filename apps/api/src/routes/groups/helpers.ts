@@ -4,7 +4,7 @@
 import type { FastifyInstance } from 'fastify'
 import type { ArtistGroupRole, Prisma } from '@tahti/db'
 import { safeDisplayName } from '@tahti/shared'
-import { resolveCollectionCoverUrl } from '../../lib/collection-cover.js'
+import { resolveCollectionCover } from '../../lib/collection-cover.js'
 import { isBlockedEitherWay } from '../../lib/user-blocks.js'
 import { publicCollectionSoundWhere } from '../collections/helpers.js'
 
@@ -47,10 +47,10 @@ export async function groupSummary(group: GroupWithSummary) {
     slug: group.slug,
     name: group.name,
     description: group.description,
-    coverUrl: await resolveCollectionCoverUrl({
+    ...(await resolveCollectionCover({
       coverUrl: group.coverUrl,
       coverKey: group.coverKey,
-    }),
+    })),
     isPublic: group.isPublic,
     joinPolicy: group.joinPolicy,
     submitPolicy: group.submitPolicy,

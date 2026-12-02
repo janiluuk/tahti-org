@@ -81,6 +81,8 @@ export const ArtistGroupSummarySchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
   coverUrl: z.string().nullable(),
+  /** Presigned 640 px copy of the cover for rows. */
+  coverThumbUrl: z.string().nullable().optional(),
   isPublic: z.boolean(),
   joinPolicy: z.enum(ARTIST_GROUP_JOIN_POLICIES),
   submitPolicy: z.enum(ARTIST_GROUP_SUBMIT_POLICIES),
@@ -105,6 +107,8 @@ export const GroupMembershipEntrySchema = z.object({
   slug: z.string(),
   name: z.string(),
   coverUrl: z.string().nullable(),
+  /** Presigned 640 px copy of the cover for rows. */
+  coverThumbUrl: z.string().nullable().optional(),
   isPublic: z.boolean(),
   submitPolicy: z.enum(ARTIST_GROUP_SUBMIT_POLICIES),
   role: z.enum(ARTIST_GROUP_ROLES),
