@@ -1058,6 +1058,7 @@ model User {
   createdAt                     DateTime  @default(now())
   updatedAt                     DateTime  @updatedAt
 
+  imageOriginals                 ImageOriginal[]
   sessions                       Session[]
   refreshTokens                  RefreshToken[]
   apiTokens                      ApiToken[]
@@ -5044,4 +5045,24 @@ model Theme {
   @@index([userId])
   @@index([visibility])
   @@schema("core")
+}
+
+/// The full picked image behind a cropped upload, so the owner can re-crop
+/// later. `imageKey` is the stored, cropped file; the crop is in pixels of
+/// the stored original (capped at 4096 px, metadata stripped).
+model ImageOriginal {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imageKey    String   @unique
+  originalKey String
+  cropX       Int
+  cropY       Int
+  cropWidth   Int
+  cropHeight  Int
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([originalKey])
+  @@schema("media")
 }
