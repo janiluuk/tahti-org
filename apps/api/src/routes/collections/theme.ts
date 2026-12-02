@@ -9,6 +9,7 @@ import {
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
+import { queueBackgroundVideoCopies } from '../../lib/background-video.js'
 
 export const collectionThemeRoutes: FastifyPluginAsync = async (fastify) => {
   // ── M26: per-collection backdrop theme (gallery + text layer) ────────────
@@ -31,7 +32,7 @@ export const collectionThemeRoutes: FastifyPluginAsync = async (fastify) => {
   )
 
   async function patchCollectionGallery(
-    userId: string,
+    user: { id: string; username: string },
     slug: string,
     body: unknown,
   ): Promise<
@@ -60,8 +61,8 @@ export const collectionThemeRoutes: FastifyPluginAsync = async (fastify) => {
     }
 
     const col = await fastify.prisma.collection.findFirst({
-      where: { slug, userId },
-      select: { id: true },
+      where: { slug, userId: user.id },
+      select: { id: true, videoBackgroundUrl: true },
     })
     if (!col) return { ok: false, status: 404, error: 'Collection not found' }
 
@@ -78,6 +79,11 @@ export const collectionThemeRoutes: FastifyPluginAsync = async (fastify) => {
       },
       select: { galleryMode: true, slideshowImages: true, videoBackgroundUrl: true },
     })
+    await queueBackgroundVideoCopies(
+      updated.videoBackgroundUrl,
+      col.videoBackgroundUrl,
+      user,
+    ).catch((e) => fastify.log.warn(e, 'background video copies not queued'))
 
     return { ok: true, ...updated }
   }
@@ -90,7 +96,7 @@ export const collectionThemeRoutes: FastifyPluginAsync = async (fastify) => {
       const routeParams = parseRouteParams(SlugParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
 
-      const result = await patchCollectionGallery(user.id, routeParams.slug, request.body)
+      const result = await patchCollectionGallery(user, routeParams.slug, request.body)
       if (!result.ok) return reply.status(result.status).send({ error: result.error })
       return reply.send({
         galleryMode: result.galleryMode,

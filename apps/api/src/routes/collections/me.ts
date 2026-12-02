@@ -32,6 +32,7 @@ import {
   withTrackNumbers,
   zodError,
 } from './helpers.js'
+import { queueBackgroundVideoCopies } from '../../lib/background-video.js'
 
 /** `releaseDate` is a calendar date: send it as `YYYY-MM-DD`, not a
  * midnight-UTC timestamp the editor's date input can't show. */
@@ -275,6 +276,14 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       const updated = await fastify.prisma.collection.update({ where: { id: col.id }, data })
+      for (const [next, previous] of [
+        [updated.videoBackgroundUrl, col.videoBackgroundUrl],
+        [updated.backdropUrl, col.backdropUrl],
+      ]) {
+        await queueBackgroundVideoCopies(next, previous, user).catch((e) =>
+          fastify.log.warn(e, 'background video copies not queued'),
+        )
+      }
       if (body.coverUrl !== undefined && updated.coverUrl) {
         refreshCollectionCoverPalette(fastify.prisma, updated.id, updated.coverUrl)
       }

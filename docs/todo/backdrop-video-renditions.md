@@ -16,7 +16,12 @@ For an original video key `K` under `channel-backdrops/<username>/`:
 - [x] Worker job `transcode-backdrop-video` (transcode lane): ffprobe validation (invalid input finishes without retry), both renditions + poster, `.h720.mp4` uploaded last as the "complete" marker.
 - [x] `backdrop-video-backfill` sub-task of `media-daily-sweeps`: one listing, up to 5 per run, random order, skips uploads under an hour old.
 
+## Done (branch `feat/n50-orgmedia`)
+
+- [x] `backdrop-video-cleanup` (media-daily-sweeps) deletes the copies, older than a day, of background videos no channel, collection, sound, profile or live-show row shows any more. The backfill only transcodes videos a row shows.
+- [x] Collection (`videoBackgroundUrl`, `backdropUrl`) and sound (`backgroundUrl`) background videos under `BACKGROUND_VIDEO_PREFIXES` get copies too: queued when the owner saves them, and picked up by the backfill by key.
+
 ## Left
 
 - [ ] Ship (PR, HISTORY entry) and the paired tahti-player client change that reads the renditions.
-- [ ] Renditions are not deleted when a backdrop original is replaced or removed (no cleanup exists for `channel-backdrops/` originals either).
+- [ ] Originals of replaced or removed backdrops are kept (their copies are deleted by `backdrop-video-cleanup`); decide whether unused originals should go too.

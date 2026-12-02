@@ -14,6 +14,7 @@ import { processSeparateStemsJob } from './jobs/separate-stems.js'
 import { processSweepExpiredStemsJob } from './jobs/sweep-expired-stems.js'
 import { processTranscodeBackdropVideoJob } from './jobs/transcode-backdrop-video.js'
 import { processBackdropVideoBackfill } from './jobs/backdrop-video-backfill.js'
+import { processBackdropVideoCleanup } from './jobs/backdrop-video-cleanup.js'
 import { processLiveShowRecurrenceJob } from './jobs/live-show-recurrence.js'
 import { processEmbedCoverBackfillJob } from './jobs/embed-cover-backfill.js'
 import { processImageRenditionsBackfillJob } from './jobs/image-renditions-backfill.js'
@@ -153,6 +154,7 @@ const worker = new Worker(
         return await runCronTasks({
           'sweep-editor-peaks-backfill': () => processSweepEditorPeaksBackfillJob(job),
           'sweep-expired-stems': () => processSweepExpiredStemsJob(),
+          'backdrop-video-cleanup': () => processBackdropVideoCleanup(),
           'backdrop-video-backfill': () => processBackdropVideoBackfill(),
         })
       } else if (job.name === 'transcode-release-track') {

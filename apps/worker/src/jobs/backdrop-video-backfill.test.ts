@@ -35,9 +35,18 @@ describe('selectBackdropVideosMissingRenditions', () => {
   })
 })
 
+/** Every listed channel backdrop counts as shown somewhere. */
+class EveryKey extends Set<string> {
+  override has(): boolean {
+    return true
+  }
+}
+
 function deps(overrides: Partial<BackdropBackfillDeps> = {}): BackdropBackfillDeps {
   return {
     listObjects: vi.fn().mockResolvedValue([]),
+    referencedKeys: vi.fn().mockResolvedValue(new EveryKey()),
+    exists: vi.fn().mockResolvedValue(false),
     transcode: vi.fn().mockResolvedValue({ status: 'done', outputs: [] }),
     now: () => NOW,
     order: (keys) => keys,
@@ -93,5 +102,38 @@ describe('processBackdropVideoBackfill', () => {
     })
     expect(await processBackdropVideoBackfill(d)).toEqual({ missing: 0, results: [] })
     expect(d.transcode).not.toHaveBeenCalled()
+  })
+  it('leaves channel backdrops that nothing shows any more without copies', async () => {
+    const d = deps({
+      listObjects: vi
+        .fn()
+        .mockResolvedValue([
+          obj('channel-backdrops/a/used.mp4'),
+          obj('channel-backdrops/a/old.mp4'),
+        ]),
+      referencedKeys: vi.fn().mockResolvedValue(new Set(['channel-backdrops/a/used.mp4'])),
+    })
+    const result = await processBackdropVideoBackfill(d)
+    expect(result.results.map((r) => r.key)).toEqual(['channel-backdrops/a/used.mp4'])
+  })
+
+  it('transcodes collection and sound background videos that have no copies yet', async () => {
+    const stored = new Set([
+      'collections/a/loop.mp4',
+      'sound/a/s1/bg.webm',
+      'sound/a/s1/bg.webm.h720.mp4',
+    ])
+    const d = deps({
+      referencedKeys: vi
+        .fn()
+        .mockResolvedValue(
+          new Set(['collections/a/loop.mp4', 'sound/a/s1/bg.webm', 'media/a/deleted.mp4']),
+        ),
+      exists: vi.fn(async (key: string) => stored.has(key)),
+    })
+    const result = await processBackdropVideoBackfill(d)
+    expect(result.missing).toBe(1)
+    expect(d.transcode).toHaveBeenCalledWith('collections/a/loop.mp4')
+    expect(d.transcode).toHaveBeenCalledTimes(1)
   })
 })

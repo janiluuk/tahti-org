@@ -12,6 +12,7 @@ import {
   backdropVideoPosterKey,
   backdropVideoRenditionKey,
   isBackdropVideoRenditionKey,
+  isBackgroundVideoOriginalKey,
   isVideoKey,
   type BackdropVideoHeight,
 } from '@tahti/shared'
@@ -233,7 +234,7 @@ export async function transcodeBackdropVideo(
     return { status: 'skipped', reason }
   }
 
-  if (!isBackdropVideoOriginalKey(key)) return skip('not a backdrop video original')
+  if (!isBackgroundVideoOriginalKey(key)) return skip('not a background video original')
   const sizeBytes = await deps.objectByteSize(key)
   if (sizeBytes === null) return skip('source missing')
   if (sizeBytes > MAX_SOURCE_BYTES) return skip(`source too large (${sizeBytes} bytes)`)
