@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import { BETA_SUPPORT_INBOX, smtpTransportOptions } from '@tahti/shared'
+import {
+  BETA_SUPPORT_INBOX,
+  emailChangeLinkEmail,
+  passwordResetEmail,
+  resolveEmailLocale,
+  smtpTransportOptions,
+} from '@tahti/shared'
 import nodemailer from 'nodemailer'
 import { config } from '../config.js'
 
@@ -202,30 +208,11 @@ export async function sendPasswordResetEmail(
   to: string,
   displayName: string,
   resetUrl: string,
+  uiLocale?: string | null,
 ): Promise<void> {
-  const text = [
-    `Hi ${displayName},`,
-    '',
-    'We received a request to reset your Tahti password. Click the link below to choose a new one:',
-    '',
-    resetUrl,
-    '',
-    "This link expires in 1 hour. If you didn't request this, you can ignore this email.",
-    '',
-    '— Tahti ry',
-  ].join('\n')
-
   await sendMail({
     to,
-    subject: 'Reset your Tahti password',
-    text,
-    html: `
-      <p>Hi ${displayName.replace(/</g, '&lt;')},</p>
-      <p>We received a request to reset your Tahti password. Click below to choose a new one:</p>
-      <p><a href="${resetUrl}">Reset your password</a></p>
-      <p>This link expires in 1 hour. If you didn't request this, you can ignore this email.</p>
-      <p>— Tahti ry</p>
-    `,
+    ...passwordResetEmail(resolveEmailLocale(uiLocale), { displayName, resetUrl }),
   })
 }
 
@@ -298,19 +285,10 @@ export async function sendEmailChangeLink(opts: {
   to: string
   displayName: string
   confirmUrl: string
+  uiLocale?: string | null
 }): Promise<void> {
   await sendMail({
     to: opts.to,
-    subject: 'Confirm your new Tahti email address',
-    text: [
-      `Hi ${opts.displayName},`,
-      '',
-      'Open this link to use this address for your Tahti account:',
-      opts.confirmUrl,
-      '',
-      'The link expires in 24 hours. Until then your account keeps its current address. If you did not ask for this, ignore this email.',
-      '',
-      '— Tahti ry',
-    ].join('\n'),
+    ...emailChangeLinkEmail(resolveEmailLocale(opts.uiLocale), opts),
   })
 }

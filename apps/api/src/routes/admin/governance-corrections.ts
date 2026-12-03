@@ -7,6 +7,8 @@ import {
   AdminGovernanceCorrectionListSchema,
   GovernanceCorrectionStateSchema,
   IdParamSchema,
+  correctionResolvedCopy,
+  resolveEmailLocale,
   ResolveGovernanceCorrectionSchema,
   openApiResponse,
   parseRouteParams,
@@ -88,7 +90,7 @@ const adminGovernanceCorrectionRoutes: FastifyPluginAsync = async (fastify) => {
 
       const existing = await fastify.prisma.governanceCorrectionRequest.findUnique({
         where: { id },
-        select: { state: true, requesterId: true },
+        select: { state: true, requesterId: true, requester: { select: { uiLocale: true } } },
       })
       if (!existing) return reply.status(404).send({ error: 'Correction request not found' })
       if (existing.requesterId === user.id) {
@@ -123,17 +125,18 @@ const adminGovernanceCorrectionRoutes: FastifyPluginAsync = async (fastify) => {
 
       // The answer was only visible to a member who came back to look. The
       // note itself stays on the request; the notification just points at it.
+      const copy = correctionResolvedCopy(
+        resolveEmailLocale(existing.requester.uiLocale),
+        parsed.data.state === 'ACCEPTED',
+      )
       await fastify.prisma.notification
         .create({
           data: {
             userId: existing.requesterId,
             type: 'CORRECTION_RESOLVED',
             actorUserId: user.id,
-            title:
-              parsed.data.state === 'ACCEPTED'
-                ? 'Your correction request was accepted'
-                : 'Your correction request was declined',
-            body: 'The board has answered your correction request.',
+            title: copy.title,
+            body: copy.body,
             url: '/governance/corrections',
           },
         })

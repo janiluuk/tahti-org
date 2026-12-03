@@ -10,6 +10,7 @@ import {
   openApiResponse,
   openApiResponses,
   safeDisplayName,
+  securityNotice,
 } from '@tahti/shared'
 import { hashPassword } from '../../lib/password.js'
 import { createSession, revokeAllSessions } from '../../lib/session.js'
@@ -92,6 +93,7 @@ const resetPasswordRoute: FastifyPluginAsync = async (fastify) => {
               displayName: true,
               deletedAt: true,
               suspendedAt: true,
+              uiLocale: true,
             },
           },
         },
@@ -126,8 +128,7 @@ const resetPasswordRoute: FastifyPluginAsync = async (fastify) => {
         {
           to: reset.user.email,
           displayName: safeDisplayName(reset.user.displayName, reset.user.username),
-          subject: 'Your Tahti password was reset',
-          what: 'The password on your Tahti account was just reset from an emailed link, and all other devices were signed out.',
+          ...securityNotice(reset.user.uiLocale, { kind: 'password-reset' }),
         },
         request.log,
       )

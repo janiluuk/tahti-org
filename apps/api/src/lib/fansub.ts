@@ -5,7 +5,7 @@ import type { PrismaClient } from '@tahti/db'
 import { computeFanSubSplit } from '@tahti/ledger'
 import { stripeEnabled } from './stripe.js'
 import { auditLog } from './audit.js'
-import { announceMoneyMove, formatEuros } from './money-moves.js'
+import { announceMoneyMove } from './money-moves.js'
 import { safeDisplayName } from '@tahti/shared'
 
 // Shared fan-subscription lifecycle used by both the dev/test direct-activation
@@ -82,13 +82,16 @@ export async function activateSubscription(prisma: PrismaClient, input: Activate
       where: { id: input.subscriberUserId },
       select: { username: true, displayName: true },
     })
-    const name = subscriber
-      ? safeDisplayName(subscriber.displayName, subscriber.username)
-      : 'Someone'
+    const name = subscriber ? safeDisplayName(subscriber.displayName, subscriber.username) : null
     await announceMoneyMove(prisma, input.artistUserId, {
       type: 'NEW_FAN_SUBSCRIBER',
       actorUserId: input.subscriberUserId,
-      title: `${name} subscribed (${input.tierName}, ${formatEuros(input.amountCents)}/mo)`,
+      move: {
+        kind: 'fan-subscribed',
+        fanName: name,
+        tierName: input.tierName,
+        amountCents: input.amountCents,
+      },
       url: '/studio/revenue',
     })
   }
@@ -219,7 +222,12 @@ export async function markFanSubCanceledAtPeriodEnd(
     await announceMoneyMove(prisma, sub.artistUserId, {
       type: 'FAN_SUB_CANCELED',
       actorUserId: sub.subscriberUserId,
-      title: `${name} cancelled their ${sub.tierName} subscription (perks until ${sub.currentPeriodEnd.toISOString().slice(0, 10)})`,
+      move: {
+        kind: 'fan-cancelled',
+        fanName: name,
+        tierName: sub.tierName,
+        perksUntil: sub.currentPeriodEnd,
+      },
       url: '/studio/revenue',
     })
   }

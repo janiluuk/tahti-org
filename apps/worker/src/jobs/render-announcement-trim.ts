@@ -44,9 +44,30 @@ export function announcementFilters(settings: RenderAnnouncementTrimPayload): st
   return filters
 }
 
+// libmp3lame accepts only the MPEG-1/2/2.5 sample rates.
+const MP3_SAMPLE_RATES = new Set([8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000])
+
+export function broadcastSampleRate(sourceRate: number): number {
+  return MP3_SAMPLE_RATES.has(sourceRate) ? sourceRate : 48000
+}
+
+function runFfmpeg(command: ffmpeg.FfmpegCommand, outputPath: string): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    command
+      .on('error', reject)
+      .on('end', () => resolve())
+      .save(outputPath)
+  })
+}
+
+/**
+ * Renders the edit from the untouched original into a lossless FLAC master at
+ * the source sample rate, then encodes the broadcast MP3 from that master.
+ */
 export async function renderAnnouncementAudio(
   inputPath: string,
-  outputPath: string,
+  masterPath: string,
+  broadcastPath: string,
   settings: RenderAnnouncementTrimPayload,
 ): Promise<number> {
   const metadata = await new Promise<ffmpeg.FfprobeData>((resolve, reject) => {
@@ -71,21 +92,30 @@ export async function renderAnnouncementAudio(
   ) {
     throw new Error('Invalid trim or fade settings')
   }
-  await new Promise<void>((resolve, reject) => {
-    let command = ffmpeg(inputPath)
-      .noVideo()
-      .setStartTime(settings.startSec)
-      .duration(settings.endSec - settings.startSec)
-    const filters = announcementFilters(settings)
-    if (filters.length) command = command.audioFilters(filters)
-    command
-      .audioCodec('pcm_f32le')
+  let master = ffmpeg(inputPath)
+    .noVideo()
+    .setStartTime(settings.startSec)
+    .duration(settings.endSec - settings.startSec)
+  const filters = announcementFilters(settings)
+  if (filters.length) master = master.audioFilters(filters)
+  // The filters run in float; s32 makes the FLAC encoder keep 24-bit samples.
+  await runFfmpeg(
+    master
+      .audioCodec('flac')
+      .outputOptions(['-sample_fmt', 's32'])
       .audioFrequency(sampleRate)
-      .format('wav')
-      .on('error', reject)
-      .on('end', () => resolve())
-      .save(outputPath)
-  })
+      .format('flac'),
+    masterPath,
+  )
+  await runFfmpeg(
+    ffmpeg(masterPath)
+      .noVideo()
+      .audioCodec('libmp3lame')
+      .audioBitrate(192)
+      .audioFrequency(broadcastSampleRate(sampleRate))
+      .format('mp3'),
+    broadcastPath,
+  )
   return Math.round(settings.endSec - settings.startSec)
 }
 
@@ -99,22 +129,37 @@ export async function processRenderAnnouncementTrimJob(job: Job): Promise<void> 
   })
   if (!count) return
   const tmpDir = await mkdtemp(join(tmpdir(), 'tahti-announcement-trim-'))
-  const outputKey = `${outputKeyPrefix}/${randomUUID()}.wav`
+  const renderId = randomUUID()
+  const masterKey = `${outputKeyPrefix}/${renderId}.flac`
+  const broadcastKey = `${outputKeyPrefix}/${renderId}.mp3`
   try {
     const inputPath = join(tmpDir, 'input')
-    const outputPath = join(tmpDir, 'processed.wav')
+    const masterPath = join(tmpDir, 'master.flac')
+    const broadcastPath = join(tmpDir, 'broadcast.mp3')
     await downloadToFile(sourceKey, inputPath)
-    const durationSec = await renderAnnouncementAudio(inputPath, outputPath, settings)
-    await uploadFile(outputKey, outputPath, 'audio/wav')
+    const durationSec = await renderAnnouncementAudio(
+      inputPath,
+      masterPath,
+      broadcastPath,
+      settings,
+    )
+    await uploadFile(masterKey, masterPath, 'audio/flac')
+    await uploadFile(broadcastKey, broadcastPath, 'audio/mpeg')
     await prisma.announcementClip.updateMany({
       where,
       data: editorToken
         ? {
-            draftAudioKey: outputKey,
+            draftAudioKey: broadcastKey,
+            draftMasterAudioKey: masterKey,
             draftDurationSec: durationSec,
             draftStatus: 'READY',
           }
-        : { audioKey: outputKey, durationSec, renderStatus: 'READY' },
+        : {
+            audioKey: broadcastKey,
+            masterAudioKey: masterKey,
+            durationSec,
+            renderStatus: 'READY',
+          },
     })
   } catch (error) {
     await prisma.announcementClip.updateMany({

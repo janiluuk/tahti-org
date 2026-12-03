@@ -10,6 +10,12 @@ Note (2026-10-28): `apps/web` was removed. The Playwright journeys here drive
 the old Next.js UI and need porting to the tahti-player SPA; finding 1
 (`apps/web/Dockerfile`) no longer applies.
 
+Note (2026-12-02): the Playwright journeys (`tests/e2e/**/*.mjs`), their seed
+scripts and the capture scripts named below were deleted rather than ported.
+Only the bash persona journeys (API-only) remain. Findings 5-7 described the
+Next client; finding 6 (mutation rate limits on `/api/me/releases/**`) is an
+API question that still stands.
+
 ## What shipped
 
 - `tests/e2e/{anonymous,listener,artist,admin}/` — moved the persona bash

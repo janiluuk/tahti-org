@@ -10,6 +10,7 @@ vi.mock('../../lib/minio.js', () => ({
 import { prisma } from '@tahti/db'
 import { buildApp } from '../../server.js'
 import { cleanupUsersByEmailPrefix, createTestArtist } from '../../test/helpers.js'
+import { deleteRedisKeys, hasTestRedis, useRealRedis } from '../../test/real-redis.js'
 
 const PREFIX = 'latest-tracks-'
 
@@ -20,6 +21,7 @@ describe('/api/discover/latest-tracks', () => {
   let unlistedId: string
   let differentGenreId: string
   let suspendedId: string
+  let channelId: string
 
   beforeAll(async () => {
     app = await buildApp({ logger: false })
@@ -31,6 +33,7 @@ describe('/api/discover/latest-tracks', () => {
       username: `${PREFIX}artist`,
       displayName: 'Latest Tracks Artist',
     })
+    channelId = artist.channel!.id
 
     const older = await prisma.sound.create({
       data: {
@@ -165,5 +168,52 @@ describe('/api/discover/latest-tracks', () => {
     })
     expect(res.statusCode).toBe(200)
     expect(res.json().items.length).toBeLessThanOrEqual(50)
+  })
+  describe('response cache', () => {
+    const genre = `${PREFIX}cached`
+    const url = `/api/discover/latest-tracks?genre=${genre}`
+    let n = 0
+    const addTrack = async () => {
+      n += 1
+      const sound = await prisma.sound.create({
+        data: {
+          channelId,
+          title: `Cached ${n}`,
+          genre,
+          status: 'READY',
+          isPublic: true,
+          mp3Key: `${PREFIX}cached-${n}.mp3`,
+          releasedAt: new Date(Date.UTC(2026, 0, n)),
+        },
+      })
+      return sound.id
+    }
+    const listedIds = async () =>
+      (await app.inject({ method: 'GET', url }))
+        .json()
+        .items.map((i: { soundId: string }) => i.soundId)
+
+    it('serves a new track straight away without Redis', async () => {
+      const id = await addTrack()
+      expect(await listedIds()).toContain(id)
+    })
+
+    it.skipIf(!hasTestRedis)('reuses a cached list until the key expires', async () => {
+      const restore = await useRealRedis()
+      try {
+        await deleteRedisKeys('latest-tracks:')
+        const first = await listedIds()
+        const added = await addTrack()
+        const hit = await listedIds()
+        expect(hit).toEqual(first)
+        expect(hit).not.toContain(added)
+
+        await deleteRedisKeys('latest-tracks:')
+        expect(await listedIds()).toContain(added)
+      } finally {
+        await deleteRedisKeys('latest-tracks:')
+        await restore()
+      }
+    })
   })
 })

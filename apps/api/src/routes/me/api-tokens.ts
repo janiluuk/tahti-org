@@ -11,6 +11,7 @@ import {
   openApiResponses,
   parseRouteParams,
   safeDisplayName,
+  securityNotice,
 } from '@tahti/shared'
 import { requireSession } from '../../plugins/auth.js'
 import { generateApiToken } from '../../lib/api-token.js'
@@ -129,8 +130,12 @@ const apiTokenRoutes: FastifyPluginAsync = async (fastify) => {
         {
           to: user.email,
           displayName: safeDisplayName(user.displayName, user.username),
-          subject: 'A new API token was created on your Tahti account',
-          what: `An API token named "${created.name}" (${created.tokenPrefix}…, ${created.scopes.join(' + ')} access) was just created on your Tahti account. You can revoke it in Settings → Account → API tokens.`,
+          ...securityNotice(user.uiLocale, {
+            kind: 'api-token-created',
+            name: created.name,
+            tokenPrefix: created.tokenPrefix,
+            scopes: created.scopes,
+          }),
         },
         request.log,
       )

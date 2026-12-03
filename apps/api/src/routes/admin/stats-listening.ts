@@ -15,7 +15,6 @@ import { toShares } from '../../lib/listen-audience.js'
 import { userName } from '../../lib/safe-names.js'
 
 const TOP_CHANNELS = 10
-const SESSION_LIMIT = 500_000
 
 // Platform-wide listening for the board: how much people listen on Tahti,
 // where, and which channels they spend the time with. Bots are left out.
@@ -43,12 +42,17 @@ const adminStatsListeningRoutes: FastifyPluginAsync = async (fastify) => {
     const since = range === 'all' ? undefined : new Date(Date.now() - Number(range) * 24 * 3600_000)
     const where = { isBot: false, ...(since ? { startedAt: { gte: since } } : {}) }
 
-    const [rows, surfaceRows, signedIn] = await Promise.all([
-      fastify.prisma.listenSession.findMany({
-        where,
-        select: { channelId: true, startedAt: true, lastSeenAt: true, maxPositionSec: true },
-        take: SESSION_LIMIT,
-      }),
+    const sinceSql = since ? Prisma.sql`AND "startedAt" >= ${since}` : Prisma.empty
+    const [perChannel, surfaceRows, signedIn] = await Promise.all([
+      fastify.prisma.$queryRaw<{ channelId: string; seconds: number; listens: number }[]>`
+          SELECT "channelId",
+                 SUM(GREATEST(0, EXTRACT(EPOCH FROM ("lastSeenAt" - "startedAt")),
+                              COALESCE("maxPositionSec", 0)))::float8 AS seconds,
+                 COUNT(*)::int AS listens
+          FROM "engagement"."ListenSession"
+          WHERE NOT "isBot" ${sinceSql}
+          GROUP BY "channelId"
+        `,
       fastify.prisma.listenSession.groupBy({
         by: ['source'],
         where,
@@ -57,39 +61,34 @@ const adminStatsListeningRoutes: FastifyPluginAsync = async (fastify) => {
       fastify.prisma.$queryRaw<[{ count: number }]>`
           SELECT COUNT(DISTINCT "byUserId")::int AS count
           FROM "engagement"."ListenSession"
-          WHERE NOT "isBot" ${since ? Prisma.sql`AND "startedAt" >= ${since}` : Prisma.empty}
+          WHERE NOT "isBot" ${sinceSql}
         `.then((result) => result[0]?.count ?? 0),
     ])
 
-    const perChannel = new Map<string, { seconds: number; listens: number }>()
     let seconds = 0
-    for (const row of rows) {
-      const span = Math.max(0, (row.lastSeenAt.getTime() - row.startedAt.getTime()) / 1000)
-      const s = Math.max(span, row.maxPositionSec ?? 0)
-      seconds += s
-      const entry = perChannel.get(row.channelId) ?? { seconds: 0, listens: 0 }
-      entry.seconds += s
-      entry.listens += 1
-      perChannel.set(row.channelId, entry)
+    let listens = 0
+    for (const row of perChannel) {
+      seconds += row.seconds
+      listens += row.listens
     }
-    const top = [...perChannel].sort((a, b) => b[1].seconds - a[1].seconds).slice(0, TOP_CHANNELS)
+    const top = [...perChannel].sort((a, b) => b.seconds - a.seconds).slice(0, TOP_CHANNELS)
     const channels = await fastify.prisma.channel.findMany({
-      where: { id: { in: top.map(([id]) => id) } },
+      where: { id: { in: top.map((row) => row.channelId) } },
       select: { id: true, slug: true, user: { select: { username: true, displayName: true } } },
     })
     const channelById = new Map(channels.map((channel) => [channel.id, channel]))
 
     return {
       range,
-      listens: rows.length,
+      listens,
       minutes: Math.round(seconds / 60),
       signedInListeners: signedIn,
       surfaces: toShares(
         surfaceRows.map((row) => ({ name: row.source, count: row._count._all })),
         1,
       ).items,
-      topChannels: top.flatMap(([id, entry]) => {
-        const channel = channelById.get(id)
+      topChannels: top.flatMap((entry) => {
+        const channel = channelById.get(entry.channelId)
         return channel
           ? [
               {

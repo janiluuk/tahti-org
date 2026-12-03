@@ -41,6 +41,7 @@ const forgotPasswordRoute: FastifyPluginAsync = async (fastify) => {
           emailVerifiedAt: true,
           deletedAt: true,
           suspendedAt: true,
+          uiLocale: true,
         },
       })
 
@@ -54,8 +55,8 @@ const forgotPasswordRoute: FastifyPluginAsync = async (fastify) => {
           data: { userId: user.id, token, expiresAt: passwordResetExpiresAt() },
         })
         const resetUrl = `${config.appUrl}/reset-password?token=${token}`
-        sendPasswordResetEmail(user.email, user.displayName, resetUrl).catch((err: unknown) =>
-          fastify.log.error({ err }, 'Failed to send password reset email'),
+        sendPasswordResetEmail(user.email, user.displayName, resetUrl, user.uiLocale).catch(
+          (err: unknown) => fastify.log.error({ err }, 'Failed to send password reset email'),
         )
       }
 

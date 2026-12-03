@@ -109,7 +109,7 @@ if [[ "$SEED" == true ]]; then
   "${COMPOSE[@]}" run --rm --no-deps \
     -e DATABASE_URL=postgresql://tahti:tahti_dev@postgres:5432/tahti \
     -w /app \
-    api tsx apps/api/scripts/seed-e2e-screenshots.ts 2>/dev/null > "$ROOT/docs/e2e-screenshots/.seed-output.json"
+    api tsx apps/api/scripts/seed-e2e.ts screenshots 2>/dev/null > "$ROOT/docs/e2e-screenshots/.seed-output.json"
   echo "Fixtures seeded. Token in docs/e2e-screenshots/.seed-output.json"
 fi
 
@@ -120,5 +120,4 @@ echo "   MailHog:  http://localhost:${MAILHOG_UI_PORT:-18025}"
 echo "   MinIO UI: http://localhost:${MINIO_CONSOLE_PORT:-19001}"
 echo "   Dozzle:   http://localhost:${DOZZLE_PORT:-18090}  (see infra/stack/dozzle-users.yml)"
 echo ""
-echo "   Screenshots (local): ./scripts/e2e-screenshots.sh"
 echo "   Stop:        ./scripts/stack-up.sh --down"

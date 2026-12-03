@@ -30,30 +30,6 @@ run_listener_journey() {
   local trans_code
   trans_code=$(e2e_http_code "$API_URL/api/v1/transparency/ytd")
   e2e_check_http "transparency ytd public" '200' "$trans_code"
-
-  if e2e_app_reachable "/transparency"; then
-    e2e_green "web: transparency page"
-  else
-    e2e_yellow "web: transparency skipped (APP not up)"
-  fi
-
-  if e2e_app_reachable "/u/${E2E_DEMO_ARTIST_USER}"; then
-    e2e_green "web: artist profile"
-  else
-    e2e_yellow "web: profile page skipped"
-  fi
-
-  if e2e_app_reachable "/c/${E2E_DEMO_ARTIST_USER}"; then
-    e2e_green "web: channel page"
-  else
-    e2e_yellow "web: channel page skipped"
-  fi
-
-  if e2e_app_reachable "/r/${E2E_DEMO_SMART_SLUG}"; then
-    e2e_green "web: smart link landing"
-  else
-    e2e_yellow "web: smart link skipped"
-  fi
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

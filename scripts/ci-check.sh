@@ -26,20 +26,8 @@ echo "── CI check: typecheck ───────────────�
 pnpm typecheck
 
 echo ""
-echo "── CI check: design tokens (no raw hex) ───────────────────"
-bash scripts/check-design-tokens.sh
-
-echo ""
-echo "── CI check: reference token values ──────────────────────"
-bash scripts/check-reference-token-values.sh
-
-echo ""
-echo "── CI check: brand font-weight cap (≤500) ─────────────────"
-bash scripts/check-font-weight-cap.sh
-
-echo ""
 echo "── CI check: Tor exit list freshness (M18) ───────────────"
 node scripts/check-tor-exit-list-fresh.mjs
 
 echo ""
-echo "✓ ci-check passed (lint, format, typecheck, design tokens)"
+echo "✓ ci-check passed (lint, format, typecheck)"

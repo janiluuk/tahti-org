@@ -35,18 +35,6 @@ run_director_journey() {
   else
     e2e_yellow "members CSV export empty or unexpected shape"
   fi
-
-  if e2e_app_reachable "/transparency"; then
-    e2e_green "web: transparency (director publishes here)"
-  else
-    e2e_yellow "web: transparency skipped"
-  fi
-
-  if e2e_app_reachable "/governance/venues"; then
-    e2e_green "web: governance venues (board tooling)"
-  else
-    e2e_yellow "web: governance venues skipped"
-  fi
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

@@ -12,6 +12,7 @@ import {
   type SoundAudiencePerson,
 } from '@tahti/shared'
 import { availableUserWhere } from '@tahti/db'
+import { resolveCollectionCover } from '../../lib/collection-cover.js'
 import { publicCollectionItemCountSelect } from '../collections/helpers.js'
 
 type PersonRow = {
@@ -94,6 +95,7 @@ const soundAudienceRoutes: FastifyPluginAsync = async (fastify) => {
                   slug: true,
                   name: true,
                   coverUrl: true,
+                  coverKey: true,
                   user: { select: { username: true, displayName: true } },
                   _count: { select: publicCollectionItemCountSelect },
                 },
@@ -150,14 +152,16 @@ const soundAudienceRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.send({
         collections: {
           total: collectionTotal,
-          items: collections.map((collection) => ({
-            slug: collection.slug,
-            name: collection.name,
-            coverUrl: collection.coverUrl,
-            ownerUsername: collection.user.username,
-            ownerName: safeDisplayName(collection.user.displayName, collection.user.username),
-            itemCount: collection._count.items,
-          })),
+          items: await Promise.all(
+            collections.map(async (collection) => ({
+              slug: collection.slug,
+              name: collection.name,
+              ...(await resolveCollectionCover(collection)),
+              ownerUsername: collection.user.username,
+              ownerName: safeDisplayName(collection.user.displayName, collection.user.username),
+              itemCount: collection._count.items,
+            })),
+          ),
         },
         likes: { total: likeTotal, items: likes.map(person) },
         reposts: { total: repostTotal, items: reposts.map(person) },

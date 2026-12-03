@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { PrismaClient } from '@tahti/db'
-import { safeDisplayName } from '@tahti/shared'
+import { fanPaymentFailedCopy, resolveEmailLocale, safeDisplayName } from '@tahti/shared'
 import { config } from '../config.js'
 import { sendMail } from './email.js'
 
@@ -26,7 +26,9 @@ export async function notifyFanOfFailedPayment(
         artistUserId: true,
         tierName: true,
         artist: { select: { username: true, displayName: true } },
-        subscriber: { select: { email: true, emailVerifiedAt: true, deletedAt: true } },
+        subscriber: {
+          select: { email: true, emailVerifiedAt: true, deletedAt: true, uiLocale: true },
+        },
       },
     })
     if (!sub || sub.subscriber.deletedAt) return
@@ -43,8 +45,10 @@ export async function notifyFanOfFailedPayment(
     if (recent) return
 
     const artist = safeDisplayName(sub.artist.displayName, sub.artist.username)
-    const title = `Your payment for ${artist}'s ${sub.tierName} subscription failed`
-    const body = 'Update your card to keep your fan access.'
+    const { title, body } = fanPaymentFailedCopy(resolveEmailLocale(sub.subscriber.uiLocale), {
+      artistName: artist,
+      tierName: sub.tierName,
+    })
     await prisma.notification.create({
       data: {
         userId: sub.subscriberUserId,

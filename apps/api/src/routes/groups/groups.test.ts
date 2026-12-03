@@ -122,6 +122,35 @@ describe('artist groups — lifecycle, membership and member-gated adds', () => 
       expect(theirs.json()).toEqual([])
     })
 
+    it('lists and group-membership carry a presigned 640 px cover copy', async () => {
+      const coverKey = `collections/${PREFIX}owner/night-shift/cover-abc.png`
+      await prisma.artistGroup.update({
+        where: { slug: 'night-shift-crew' },
+        data: { coverKey, coverUrl: null },
+      })
+      try {
+        const mine = await call('GET', '/api/me/groups', 'owner')
+        const listed = (mine.json() as Json[])[0]!
+        expect(listed.coverUrl).toMatch(/X-Amz-Signature=/)
+        expect(listed.coverThumbUrl).toContain(`${coverKey}.w640.webp?`)
+        expect(listed.coverThumbUrl).toMatch(/X-Amz-Signature=/)
+
+        const membership = await call(
+          'GET',
+          `/api/me/sound/${sounds.owner}/group-membership`,
+          'owner',
+        )
+        expect(membership.statusCode).toBe(200)
+        const entry = (membership.json() as Json[])[0]!
+        expect(entry.coverThumbUrl).toContain(`${coverKey}.w640.webp?`)
+      } finally {
+        await prisma.artistGroup.update({
+          where: { slug: 'night-shift-crew' },
+          data: { coverKey: null },
+        })
+      }
+    })
+
     it('lets owner/admin edit and syncs the playlist, but not plain members', async () => {
       await prisma.artistGroupMember.createMany({
         data: [

@@ -20,12 +20,6 @@ Public routes (no reference file — use docs/e2e-screenshots/):
   /transparency            financial transparency
   /venues                  venue directory
 
-Capture (local stack):
-
-  ./scripts/stack-up.sh --seed
-  WEB_PORT=17777 API_PORT=15011 ./scripts/stack-screenshots.sh
-  ./scripts/stack-up.sh --down
-
 Manual reference preview:
 
   npx --yes serve reference -p 8888

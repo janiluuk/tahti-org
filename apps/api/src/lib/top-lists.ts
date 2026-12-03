@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import type { PrismaClient, Prisma } from '@tahti/db'
+import { Prisma, type PrismaClient } from '@tahti/db'
 import { getCachedJson } from './json-cache.js'
 import { listedArtistSoundWhere } from './listed-artist.js'
 import { trackArtistName } from './safe-names.js'
@@ -177,30 +177,42 @@ export async function buildTopListsByDimension(
   const limitPerBucket = opts.limitPerBucket ?? 10
   const key = `top-list-dim:${sinceBucketKey(opts.since, ttlSec)}:${opts.dimension}:${opts.userId ?? ''}:${sort}:${limitPerBucket}`
   return getCachedJson(key, ttlSec, async () => {
-    const grouped = await prisma.listenEvent.groupBy({
-      by: ['soundId'],
-      where: rankedListenWhere(opts.since, opts.userId ? { channel: { userId: opts.userId } } : {}),
-      _count: { _all: true },
-    })
-    if (grouped.length === 0) return []
-    const countById = new Map(grouped.map((g) => [g.soundId, g._count._all]))
-
-    // Bucket on the two dimension columns only, then load display rows for
-    // the per-bucket winners instead of every ranked track.
-    const dims = await prisma.sound.findMany({
-      where: { id: { in: grouped.map((g) => g.soundId) } },
-      select: { id: true, genre: true, contentType: true },
-    })
-    const direction = sort === 'asc' ? 1 : -1
-    const ranked = dims
-      .map((d) => ({ ...d, listens: countById.get(d.id) ?? 0 }))
-      .sort((a, b) => direction * (a.listens - b.listens) || (a.id < b.id ? -1 : 1))
+    // Mirrors rankedListenWhere + listedArtistSoundWhere, ranked per bucket in
+    // SQL so only each bucket's winners leave the database.
+    const bucketExpr =
+      opts.dimension === 'type'
+        ? Prisma.sql`s."contentType"::text`
+        : Prisma.sql`COALESCE(s."genre", 'Unspecified')`
+    const direction = sort === 'asc' ? Prisma.sql`ASC` : Prisma.sql`DESC`
+    const winners = await prisma.$queryRaw<
+      Array<{ bucket: string; soundId: string; listens: number }>
+    >`
+      SELECT "bucket", "soundId", "listens"
+      FROM (
+        SELECT "bucket", "soundId", "listens",
+               ROW_NUMBER() OVER (PARTITION BY "bucket" ORDER BY "listens" ${direction}, "soundId" ASC) AS rn
+        FROM (
+          SELECT ${bucketExpr} AS "bucket", e."soundId", COUNT(*)::int AS "listens"
+          FROM "engagement"."ListenEvent" e
+          JOIN "channel"."Sound" s ON s."id" = e."soundId"
+          JOIN "channel"."Channel" c ON c."id" = s."channelId"
+          JOIN "core"."User" u ON u."id" = c."userId"
+          WHERE s."isPublic" AND s."status" = 'READY' AND s."topListsEligible"
+            AND u."deletedAt" IS NULL AND u."suspendedAt" IS NULL
+            ${opts.since ? Prisma.sql`AND e."playedAt" >= ${opts.since}` : Prisma.empty}
+            ${opts.userId ? Prisma.sql`AND c."userId" = ${opts.userId}` : Prisma.empty}
+          GROUP BY 1, e."soundId"
+        ) counted
+      ) ranked
+      WHERE rn <= ${limitPerBucket}
+      ORDER BY rn, "listens" ${direction}, "soundId" ASC
+    `
+    if (winners.length === 0) return []
     const winnersByBucket = new Map<string, Array<{ soundId: string; listens: number }>>()
-    for (const row of ranked) {
-      const bucket = opts.dimension === 'type' ? row.contentType : (row.genre ?? 'Unspecified')
-      const list = winnersByBucket.get(bucket) ?? []
-      if (list.length < limitPerBucket) list.push({ soundId: row.id, listens: row.listens })
-      winnersByBucket.set(bucket, list)
+    for (const row of winners) {
+      const list = winnersByBucket.get(row.bucket) ?? []
+      list.push({ soundId: row.soundId, listens: row.listens })
+      winnersByBucket.set(row.bucket, list)
     }
     const entries = await toEntries(prisma, [...winnersByBucket.values()].flat(), sort)
     const entryById = new Map(entries.map((e) => [e.soundId, e]))

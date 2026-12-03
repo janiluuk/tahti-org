@@ -5,7 +5,6 @@
 set -euo pipefail
 
 API_URL="${API_URL:-http://localhost:${PORT:-15011}}"
-APP_URL="${APP_URL:-http://localhost:${WEB_PORT:-17777}}"
 COOKIE_JAR="${COOKIE_JAR:-/tmp/tahti_e2e_cookies.txt}"
 
 E2E_PASS=0
@@ -73,11 +72,6 @@ e2e_summary() {
   return 0
 }
 
-e2e_app_reachable() {
-  local path="${1:-/}"
-  e2e_http_code "$APP_URL$path" | grep -q '^200$'
-}
-
 e2e_api_login() {
   local email="$1"
   local pass="$2"
@@ -103,5 +97,5 @@ e2e_seed_journey_fixtures() {
     e2e_yellow "DATABASE_URL unset — skip journey fixture seed"
     return 1
   fi
-  (cd "$(dirname "$0")/../../apps/api" && pnpm exec tsx scripts/seed-e2e-screenshots.ts) >/dev/null
+  (cd "$(dirname "$0")/../../apps/api" && pnpm exec tsx scripts/seed-e2e.ts screenshots) >/dev/null
 }

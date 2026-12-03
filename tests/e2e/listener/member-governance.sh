@@ -36,12 +36,6 @@ run_member_journey() {
   else
     e2e_yellow "demo motion missing — re-run seed"
   fi
-
-  if e2e_app_reachable "/governance"; then
-    e2e_green "web: governance page"
-  else
-    e2e_yellow "web: governance skipped"
-  fi
 }
 
 run_feature_request_journey() {
@@ -110,10 +104,6 @@ run_fan_supporter_journey() {
     e2e_green "fan sees subscription to demo artist"
   else
     e2e_yellow "fan subscriptions empty (optional seed)"
-  fi
-
-  if e2e_app_reachable "/u/${E2E_DEMO_ARTIST_USER}/subscribe"; then
-    e2e_green "web: subscribe page"
   fi
 }
 

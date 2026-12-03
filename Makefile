@@ -4,7 +4,7 @@ STACK_NAME ?= tahti
 COMPOSE    := docker compose -f infra/docker-compose.dev.yml
 STACK      := docker compose -f infra/docker-compose.stack.yml
 
-.PHONY: help dev dev-down ci-check stack-up stack-seed stack-down stack-deploy db-migrate-deploy e2e-screenshots build build-website build-orchestrator push deploy deploy-staging rollback secrets-check logs
+.PHONY: help dev dev-down ci-check stack-up stack-seed stack-down stack-deploy db-migrate-deploy build build-website build-orchestrator push deploy deploy-staging rollback secrets-check logs
 
 help:
 	@echo "Usage: make <target>"
@@ -19,7 +19,6 @@ help:
 	@echo "  stack-down       Stop the full Docker stack"
 	@echo "  stack-deploy     Rsync + stack-up on lab host (SSH_PROXY_JUMP / DEPLOY_HOST)"
 	@echo "  db-migrate-deploy  prisma migrate deploy (DATABASE_URL required; see ops/DEPLOY.md)"
-	@echo "  e2e-screenshots  Local only: stack + seed + Playwright captures"
 	@echo ""
 	@echo "Build"
 	@echo "  build            Build all app images (website api worker orchestrator)"
@@ -67,9 +66,6 @@ stack-deploy:
 
 db-migrate-deploy:
 	./scripts/db-migrate-deploy.sh
-
-e2e-screenshots:
-	./scripts/e2e-screenshots.sh
 
 # ── Build ─────────────────────────────────────────────────────────────────────
 build: build-website build-api build-worker build-orchestrator

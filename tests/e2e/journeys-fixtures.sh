@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared fixture constants for persona journey e2e (seed-e2e-screenshots.ts).
+# Shared fixture constants for persona journey e2e (seed-e2e.ts screenshots).
 
 E2E_DEMO_PASS="${E2E_DEMO_PASS:-screenshot-demo-pass}"
 E2E_DEMO_ARTIST_EMAIL="${E2E_DEMO_ARTIST_EMAIL:-screenshot-artist@e2e.tahti.live}"

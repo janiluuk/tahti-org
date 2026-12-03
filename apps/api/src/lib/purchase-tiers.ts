@@ -4,7 +4,7 @@
 import type { PrismaClient } from '@tahti/db'
 import { computeFanSubSplit } from '@tahti/ledger'
 import { isActiveFanSubscriber } from './fansub.js'
-import { announceMoneyMove, formatEuros } from './money-moves.js'
+import { announceMoneyMove } from './money-moves.js'
 import { safeDisplayName } from '@tahti/shared'
 
 // One-time-purchase tiers (per-track paywall) — distinct from the recurring
@@ -145,7 +145,12 @@ export async function recordPurchasePayment(
       await announceMoneyMove(prisma, purchase.artistUserId, {
         type: 'NEW_PURCHASE',
         actorUserId: purchase.buyerUserId,
-        title: `${buyer} bought ${purchase.tier.name} (${formatEuros(args.amountCents)})`,
+        move: {
+          kind: 'purchase',
+          buyerName: buyer,
+          tierName: purchase.tier.name,
+          amountCents: args.amountCents,
+        },
         url: '/studio/revenue',
       })
     }

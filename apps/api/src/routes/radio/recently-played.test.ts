@@ -50,8 +50,8 @@ describe('GET /api/v1/radio/recently-played', () => {
           ...data,
         },
       })
-    publicId = (await track('recent-public')).id
-    privateId = (await track('recent-private', { isPublic: false })).id
+    publicId = (await track('recent-public', { peaks: [4, 128, 255] })).id
+    privateId = (await track('recent-private', { isPublic: false, peaks: [9, 9, 9] })).id
     subscribersId = (await track('recent-subscribers', { accessMode: 'SUBSCRIBERS_ONLY' })).id
 
     const base = Date.UTC(2026, 9, 1, 12, 0)
@@ -88,6 +88,15 @@ describe('GET /api/v1/radio/recently-played', () => {
       ['Private', null, null],
       ['Subscribers', subscribersId, null],
       ['Live set', null, null],
+    ])
+  })
+  it('carries stored peaks for replayable tracks only', async () => {
+    const rows = (await app.inject({ method: 'GET', url: '/api/v1/radio/recently-played' })).json()
+    expect(rows.map((r: { title: string; peaks: unknown }) => [r.title, r.peaks])).toEqual([
+      ['Public', [4, 128, 255]],
+      ['Private', null],
+      ['Subscribers', null],
+      ['Live set', null],
     ])
   })
 })

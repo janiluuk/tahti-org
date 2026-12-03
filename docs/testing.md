@@ -27,6 +27,17 @@ SEED_JOURNEY_FIXTURES=1 DATABASE_URL=postgres://tahti:tahti_dev@localhost:5432/t
 
 For full stack + journey fixtures: `./scripts/stack-up.sh --seed` (API `:15011`). The stack has no web UI; the app is the tahti-player SPA (`infra/docker-compose.tahti-web.yml`, `:17778`).
 
+E2E seed data comes from one entry point, `apps/api/scripts/seed-e2e.ts`, with one module per scenario under `apps/api/scripts/e2e-seed/`:
+
+```bash
+cd apps/api
+pnpm seed:e2e --list                      # scenario table
+pnpm seed:e2e screenshots                 # persona journeys + screenshot fixtures
+pnpm seed:e2e reset-fresh                 # fresh-artist account back to no channel
+```
+
+`scripts/seed-e2e-screenshots.ts` and `scripts/reset-e2e-fresh.ts` still work and run the same scenarios.
+
 ## Commands
 
 | Command                      | What it runs                                                           |
@@ -48,33 +59,14 @@ Other scripts: `pnpm tor-exit:check`, `tahti-ops stack status`, persona-specific
 
 **Journey map** (routes, APIs, scripts): [`user-flows.md`](user-flows.md).
 
-### E2E journey screenshots (4 categories)
+### E2E persona journeys (4 categories)
 
 `tests/e2e/` is organized into 4 category directories matching the product's
 actual roles — **anonymous** (no login), **listener** (verified/member,
-no channel), **artist** (channel owner), **admin** (board console). Each has
-persona API checks (bash) plus, for the Playwright ones, a screenshot journey
-capturing both light and dark `prefers-color-scheme` at 3440×1440.
-
-The Playwright journeys and screenshot scripts were written against the
-removed Next.js client (`apps/web`). Their selectors don't match the
-tahti-player SPA, so they need porting before they can run again (tracked in
-[`remaining-work.md`](remaining-work.md)). The bash persona checks are API-only
-and still run in CI.
-
-Screenshots land under `docs/e2e-screenshots/<category>/journey/{light,dark}/`
-with a `manifest.json` per theme. See `docs/e2e-screenshots/README.md` for the
-full screenshot layout (including the older per-route capture tool) and the
-annotated review page.
-
-Individual journeys (legacy Next.js selectors; stack/seed already up):
-
-```bash
-node tests/e2e/anonymous/anonymous-journey.mjs
-node tests/e2e/listener/listener-journey.mjs
-node tests/e2e/artist/fresh-artist-journey.mjs
-node tests/e2e/admin/admin-journey.mjs
-```
+no channel), **artist** (channel owner), **admin** (board console). The checks
+are API-only. The Playwright journeys and screenshot scripts that drove the
+removed Next.js client (`apps/web`) were retired on 2026-12-02; browser
+coverage of the UI lives with the tahti-player SPA.
 
 Persona API-only checks (bash, no browser): `tests/e2e/{anonymous,listener,artist,admin}/*.sh`,
 run together via `bash tests/e2e/user-journeys.sh` or individually via
@@ -135,7 +127,7 @@ Incomplete manual/MVP matrix items (Mixxx path, load test, etc.) are tracked in
 
 - Prefer `cleanupUsersByEmailPrefix(prisma, 'my-prefix-')` for artist fixtures.
 - Use `allocateMemberNumber(prisma)` instead of hard-coded `memberNumber` bands (PLAT-012).
-- Vitest: `maxWorkers: 1` in root `vitest.config.ts` until Testcontainers lands.
+- Vitest (`apps/api`): each worker runs against its own database. `src/test/global-setup.ts` snapshots `DATABASE_URL`'s database into `<db>_tpl` before any test connects, each worker clones `<db>_w<VITEST_POOL_ID>` from it on first use (`src/test/worker-db.ts`), and teardown drops them. Nothing else may be connected to the base database when the run starts (Postgres refuses to copy it); stop a dev API on it or set `TAHTI_TEST_DB_PER_WORKER=0` to go back to one shared database with files run one at a time. Redis is still shared between workers.
 - CI applies schema with `db push`, then baselines `_prisma_migrations` via `migrate resolve --applied` when `prisma/migrations/` exists; deploy uses `migrate deploy`.
 
 ## Failure triage

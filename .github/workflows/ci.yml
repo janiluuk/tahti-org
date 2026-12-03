@@ -3,7 +3,6 @@
 # Release job builds/pushes Docker images to registry.tahti.live with the same tag.
 # publish-api-client then publishes @tahti/api-client to npm as 0.<YYYYMMDD>.<N>.
 # Staging deploy runs after CI via workflow_run — see .github/workflows/deploy.yml
-# Screenshots are local-only: ./scripts/e2e-screenshots.sh (not run here).
 
 name: CI
 
@@ -197,9 +196,8 @@ jobs:
     name: Unit + integration tests (${{ matrix.shard }}/5)
     # No `needs: lint` — same reasoning as typecheck above.
     runs-on: ubuntu-24.04
-    # vitest.config.ts runs files one at a time because they share one
-    # Postgres, so the suite is split across jobs that each get their own
-    # database instead.
+    # Sharded for wall time; within a shard apps/api clones one database
+    # per Vitest worker from tahti_test (apps/api/src/test/worker-db.ts).
     strategy:
       fail-fast: false
       matrix:
@@ -514,7 +512,7 @@ jobs:
         run: pnpm --filter @tahti/db db:migrate:test
 
       - name: Seed journey fixtures
-        run: cd apps/api && pnpm exec tsx scripts/seed-e2e-screenshots.ts
+        run: cd apps/api && pnpm exec tsx scripts/seed-e2e.ts screenshots
 
       - name: Start API server
         working-directory: apps/api
@@ -533,7 +531,7 @@ jobs:
           echo "::error::API did not become healthy"
           exit 1
 
-      - name: Run user journey e2e (API + optional web)
+      - name: Run user journey e2e (API)
         run: bash tests/e2e/user-journeys.sh
 
       - name: Stop API server

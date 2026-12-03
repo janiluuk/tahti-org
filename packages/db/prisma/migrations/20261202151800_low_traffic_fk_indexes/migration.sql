@@ -1,0 +1,63 @@
+-- Foreign keys with no index, on small governance, admin and moderation
+-- tables (docs/technical/db-audit-2026-11-22.md). Each parent delete or
+-- SET NULL otherwise scans the child table. The tables are small, so plain
+-- CREATE INDEX (brief SHARE lock per table, held until this migration commits)
+-- is fine here.
+CREATE INDEX "AnnualReport_approvalMeetingId_idx" ON "admin"."AnnualReport"("approvalMeetingId");
+CREATE INDEX "AnnualReport_generatedById_idx" ON "admin"."AnnualReport"("generatedById");
+CREATE INDEX "BoardResolution_createdById_idx" ON "admin"."BoardResolution"("createdById");
+CREATE INDEX "ContentReport_resolvedById_idx" ON "admin"."ContentReport"("resolvedById");
+CREATE INDEX "FeatureRequestQuarterlyReport_generatedById_idx" ON "admin"."FeatureRequestQuarterlyReport"("generatedById");
+CREATE INDEX "MissedLiveShowFlag_channelId_idx" ON "admin"."MissedLiveShowFlag"("channelId");
+CREATE INDEX "MissedLiveShowFlag_resolvedById_idx" ON "admin"."MissedLiveShowFlag"("resolvedById");
+CREATE INDEX "NewsPost_authorId_idx" ON "admin"."NewsPost"("authorId");
+CREATE INDEX "SupportTicket_artistId_idx" ON "admin"."SupportTicket"("artistId");
+CREATE INDEX "SupportTicket_assignedToId_idx" ON "admin"."SupportTicket"("assignedToId");
+CREATE INDEX "SupportTicketNote_authorId_idx" ON "admin"."SupportTicketNote"("authorId");
+CREATE INDEX "Channel_activeFallbackCollectionId_idx" ON "channel"."Channel"("activeFallbackCollectionId");
+CREATE INDEX "Channel_nextBroadcastShowId_idx" ON "channel"."Channel"("nextBroadcastShowId");
+CREATE INDEX "CuratedRotationItem_soundId_idx" ON "channel"."CuratedRotationItem"("soundId");
+CREATE INDEX "ListeningParty_hostUserId_idx" ON "channel"."ListeningParty"("hostUserId");
+CREATE INDEX "LiveShowEpisode_radioSlotBookingId_idx" ON "channel"."LiveShowEpisode"("radioSlotBookingId");
+CREATE INDEX "LiveShowEpisode_soundId_idx" ON "channel"."LiveShowEpisode"("soundId");
+CREATE INDEX "RadioFeatureLog_channelId_idx" ON "channel"."RadioFeatureLog"("channelId");
+CREATE INDEX "RadioTrackSubmissionBatch_channelId_idx" ON "channel"."RadioTrackSubmissionBatch"("channelId");
+CREATE INDEX "RadioTrackSubmissionItem_reviewedById_idx" ON "channel"."RadioTrackSubmissionItem"("reviewedById");
+CREATE INDEX "AccountRestriction_bannedById_idx" ON "core"."AccountRestriction"("bannedById");
+CREATE INDEX "Addon_authorUserId_idx" ON "core"."Addon"("authorUserId");
+CREATE INDEX "BetaApplication_reviewedById_idx" ON "core"."BetaApplication"("reviewedById");
+CREATE INDEX "EmailVerification_userId_idx" ON "core"."EmailVerification"("userId");
+CREATE INDEX "MentionMute_targetUserId_idx" ON "core"."MentionMute"("targetUserId");
+CREATE INDEX "RadioStationSuggestion_reviewedById_idx" ON "core"."RadioStationSuggestion"("reviewedById");
+CREATE INDEX "StashShare_fileId_idx" ON "core"."StashShare"("fileId");
+CREATE INDEX "JamParticipant_userId_idx" ON "engagement"."JamParticipant"("userId");
+CREATE INDEX "JamSession_collectionId_idx" ON "engagement"."JamSession"("collectionId");
+CREATE INDEX "Purchase_tierId_idx" ON "fansubs"."Purchase"("tierId");
+CREATE INDEX "DiscussionPost_authorId_idx" ON "governance"."DiscussionPost"("authorId");
+CREATE INDEX "DiscussionTopic_createdById_idx" ON "governance"."DiscussionTopic"("createdById");
+CREATE INDEX "FeatureRequest_mergedIntoId_idx" ON "governance"."FeatureRequest"("mergedIntoId");
+CREATE INDEX "FeatureRequest_proposedById_idx" ON "governance"."FeatureRequest"("proposedById");
+CREATE INDEX "FeatureRequest_reviewedById_idx" ON "governance"."FeatureRequest"("reviewedById");
+CREATE INDEX "FeatureRequestComment_authorId_idx" ON "governance"."FeatureRequestComment"("authorId");
+CREATE INDEX "FeatureRequestVote_userId_idx" ON "governance"."FeatureRequestVote"("userId");
+CREATE INDEX "GovernanceAttendance_memberId_idx" ON "governance"."GovernanceAttendance"("memberId");
+CREATE INDEX "GovernanceAuditor_meetingId_idx" ON "governance"."GovernanceAuditor"("meetingId");
+CREATE INDEX "GovernanceBoardTerm_meetingId_idx" ON "governance"."GovernanceBoardTerm"("meetingId");
+CREATE INDEX "GovernanceConflictDeclaration_memberId_idx" ON "governance"."GovernanceConflictDeclaration"("memberId");
+CREATE INDEX "GovernanceDocument_createdById_idx" ON "governance"."GovernanceDocument"("createdById");
+CREATE INDEX "GovernanceElection_meetingId_idx" ON "governance"."GovernanceElection"("meetingId");
+CREATE INDEX "GovernanceElectionCandidate_userId_idx" ON "governance"."GovernanceElectionCandidate"("userId");
+CREATE INDEX "GovernanceMeeting_createdById_idx" ON "governance"."GovernanceMeeting"("createdById");
+CREATE INDEX "GovernanceNoticeDelivery_memberId_idx" ON "governance"."GovernanceNoticeDelivery"("memberId");
+CREATE INDEX "Motion_proposedBy_idx" ON "governance"."Motion"("proposedBy");
+CREATE INDEX "MotionComment_authorId_idx" ON "governance"."MotionComment"("authorId");
+CREATE INDEX "MotionResultCorrection_createdById_idx" ON "governance"."MotionResultCorrection"("createdById");
+CREATE INDEX "MotionSecond_userId_idx" ON "governance"."MotionSecond"("userId");
+CREATE INDEX "Vote_userId_idx" ON "governance"."Vote"("userId");
+CREATE INDEX "ArtistGroup_createdByUserId_idx" ON "media"."ArtistGroup"("createdByUserId");
+CREATE INDEX "ArtistGroupJoinRequest_resolvedByUserId_idx" ON "media"."ArtistGroupJoinRequest"("resolvedByUserId");
+CREATE INDEX "ArtistGroupJoinRequest_userId_idx" ON "media"."ArtistGroupJoinRequest"("userId");
+CREATE INDEX "ArtistGroupSoundSubmission_resolvedByUserId_idx" ON "media"."ArtistGroupSoundSubmission"("resolvedByUserId");
+CREATE INDEX "ArtistGroupSoundSubmission_soundId_idx" ON "media"."ArtistGroupSoundSubmission"("soundId");
+CREATE INDEX "ArtistGroupSoundSubmission_submittedByUserId_idx" ON "media"."ArtistGroupSoundSubmission"("submittedByUserId");
+CREATE INDEX "MixUpload_userId_idx" ON "release"."MixUpload"("userId");

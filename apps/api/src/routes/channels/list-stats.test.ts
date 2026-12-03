@@ -5,6 +5,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { buildApp } from '../../server.js'
 import { prisma } from '@tahti/db'
 import { cleanupUsersByEmailPrefix, createTestArtist } from '../../test/helpers.js'
+import { deleteRedisKeys, hasTestRedis, useRealRedis } from '../../test/real-redis.js'
 
 const PREFIX = 'channels-list-'
 
@@ -13,6 +14,7 @@ describe('Public channel directory and platform stats', () => {
   let liveSlug: string
   let recentSlug: string
   let previewSlug: string
+  let liveChannelId: string
 
   beforeAll(async () => {
     app = await buildApp({ logger: false })
@@ -27,6 +29,7 @@ describe('Public channel directory and platform stats', () => {
       memberNumber: 98410,
     })
     liveSlug = liveArtist.username
+    liveChannelId = liveArtist.channel!.id
     await prisma.channel.update({
       where: { id: liveArtist.channel!.id },
       data: { state: 'LIVE', goneLiveAt: new Date() },
@@ -111,5 +114,36 @@ describe('Public channel directory and platform stats', () => {
     expect(body.broadcastsThisMonth).toBeGreaterThanOrEqual(1)
     expect(typeof body.totalHours).toBe('number')
     expect(typeof body.totalStorageBytes).toBe('number')
+  })
+  describe('GET /api/v1/stats cache', () => {
+    const totalHours = async () =>
+      (await app.inject({ method: 'GET', url: '/api/v1/stats' })).json().totalHours as number
+    const addHours = (hours: number) =>
+      prisma.channel.update({
+        where: { id: liveChannelId },
+        data: { totalLiveHours: { increment: hours } },
+      })
+
+    it('recomputes every request without Redis', async () => {
+      const before = await totalHours()
+      await addHours(10)
+      expect(await totalHours()).toBe(before + 10)
+    })
+
+    it.skipIf(!hasTestRedis)('reuses the cached counters until the key expires', async () => {
+      const restore = await useRealRedis()
+      try {
+        await deleteRedisKeys('v1-stats')
+        const first = await totalHours()
+        await addHours(100)
+        expect(await totalHours()).toBe(first)
+
+        await deleteRedisKeys('v1-stats')
+        expect(await totalHours()).toBe(first + 100)
+      } finally {
+        await deleteRedisKeys('v1-stats')
+        await restore()
+      }
+    })
   })
 })

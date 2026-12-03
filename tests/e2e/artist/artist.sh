@@ -28,12 +28,6 @@ run_artist_journey() {
 
   ft=$(curl -sf -b "$COOKIE_JAR" "$API_URL/api/me/fan-tiers" 2>/dev/null || echo '[]')
   e2e_check_json "fan tiers configured" 'Supporter' "$ft"
-
-  if e2e_app_reachable "/dashboard"; then
-    e2e_green "web: artist dashboard"
-  else
-    e2e_yellow "web: dashboard skipped"
-  fi
 }
 
 # Merged from the former journeys/dashboard-player.sh (redundant release/archive/
@@ -76,12 +70,6 @@ run_artist_player_journey() {
   e2e_check_json "embed channel metadata" '"profileUrl"' "$embed"
   if echo "$embed" | grep -q '"hlsUrl":null'; then
     e2e_green "embed offline has no HLS (expected for seeded channel)"
-  fi
-
-  if e2e_app_reachable "/c/${E2E_DEMO_ARTIST_USER}"; then
-    e2e_green "web: channel page for player"
-  else
-    e2e_yellow "web: channel page skipped"
   fi
 }
 
@@ -128,12 +116,6 @@ run_streamer_journey() {
       -d "mount=${mount}" >/dev/null || true
   else
     e2e_yellow "Icecast on_connect returned $ice_code (cap or fixture)"
-  fi
-
-  if e2e_app_reachable "/help/multistream"; then
-    e2e_green "web: multistream help"
-  else
-    e2e_yellow "web: multistream help skipped"
   fi
 }
 

@@ -90,6 +90,7 @@ export const AnnouncementEditorSourceSchema = z.object({
   editorSettings: z.unknown().optional(),
   draftSettings: z.unknown().optional(),
   draftUrl: z.string().url().nullable().optional(),
+  masterUrl: z.string().url().nullable().optional(),
   draftStatus: z.enum(ANNOUNCEMENT_RENDER_STATUSES).nullable().optional(),
   renderToken: z.string().nullable().optional(),
   url: z.string().url(),

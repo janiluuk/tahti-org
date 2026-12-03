@@ -8,6 +8,7 @@ import {
   ConfirmEmailChangeSchema,
   openApiResponse,
   safeDisplayName,
+  securityNotice,
 } from '@tahti/shared'
 import { requireSession } from '../../plugins/auth.js'
 import { verifyPassword } from '../../lib/password.js'
@@ -39,7 +40,14 @@ const meEmailChangeRoutes: FastifyPluginAsync = async (fastify) => {
       const { newEmail, password } = parsed.data
       const user = await fastify.prisma.user.findUnique({
         where: { id: request.sessionUser!.id },
-        select: { id: true, email: true, passwordHash: true, username: true, displayName: true },
+        select: {
+          id: true,
+          email: true,
+          passwordHash: true,
+          username: true,
+          displayName: true,
+          uiLocale: true,
+        },
       })
       if (!user?.passwordHash || !(await verifyPassword(user.passwordHash, password))) {
         return reply.status(400).send({ error: 'Password is wrong' })
@@ -66,13 +74,13 @@ const meEmailChangeRoutes: FastifyPluginAsync = async (fastify) => {
         to: newEmail,
         displayName: safeDisplayName(user.displayName, user.username),
         confirmUrl: `${config.appUrl.replace(/\/$/, '')}/email-change?token=${token}`,
+        uiLocale: user.uiLocale,
       }).catch((err: unknown) => request.log.warn({ err }, 'email change link failed'))
       await sendSecurityNotice(
         {
           to: user.email,
           displayName: safeDisplayName(user.displayName, user.username),
-          subject: 'Someone asked to change your Tahti email address',
-          what: `A link to move your Tahti account to ${newEmail} was just sent there. Nothing changes until it is opened; you can cancel it in Settings → Account → Password & email.`,
+          ...securityNotice(user.uiLocale, { kind: 'email-change-requested', newEmail }),
         },
         request.log,
       )
@@ -129,7 +137,15 @@ const meEmailChangeRoutes: FastifyPluginAsync = async (fastify) => {
       const change = await fastify.prisma.emailChange.findUnique({
         where: { token: parsed.data.token },
         include: {
-          user: { select: { email: true, username: true, displayName: true, deletedAt: true } },
+          user: {
+            select: {
+              email: true,
+              username: true,
+              displayName: true,
+              uiLocale: true,
+              deletedAt: true,
+            },
+          },
         },
       })
       if (!change || change.usedAt || change.expiresAt < new Date() || change.user.deletedAt) {
@@ -185,8 +201,10 @@ const meEmailChangeRoutes: FastifyPluginAsync = async (fastify) => {
         {
           to: oldEmail,
           displayName: safeDisplayName(change.user.displayName, change.user.username),
-          subject: 'Your Tahti email address was changed',
-          what: `Your Tahti account now uses ${change.newEmail}. Emails from Tahti go there from now on.`,
+          ...securityNotice(change.user.uiLocale, {
+            kind: 'email-changed',
+            newEmail: change.newEmail,
+          }),
         },
         request.log,
       )

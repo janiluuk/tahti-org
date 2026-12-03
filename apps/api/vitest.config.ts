@@ -2,11 +2,15 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import { defineConfig } from 'vitest/config'
+import { perWorkerDbEnabled } from './src/test/worker-db.js'
 
 export default defineConfig({
   test: {
-    // Shared Postgres — run test files sequentially to avoid memberNumber races.
-    fileParallelism: false,
+    // Each worker gets its own cloned database (src/test/worker-db.ts), so
+    // files run in parallel. With TAHTI_TEST_DB_PER_WORKER=0 they share one
+    // database and must run one at a time.
+    fileParallelism: perWorkerDbEnabled(),
+    globalSetup: ['src/test/global-setup.ts'],
     environment: 'node',
     setupFiles: ['src/test/env.ts', 'src/test/setup.ts'],
     env: {

@@ -213,9 +213,7 @@ into `website/` without explicit user permission.
 ## UI components (READ BEFORE ANY FRONTEND WORK)
 
 The web app is the Tahti Player SPA in `../tahti-player` (`packages/tahti-web`,
-components from `@tahti-player/ui`). Build UI there. `packages/ui` (`@tahti/ui`)
-here is the legacy Next.js kit, kept only for `@tahti/audio-edit`'s plugin
-panels; do not add components to it.
+components from `@tahti-player/ui`). Build UI there.
 
 Before running `pnpm ci:check`, always run `pnpm format` (or the narrower
 Prettier command for the files changed) and then confirm with
@@ -227,9 +225,7 @@ Prettier command for the files changed) and then confirm with
 | Studio           | `/dashboard`           | `StudioShell`, `Button`, `Panel`, …                             |
 | Marketing / auth | `/`, `/login`, `/join` | `MarketingButton`, `Nav`, `LiveBadge`, `BgCanvas` (web-only)    |
 
-**CSS:** Import token/stylesheets once per layout — see `packages/ui` styles, `reference/tokens.css` (legacy names), `.cursor/rules/ui-library.mdc`, and `docs/e2e-screenshots/` for visual ground truth.
-
-**Adding components:** Implement in `packages/ui/src/admin/`, `brand/`, or `marketing/`; export from `packages/ui/src/index.ts`; run `pnpm lint`.
+**Components:** the `@tahti/ui` kit named above was removed with the Next.js app. UI now lives in `../tahti-player` (`@tahti-player/ui`); see `.cursor/rules/ui-library.mdc`.
 
 ## Milestones (build in order, do not skip)
 
