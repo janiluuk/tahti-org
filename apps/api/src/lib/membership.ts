@@ -4,6 +4,7 @@
 import type { PrismaClient } from '@tahti/db'
 import { config } from '../config.js'
 import { auditUserTierChange } from './audit.js'
+import { assignMemberNumber } from './member-number.js'
 
 const MEMBERSHIP_TERM_MS = 365 * 24 * 60 * 60 * 1000
 
@@ -57,11 +58,7 @@ export async function activateMembership(
       }
     }
 
-    let memberNumber = user.memberNumber
-    if (memberNumber == null) {
-      const max = await tx.user.aggregate({ _max: { memberNumber: true } })
-      memberNumber = (max._max.memberNumber ?? 0) + 1
-    }
+    const memberNumber = await assignMemberNumber(tx, user.memberNumber)
 
     await tx.user.update({
       where: { id: userId },
@@ -103,7 +100,7 @@ export async function activateMembership(
     return {
       alreadyActive: false as const,
       membership,
-      memberNumber: memberNumber!,
+      memberNumber,
       previousTier: user.tier,
     }
   })
@@ -148,11 +145,7 @@ export async function recordMembershipRenewal(
     })
     if (!user) throw new Error('User not found')
 
-    let memberNumber = user.memberNumber
-    if (memberNumber == null) {
-      const max = await tx.user.aggregate({ _max: { memberNumber: true } })
-      memberNumber = (max._max.memberNumber ?? 0) + 1
-    }
+    const memberNumber = await assignMemberNumber(tx, user.memberNumber)
 
     await tx.user.update({
       where: { id: userId },
@@ -189,7 +182,7 @@ export async function recordMembershipRenewal(
       })
     }
 
-    return { membership, memberNumber: memberNumber!, previousTier: user.tier }
+    return { membership, memberNumber, previousTier: user.tier }
   })
 
   await auditUserTierChange(prisma, {
