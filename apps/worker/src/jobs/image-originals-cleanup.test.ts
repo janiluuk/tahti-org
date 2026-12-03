@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@tahti/db'
 import {
   IMAGE_ORIGINAL_MIN_AGE_MS,
   imageSlotOf,
+  multiSlotModeFromEnv,
   processImageOriginalsCleanupJob,
 } from './image-originals-cleanup.js'
 
@@ -89,6 +90,7 @@ describe('processImageOriginalsCleanupJob', () => {
 
     const summary = await processImageOriginalsCleanupJob({
       prisma,
+      multiSlotMode: 'off',
       list: storage.list,
       deleteObject: storage.deleteObject,
       now: () => NOW,
@@ -151,6 +153,7 @@ describe('processImageOriginalsCleanupJob', () => {
 
     const summary = await processImageOriginalsCleanupJob({
       prisma,
+      multiSlotMode: 'off',
       list: storage.list,
       deleteObject: storage.deleteObject,
       now: () => NOW,
@@ -173,6 +176,72 @@ describe('processImageOriginalsCleanupJob', () => {
       ['banner-new', 'face', 'new', 'post-a', 'post-b'].map((n) => `originals/${u}/${n}.jpg`),
     )
     for (const key of images) expect(storage.store.has(key)).toBe(true)
+  })
+})
+
+describe('post image originals', () => {
+  const u = `${PREFIX}p`
+  const urlOf = (key: string) => `https://cdn.example.test/${key}`
+
+  async function seedPosts() {
+    await prisma.imageOriginal.deleteMany({ where: { userId } })
+    await prisma.artistPost.deleteMany({ where: { userId } })
+    const post = await prisma.artistPost.create({ data: { userId, body: 'Hello' } })
+    const kept = `posts/${u}/${post.id}/image-kept.webp`
+    const removed = `posts/${u}/${post.id}/image-removed.webp`
+    const orphan = `posts/${u}/deleted-post-id/image-x.webp`
+    await prisma.artistPost.update({ where: { id: post.id }, data: { images: [urlOf(kept)] } })
+    await seedRow(kept, `originals/${u}/kept.jpg`)
+    await seedRow(removed, `originals/${u}/removed.jpg`)
+    await seedRow(orphan, `originals/${u}/orphan.jpg`)
+    await seedRow(`media/${u}/m1.webp`, `originals/${u}/m1.jpg`, OLDER)
+    await seedRow(`media/${u}/m2.webp`, `originals/${u}/m2.jpg`)
+    const files = [kept, removed, orphan, `media/${u}/m1.webp`, `media/${u}/m2.webp`]
+    const originals = ['kept', 'removed', 'orphan', 'm1', 'm2'].map(
+      (n) => `originals/${u}/${n}.jpg`,
+    )
+    return memoryStorage(
+      Object.fromEntries([...files, ...originals].map((key) => [key, OLD] as const)),
+    )
+  }
+
+  const run = (mode: 'off' | 'dry-run' | 'apply', storage: ReturnType<typeof memoryStorage>) =>
+    processImageOriginalsCleanupJob({
+      prisma,
+      multiSlotMode: mode,
+      list: storage.list,
+      deleteObject: storage.deleteObject,
+      now: () => NOW,
+    })
+
+  it('frees originals of deleted or unlisted post images when applying', async () => {
+    const storage = await seedPosts()
+    vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    const summary = await run('apply', storage)
+    expect(summary).toEqual({ rowsDeleted: 2, originalsDeleted: 2 })
+    const remaining = [...storage.store.keys()].filter((k) => k.startsWith('originals/'))
+    expect(remaining.sort()).toEqual(
+      ['kept', 'm1', 'm2'].map((n) => `originals/${u}/${n}.jpg`).sort(),
+    )
+    vi.restoreAllMocks()
+  })
+
+  it('only logs in dry-run and does nothing when off', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    const storage = await seedPosts()
+    expect(await run('dry-run', storage)).toEqual({ rowsDeleted: 0, originalsDeleted: 0 })
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('"dropped":false'))
+    log.mockClear()
+    expect(await run('off', storage)).toEqual({ rowsDeleted: 0, originalsDeleted: 0 })
+    expect(log).not.toHaveBeenCalled()
+    vi.restoreAllMocks()
+  })
+
+  it('reads the mode from the environment, defaulting to dry-run', () => {
+    expect(multiSlotModeFromEnv(undefined)).toBe('dry-run')
+    expect(multiSlotModeFromEnv('apply')).toBe('apply')
+    expect(multiSlotModeFromEnv('off')).toBe('off')
+    expect(multiSlotModeFromEnv('yes')).toBe('dry-run')
   })
 })
 
