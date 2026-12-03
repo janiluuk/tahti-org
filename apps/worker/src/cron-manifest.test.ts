@@ -52,6 +52,7 @@ describe('WORKER_CRON_JOBS', () => {
       'sweep-editor-peaks-backfill',
       'sweep-expired-stems',
       'backdrop-video-cleanup',
+      'backdrop-originals-sweep',
       'backdrop-video-backfill',
     ])
   })
