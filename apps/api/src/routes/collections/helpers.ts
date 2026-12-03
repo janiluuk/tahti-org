@@ -48,6 +48,11 @@ export const linkReachableCollectionWhere = {
   user: availableUserWhere,
 }
 
+/** Most items a management view (owner or board) returns in one response.
+ * Reorder and compaction still read every item, so no collection is ever
+ * left half-ordered. */
+export const COLLECTION_MGMT_ITEMS_TAKE = 2000
+
 export const collectionItemInclude = {
   sound: {
     select: {

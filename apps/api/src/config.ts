@@ -48,15 +48,24 @@ export function parseCsrfMode(value: string | undefined): CsrfMode {
   return mode === 'report' || mode === 'enforce' ? mode : 'off'
 }
 
-/** `SESSION_COOKIE_DOMAIN=host` (or empty) makes the session cookie
- * host-only even in production. */
-export function parseSessionCookieDomain(
-  value: string | undefined,
-  isProd: boolean,
-): string | undefined {
-  if (value === undefined) return isProd ? '.tahti.live' : undefined
+/** Shared parent domain the session cookie used before the host-only default. */
+export const LEGACY_SESSION_COOKIE_DOMAIN = '.tahti.live'
+
+/** The session cookie is host-only (no `Domain`) unless `SESSION_COOKIE_DOMAIN`
+ * names a parent domain such as `.tahti.live`. `host` or empty also mean
+ * host-only. */
+export function parseSessionCookieDomain(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined
   const domain = value.trim()
   return domain === '' || domain.toLowerCase() === 'host' ? undefined : domain
+}
+
+/** Domain to expire stale shared cookies on after the switch to host-only. */
+export function legacySessionCookieDomainFor(
+  sessionCookieDomain: string | undefined,
+  isProd: boolean,
+): string | undefined {
+  return isProd && sessionCookieDomain === undefined ? LEGACY_SESSION_COOKIE_DOMAIN : undefined
 }
 
 /** Unset or empty: every allowed origin gets credentialed CORS. */
@@ -117,6 +126,8 @@ function assertProductionSecrets(): void {
 }
 assertProductionSecrets()
 
+const sessionCookieDomain = parseSessionCookieDomain(process.env.SESSION_COOKIE_DOMAIN)
+
 export const config = {
   nodeEnv: (process.env.NODE_ENV ?? 'development') as 'development' | 'test' | 'production',
   port: parseInt(process.env.PORT ?? '3001', 10),
@@ -145,12 +156,12 @@ export const config = {
   sessionSecret,
   sessionCookieName: 'tahti_session',
   sessionMaxAgeSec: 30 * 24 * 60 * 60, // 30 days
-  // Unset (host-only cookie) outside prod — localhost/lab hostnames don't
-  // have a shared parent domain to scope to. In prod, a leading dot lets the
-  // session cookie carry over from app.tahti.live to every artist's
-  // <slug>.tahti.live subdomain instead of being scoped to app.tahti.live only.
-  sessionCookieDomain: parseSessionCookieDomain(
-    process.env.SESSION_COOKIE_DOMAIN,
+  // Host-only by default everywhere (settled 2026-12-03). Set
+  // SESSION_COOKIE_DOMAIN=.tahti.live to share the session with every
+  // <slug>.tahti.live subdomain again.
+  sessionCookieDomain,
+  legacySessionCookieDomain: legacySessionCookieDomainFor(
+    sessionCookieDomain,
     process.env.NODE_ENV === 'production',
   ),
   csrfProtection: parseCsrfMode(process.env.CSRF_PROTECTION),

@@ -24,6 +24,96 @@ export const RECIPROCAL_MIN_JACCARD = 0.4
 export const PATTERN_SCAN_LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000
 export const PATTERN_ALERT_DEDUP_MS = 7 * 24 * 60 * 60 * 1000
 
+export type PatternThresholds = {
+  batchAccountWindowMs: number
+  batchAccountMinUsers: number
+  evenIntervalMinGaps: number
+  evenIntervalMaxCv: number
+  networkClusterMinTotal: number
+  networkClusterTopN: number
+  networkClusterMinShare: number
+  reciprocalMinDownloads: number
+  reciprocalMinJaccard: number
+}
+
+export const DEFAULT_PATTERN_THRESHOLDS: PatternThresholds = {
+  batchAccountWindowMs: BATCH_ACCOUNT_WINDOW_MS,
+  batchAccountMinUsers: BATCH_ACCOUNT_MIN_USERS,
+  evenIntervalMinGaps: EVEN_INTERVAL_MIN_GAPS,
+  evenIntervalMaxCv: EVEN_INTERVAL_MAX_CV,
+  networkClusterMinTotal: NETWORK_CLUSTER_MIN_TOTAL,
+  networkClusterTopN: NETWORK_CLUSTER_TOP_N,
+  networkClusterMinShare: NETWORK_CLUSTER_MIN_SHARE,
+  reciprocalMinDownloads: RECIPROCAL_MIN_DOWNLOADS,
+  reciprocalMinJaccard: RECIPROCAL_MIN_JACCARD,
+}
+
+function envNumber(
+  value: string | undefined,
+  fallback: number,
+  valid: (n: number) => boolean,
+): number {
+  if (value === undefined || value.trim() === '') return fallback
+  const n = Number(value)
+  return Number.isFinite(n) && valid(n) ? n : fallback
+}
+
+const isPositive = (n: number) => n > 0
+const isPositiveInt = (n: number) => Number.isInteger(n) && n > 0
+const isFraction = (n: number) => n > 0 && n <= 1
+
+/** Detector thresholds from `PATTERN_*` env vars. Unset, empty or invalid
+ * values keep the built-in defaults, so an unconfigured deploy behaves as before. */
+export function readPatternThresholds(
+  env: Record<string, string | undefined> = process.env,
+): PatternThresholds {
+  const d = DEFAULT_PATTERN_THRESHOLDS
+  return {
+    batchAccountWindowMs:
+      envNumber(
+        env.PATTERN_BATCH_ACCOUNT_WINDOW_HOURS,
+        d.batchAccountWindowMs / 3_600_000,
+        isPositive,
+      ) * 3_600_000,
+    batchAccountMinUsers: envNumber(
+      env.PATTERN_BATCH_ACCOUNT_MIN_USERS,
+      d.batchAccountMinUsers,
+      isPositiveInt,
+    ),
+    evenIntervalMinGaps: envNumber(
+      env.PATTERN_EVEN_INTERVAL_MIN_GAPS,
+      d.evenIntervalMinGaps,
+      isPositiveInt,
+    ),
+    evenIntervalMaxCv: envNumber(env.PATTERN_EVEN_INTERVAL_MAX_CV, d.evenIntervalMaxCv, isPositive),
+    networkClusterMinTotal: envNumber(
+      env.PATTERN_NETWORK_CLUSTER_MIN_TOTAL,
+      d.networkClusterMinTotal,
+      isPositiveInt,
+    ),
+    networkClusterTopN: envNumber(
+      env.PATTERN_NETWORK_CLUSTER_TOP_N,
+      d.networkClusterTopN,
+      isPositiveInt,
+    ),
+    networkClusterMinShare: envNumber(
+      env.PATTERN_NETWORK_CLUSTER_MIN_SHARE,
+      d.networkClusterMinShare,
+      isFraction,
+    ),
+    reciprocalMinDownloads: envNumber(
+      env.PATTERN_RECIPROCAL_MIN_DOWNLOADS,
+      d.reciprocalMinDownloads,
+      isPositiveInt,
+    ),
+    reciprocalMinJaccard: envNumber(
+      env.PATTERN_RECIPROCAL_MIN_JACCARD,
+      d.reciprocalMinJaccard,
+      isFraction,
+    ),
+  }
+}
+
 export type CountedDownloadRow = {
   channelId: string
   byIpHash: string
@@ -160,8 +250,10 @@ export function detectReciprocalRings(
 export function flagsFromCountedDownloads(args: {
   downloads: CountedDownloadRow[]
   accountsByChannel: Map<string, DownloaderAccount[]>
+  thresholds?: PatternThresholds
 }): PatternFlag[] {
   const { downloads, accountsByChannel } = args
+  const t = args.thresholds ?? readPatternThresholds()
   const byChannel = new Map<string, CountedDownloadRow[]>()
   for (const row of downloads) {
     const list = byChannel.get(row.channelId) ?? []
@@ -185,16 +277,21 @@ export function flagsFromCountedDownloads(args: {
     }
     ipsByChannel.set(channelId, ips)
 
-    const even = detectEvenIntervals(times)
+    const even = detectEvenIntervals(times, t.evenIntervalMinGaps, t.evenIntervalMaxCv)
     if (even.flagged) {
       flags.push({
         channelId,
         code: 'EVEN_INTERVALS',
-        message: `Counted downloads have ${even.gapCount} gaps with CV ${even.cv.toFixed(3)} (≤ ${EVEN_INTERVAL_MAX_CV})`,
+        message: `Counted downloads have ${even.gapCount} gaps with CV ${even.cv.toFixed(3)} (≤ ${t.evenIntervalMaxCv})`,
       })
     }
 
-    const cluster = detectNetworkClusters(ipCounts)
+    const cluster = detectNetworkClusters(
+      ipCounts,
+      t.networkClusterMinTotal,
+      t.networkClusterTopN,
+      t.networkClusterMinShare,
+    )
     if (cluster.flagged) {
       flags.push({
         channelId,
@@ -203,17 +300,26 @@ export function flagsFromCountedDownloads(args: {
       })
     }
 
-    const batch = detectBatchAccounts(accountsByChannel.get(channelId) ?? [])
+    const batch = detectBatchAccounts(
+      accountsByChannel.get(channelId) ?? [],
+      t.batchAccountWindowMs,
+      t.batchAccountMinUsers,
+    )
     if (batch.flagged) {
       flags.push({
         channelId,
         code: 'BATCH_ACCOUNTS',
-        message: `${batch.clusterSize} accounts created within 48h each have counted downloads on this channel`,
+        message: `${batch.clusterSize} accounts created within ${Math.round(t.batchAccountWindowMs / 3_600_000)}h each have counted downloads on this channel`,
       })
     }
   }
 
-  for (const pair of detectReciprocalRings(ipsByChannel, totalsByChannel)) {
+  for (const pair of detectReciprocalRings(
+    ipsByChannel,
+    totalsByChannel,
+    t.reciprocalMinDownloads,
+    t.reciprocalMinJaccard,
+  )) {
     const pct = Math.round(pair.score * 100)
     const message = `Downloader IP overlap ${pct}% with another high-volume channel (reciprocal ring)`
     flags.push({

@@ -14,7 +14,7 @@ import {
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 import { auditLog } from '../../lib/audit.js'
-import { csvRow } from '../../lib/csv.js'
+import { csvRow, sendCsvText } from '../../lib/csv.js'
 
 // Treasurer-only: manually create ledger entries (infrastructure bills,
 // salaries, donations, grants received, etc.). Gated to board members
@@ -197,10 +197,7 @@ const adminLedgerRoutes: FastifyPluginAsync = async (fastify) => {
         )
       }
 
-      return reply
-        .header('Content-Type', 'text/csv; charset=utf-8')
-        .header('Content-Disposition', `attachment; filename="tahti-ledger-${y}.csv"`)
-        .send(lines.join('\n'))
+      return sendCsvText(reply, `tahti-ledger-${y}.csv`, lines.join('\n'))
     },
   )
 }

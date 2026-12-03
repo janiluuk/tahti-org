@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  DEFAULT_PATTERN_THRESHOLDS,
   coefficientOfVariation,
   detectBatchAccounts,
   detectEvenIntervals,
@@ -10,6 +11,7 @@ import {
   detectReciprocalRings,
   flagsFromCountedDownloads,
   jaccardSimilarity,
+  readPatternThresholds,
 } from './pattern-detection.js'
 
 describe('coefficientOfVariation', () => {
@@ -119,5 +121,53 @@ describe('flagsFromCountedDownloads', () => {
     })
     expect(flags.some((f) => f.code === 'EVEN_INTERVALS')).toBe(true)
     expect(flags.some((f) => f.code === 'NETWORK_CLUSTERS')).toBe(true)
+  })
+})
+
+describe('readPatternThresholds', () => {
+  it('keeps today’s defaults when nothing is set', () => {
+    expect(readPatternThresholds({})).toEqual(DEFAULT_PATTERN_THRESHOLDS)
+    expect(DEFAULT_PATTERN_THRESHOLDS.batchAccountWindowMs).toBe(48 * 60 * 60 * 1000)
+    expect(DEFAULT_PATTERN_THRESHOLDS.evenIntervalMaxCv).toBe(0.15)
+  })
+
+  it('reads overrides and ignores invalid values', () => {
+    const t = readPatternThresholds({
+      PATTERN_BATCH_ACCOUNT_WINDOW_HOURS: '24',
+      PATTERN_BATCH_ACCOUNT_MIN_USERS: '8',
+      PATTERN_EVEN_INTERVAL_MAX_CV: '0.1',
+      PATTERN_NETWORK_CLUSTER_MIN_SHARE: '1.5',
+      PATTERN_RECIPROCAL_MIN_DOWNLOADS: 'many',
+      PATTERN_NETWORK_CLUSTER_TOP_N: '2.5',
+      PATTERN_EVEN_INTERVAL_MIN_GAPS: '',
+    })
+    expect(t.batchAccountWindowMs).toBe(24 * 60 * 60 * 1000)
+    expect(t.batchAccountMinUsers).toBe(8)
+    expect(t.evenIntervalMaxCv).toBe(0.1)
+    expect(t.networkClusterMinShare).toBe(DEFAULT_PATTERN_THRESHOLDS.networkClusterMinShare)
+    expect(t.reciprocalMinDownloads).toBe(DEFAULT_PATTERN_THRESHOLDS.reciprocalMinDownloads)
+    expect(t.networkClusterTopN).toBe(DEFAULT_PATTERN_THRESHOLDS.networkClusterTopN)
+    expect(t.evenIntervalMinGaps).toBe(DEFAULT_PATTERN_THRESHOLDS.evenIntervalMinGaps)
+  })
+
+  it('lets flagsFromCountedDownloads use a stricter batch threshold', () => {
+    const accounts = Array.from({ length: 3 }, (_, i) => ({
+      userId: `u${i}`,
+      createdAt: new Date(1_000_000 + i * 1000),
+    }))
+    const args = {
+      downloads: [],
+      accountsByChannel: new Map([['ch', accounts]]),
+    }
+    expect(flagsFromCountedDownloads(args)).toEqual([])
+    expect(
+      flagsFromCountedDownloads({
+        ...args,
+        downloads: [
+          { channelId: 'ch', byIpHash: 'ip', byUserId: 'u0', countedAt: new Date(1_000_000) },
+        ],
+        thresholds: { ...DEFAULT_PATTERN_THRESHOLDS, batchAccountMinUsers: 3 },
+      }).map((f) => f.code),
+    ).toContain('BATCH_ACCOUNTS')
   })
 })

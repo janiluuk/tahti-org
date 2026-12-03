@@ -324,3 +324,22 @@ See `docs/project-roadmap.md` section **Streaming backlog** for tracked items.
 | STREAM-009 | Archive fallback local cache volume + cron                                                                          | done     |
 | STREAM-010 | Telnet `graceful_shutdown` + `fade.out` on `radio_out`; `docker stop -t 20` backstop                                | done     |
 | ARTIST-002 | Hot RTMP/Icecast credential rotation while live (24h grace)                                                         | done     |
+
+---
+
+## Doc vs repo audit (2026-12-03)
+
+Code and config read, not a production walkthrough. A live check of a real broadcast stays an ops task (see `ops/RUNBOOK.md`).
+
+| Claim in this document                                           | Repo today                                                                                                                                                 | Verdict                        |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Segments go to MinIO `hls-live`, not a shared volume             | `hls-minio-sync` runs every 4 s (`everyMs` in `packages/shared/src/worker-cron-jobs.ts`); `HLS_MINIO_BUCKET: hls-live` in `infra/docker-compose.stack.yml` | Matches                        |
+| `hls-live` segments expire after 60 s via object headers         | `scripts/init-minio-buckets.sh` sets a 1-day bucket lifecycle; no per-object TTL                                                                           | Doc ahead of reality           |
+| Two nginx-RTMP and two Icecast nodes                             | `rtmp-ingest`, `rtmp-ingest-b`, `icecast`, `icecast-b` in the stack file                                                                                   | Matches                        |
+| WebRTC→SRT bridge (`:8443`) in Tier 1                            | No bridge service in the stack; `services/orchestrator/src/live-input.ts` says "WEBRTC (relay TBD)" and routes it to the artist's Icecast mount            | Not built                      |
+| Edge encoder outputs a lossless feed and an MP3 feed (tee)       | `services/orchestrator/src/edge-encoder.ts` encodes with `libmp3lame`; the STREAM-002 row says `stream-flac` is diagnostic only                            | Partly: lossless is diagnostic |
+| `audio/` archives after 90 days; `covers/` public read via Caddy | `init-minio-buckets.sh`: `audio` and `covers` have no expiry; `covers` is public-read straight from MinIO                                                  | Doc ahead of reality           |
+| Ingest DNS name `ingest.tahti.fi`                                | `ops/ingest-dns.md` and `ICECAST_INGEST_HOSTS` use `tahti.live` hostnames                                                                                  | Stale name                     |
+| Backups bucket 90 days, `recordings` 7 days                      | Both set in `init-minio-buckets.sh`                                                                                                                        | Matches                        |
+
+Follow-ups, not done here: decide whether the WebRTC bridge stays on the roadmap or the diagram drops it; correct the TTL, tiering and hostname rows above when someone confirms the intended values.

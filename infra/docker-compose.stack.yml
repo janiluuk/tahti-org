@@ -48,10 +48,22 @@ x-app-env: &app-env
   DOCS_PASS: ${DOCS_PASS:-local-stack-docs-pass}
   HCAPTCHA_SECRET: ${HCAPTCHA_SECRET:-local-stack-hcaptcha-secret}
   # CSRF rollout (apps/api/src/config.ts): off -> report -> enforce. Defaults keep
-  # today's behaviour; SESSION_COOKIE_DOMAIN=host makes the session cookie host-only.
+  # today's CSRF behaviour. The session cookie is host-only by default; set
+  # SESSION_COOKIE_DOMAIN=.tahti.live to share it with <slug>.tahti.live pages.
   CSRF_PROTECTION: ${CSRF_PROTECTION:-off}
   CORS_CREDENTIALED_ORIGINS: ${CORS_CREDENTIALED_ORIGINS:-}
-  SESSION_COOKIE_DOMAIN: ${SESSION_COOKIE_DOMAIN:-.tahti.live}
+  SESSION_COOKIE_DOMAIN: ${SESSION_COOKIE_DOMAIN:-host}
+  # Pattern-detection thresholds (packages/ledger/src/pattern-detection.ts).
+  # Empty keeps the built-in defaults; see docs/engagement-and-fansubs.md.
+  PATTERN_BATCH_ACCOUNT_WINDOW_HOURS: ${PATTERN_BATCH_ACCOUNT_WINDOW_HOURS:-}
+  PATTERN_BATCH_ACCOUNT_MIN_USERS: ${PATTERN_BATCH_ACCOUNT_MIN_USERS:-}
+  PATTERN_EVEN_INTERVAL_MIN_GAPS: ${PATTERN_EVEN_INTERVAL_MIN_GAPS:-}
+  PATTERN_EVEN_INTERVAL_MAX_CV: ${PATTERN_EVEN_INTERVAL_MAX_CV:-}
+  PATTERN_NETWORK_CLUSTER_MIN_TOTAL: ${PATTERN_NETWORK_CLUSTER_MIN_TOTAL:-}
+  PATTERN_NETWORK_CLUSTER_TOP_N: ${PATTERN_NETWORK_CLUSTER_TOP_N:-}
+  PATTERN_NETWORK_CLUSTER_MIN_SHARE: ${PATTERN_NETWORK_CLUSTER_MIN_SHARE:-}
+  PATTERN_RECIPROCAL_MIN_DOWNLOADS: ${PATTERN_RECIPROCAL_MIN_DOWNLOADS:-}
+  PATTERN_RECIPROCAL_MIN_JACCARD: ${PATTERN_RECIPROCAL_MIN_JACCARD:-}
   SMTP_HOST: ${SMTP_HOST:-mailhog}
   SMTP_PORT: ${SMTP_PORT:-1025}
   SMTP_USER: ${SMTP_USER:-}

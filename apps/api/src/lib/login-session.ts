@@ -11,6 +11,7 @@ import { recordSignIn } from './sign-in-notice.js'
 import { suspendedLoginMessage } from './suspended-login.js'
 import { generateTotpChallengeId, totpChallengeExpiresAt } from './token.js'
 import { issueCsrfToken } from './csrf.js'
+import { clearLegacyDomainCookies } from './legacy-cookies.js'
 
 export type LoginUser = Pick<
   User,
@@ -62,6 +63,7 @@ export async function startLoginSession(
 
   void recordSignIn(prisma, user, opts.deviceLabel, request.log)
 
+  clearLegacyDomainCookies(reply)
   reply.setCookie(config.sessionCookieName, session.id, {
     httpOnly: true,
     secure: config.isProd,

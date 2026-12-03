@@ -3,6 +3,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 //
 // Dry-run: count READY sounds missing peaks / editorPeaks (optional channel slug).
+// Wrapped by: tahti-ops recover peaks (tahti-player)
 // Usage: DATABASE_URL=... node scripts/peaks-gap-audit.mjs [--slug yaniho] [--enqueue]
 import { PrismaClient, Prisma } from '@tahti/db'
 import { Queue } from 'bullmq'
