@@ -24,6 +24,7 @@ import { isUniqueConstraintError } from '../../lib/prisma-errors.js'
 import {
   addManagementPlayback,
   applyCollectionOrder,
+  COLLECTION_MGMT_ITEMS_TAKE,
   collectionItemInclude,
   compactCollectionPositions,
   makeRoomAtPosition,
@@ -128,6 +129,7 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
       include: {
         items: {
           orderBy: { position: 'asc' },
+          take: COLLECTION_MGMT_ITEMS_TAKE,
           include: collectionItemInclude,
         },
       },
@@ -456,6 +458,7 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
       const items = await fastify.prisma.collectionItem.findMany({
         where: { collectionId: col.id },
         orderBy: { position: 'asc' },
+        take: COLLECTION_MGMT_ITEMS_TAKE,
         include: collectionItemInclude,
       })
       return reply.send({ items: withTrackNumbers(items.map((item) => withSafeNames(item))) })

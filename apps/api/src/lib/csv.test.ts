@@ -1,8 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import { describe, it, expect } from 'vitest'
-import { csvEscape, csvRow } from './csv.js'
+import { describe, it, expect, vi } from 'vitest'
+import type { FastifyReply } from 'fastify'
+import { csvEscape, csvRow, sendCsv, sendCsvText } from './csv.js'
+
+function fakeReply() {
+  const headers: Record<string, string> = {}
+  let sent: string | undefined
+  const reply = {
+    header(name: string, value: string) {
+      headers[name] = value
+      return reply
+    },
+    send: vi.fn((body: string) => {
+      sent = body
+      return reply
+    }),
+  }
+  return { reply: reply as unknown as FastifyReply, headers, body: () => sent }
+}
 
 describe('csv helpers', () => {
   it('csvEscape quotes fields with commas and newlines', () => {
@@ -15,5 +32,19 @@ describe('csv helpers', () => {
   it('csvRow joins columns and handles nulls', () => {
     expect(csvRow(['a', 1, null, undefined])).toBe('a,1,,')
     expect(csvRow(['name', 'O"Brien, Jr.'])).toBe('name,"O""Brien, Jr."')
+  })
+
+  it('sendCsvText sets the download headers', () => {
+    const { reply, headers, body } = fakeReply()
+    sendCsvText(reply, 'a.csv', 'x,y')
+    expect(headers['Content-Type']).toBe('text/csv; charset=utf-8')
+    expect(headers['Content-Disposition']).toBe('attachment; filename="a.csv"')
+    expect(body()).toBe('x,y')
+  })
+
+  it('sendCsv builds header and rows', () => {
+    const { reply, body } = fakeReply()
+    sendCsv(reply, 'b.csv', ['a', 'b'], [[1, 'x,y']])
+    expect(body()).toBe('a,b\n1,"x,y"')
   })
 })

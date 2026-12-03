@@ -7,6 +7,7 @@ import { requireBoard } from '../../plugins/auth.js'
 import { auditLog } from '../../lib/audit.js'
 import {
   applyCollectionOrder,
+  COLLECTION_MGMT_ITEMS_TAKE,
   collectionItemInclude,
   safeUser,
   withSafeNames,
@@ -21,6 +22,7 @@ const adminCollectionRoutes: FastifyPluginAsync = async (fastify) => {
     const items = await fastify.prisma.collectionItem.findMany({
       where: { collectionId },
       orderBy: { position: 'asc' },
+      take: COLLECTION_MGMT_ITEMS_TAKE,
       include: collectionItemInclude,
     })
     return withTrackNumbers(items.map((item) => withSafeNames(item)))

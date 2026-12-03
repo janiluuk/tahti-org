@@ -462,7 +462,7 @@ enum FanSubPayoutState { PENDING PAID FAILED REFUNDED }
 ## Worker jobs
 
 - `download-fraud-scan` — via `light-daily` (~05:30 UTC), flags channels with >20× day-over-day counted download growth (`DOWNLOAD_FRAUD_ALERT` audit)
-- `pattern-fraud-scan` — same light-daily tick; batch accounts / even intervals / network clusters / reciprocal rings on 30 days of counted downloads (`PATTERN_FRAUD_ALERT`); also attached to grant preview anomalies
+- `pattern-fraud-scan` — same light-daily tick; batch accounts / even intervals / network clusters / reciprocal rings on 30 days of counted downloads (`PATTERN_FRAUD_ALERT`); also attached to grant preview anomalies. Thresholds are env-tunable (`PATTERN_*` in `infra/stack.env.example`); unset keeps the defaults: batch ≥5 accounts in 48 h, ≥12 gaps with CV ≤ 0.15, top 3 IPs ≥70% of ≥20 downloads, reciprocal IP Jaccard ≥0.4 on ≥15 downloads. Invalid values fall back to the default.
 - `membership-renewal-reminder` — daily 07:00 UTC, email ~30 days before annual membership expiry (deduped via audit log)
 - `membership-lapse` — daily 08:00 UTC, suspends ARTIST memberships older than 365 days without renewal
 - `download-unit-rollup` — every 15 min, aggregates eligible downloads into `engagement_units_daily` table

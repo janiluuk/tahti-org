@@ -8,6 +8,7 @@ import { config } from '../../config.js'
 import { sessionCookieCandidates } from '../../lib/session-cookie.js'
 import { clearRefreshCookie } from '../../auth/tokens/cookies.js'
 import { clearCsrfCookie } from '../../lib/csrf.js'
+import { clearLegacyDomainCookies } from '../../lib/legacy-cookies.js'
 import {
   revokeRefreshForSession,
   revokeRefreshFamily,
@@ -52,6 +53,7 @@ const logoutRoute: FastifyPluginAsync = async (fastify) => {
       reply.clearCookie(config.sessionCookieName, { path: '/', domain: config.sessionCookieDomain })
       clearCsrfCookie(reply)
       clearRefreshCookie(reply)
+      clearLegacyDomainCookies(reply)
       return reply.send({ message: 'Logged out' })
     },
   )
