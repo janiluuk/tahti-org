@@ -18,6 +18,7 @@ import { processBackdropVideoCleanup } from './jobs/backdrop-video-cleanup.js'
 import { processLiveShowRecurrenceJob } from './jobs/live-show-recurrence.js'
 import { processEmbedCoverBackfillJob } from './jobs/embed-cover-backfill.js'
 import { processImageRenditionsBackfillJob } from './jobs/image-renditions-backfill.js'
+import { closeSharedRedis } from './lib/redis.js'
 import { processImageOriginalsCleanupJob } from './jobs/image-originals-cleanup.js'
 import { processCronRunRetentionJob } from './jobs/cron-run-retention.js'
 import { processAuthRowRetentionJob } from './jobs/auth-row-retention.js'
@@ -394,6 +395,7 @@ process.on('SIGTERM', async () => {
   clearInterval(heartbeatInterval)
   clearInterval(pruneStaleWorkersInterval)
   await worker.close()
+  await closeSharedRedis()
   await prisma.$disconnect()
   process.exit(0)
 })

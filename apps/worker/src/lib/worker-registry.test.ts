@@ -3,8 +3,6 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const mockConnect = vi.fn()
-const mockQuit = vi.fn()
 const mockSAdd = vi.fn()
 const mockHSet = vi.fn()
 const mockLPush = vi.fn()
@@ -14,12 +12,8 @@ const mockHGetAll = vi.fn()
 const mockSRem = vi.fn()
 const mockDel = vi.fn()
 
-vi.mock('redis', () => ({
-  createClient: vi.fn(() => ({
-    isOpen: true,
-    on: vi.fn(),
-    connect: mockConnect.mockResolvedValue(undefined),
-    quit: mockQuit.mockResolvedValue(undefined),
+vi.mock('./redis.js', () => ({
+  getSharedRedis: async () => ({
     sAdd: mockSAdd,
     hSet: mockHSet,
     lPush: mockLPush,
@@ -28,7 +22,7 @@ vi.mock('redis', () => ({
     hGetAll: mockHGetAll,
     sRem: mockSRem,
     del: mockDel,
-  })),
+  }),
 }))
 
 import {

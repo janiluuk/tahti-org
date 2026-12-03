@@ -10,13 +10,8 @@ const { redisSet, redisMGet, stopChannel, endBroadcast } = vi.hoisted(() => ({
   endBroadcast: vi.fn(),
 }))
 
-vi.mock('redis', () => ({
-  createClient: () => ({
-    connect: async () => undefined,
-    quit: async () => undefined,
-    set: redisSet,
-    mGet: redisMGet,
-  }),
+vi.mock('./redis.js', () => ({
+  getSharedRedis: async () => ({ set: redisSet, mGet: redisMGet }),
 }))
 vi.mock('./orchestrator.js', () => ({ stopOrchestratorChannel: stopChannel }))
 vi.mock('@tahti/shared/broadcast-end', () => ({ endBroadcast }))

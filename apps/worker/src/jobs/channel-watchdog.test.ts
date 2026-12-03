@@ -19,10 +19,8 @@ vi.mock('../lib/hls-segment-age.js', () => ({
 }))
 
 const restartTimestamps: number[] = []
-vi.mock('redis', () => ({
-  createClient: () => ({
-    connect: async () => undefined,
-    quit: async () => undefined,
+vi.mock('../lib/redis.js', () => ({
+  getSharedRedis: async () => ({
     zAdd: async () => {
       restartTimestamps.push(Date.now())
     },

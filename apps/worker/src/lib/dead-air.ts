@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { PrismaClient } from '@tahti/db'
-import { createClient } from 'redis'
 import { broadcastSessionLogFields } from '@tahti/shared'
 import { endBroadcast } from '@tahti/shared/broadcast-end'
 import { stopOrchestratorChannel } from './orchestrator.js'
+import { getSharedRedis } from './redis.js'
 
 /**
  * How long a channel shut down for dead air stays off before the fallback
@@ -17,10 +17,6 @@ export const DEAD_AIR_COOLDOWN_SEC = parseInt(
   10,
 )
 
-function redisUrl(): string {
-  return process.env.REDIS_URL ?? 'redis://localhost:6379'
-}
-
 export function deadAirKey(channelId: string): string {
   return `channel:dead-air:${channelId}`
 }
@@ -28,14 +24,9 @@ export function deadAirKey(channelId: string): string {
 /** Channel ids that are still in their dead-air cooldown. */
 export async function channelsInDeadAirCooldown(channelIds: string[]): Promise<Set<string>> {
   if (channelIds.length === 0) return new Set()
-  const client = createClient({ url: redisUrl() })
-  await client.connect()
-  try {
-    const flags = await client.mGet(channelIds.map(deadAirKey))
-    return new Set(channelIds.filter((_, i) => flags[i] !== null))
-  } finally {
-    await client.quit().catch(() => undefined)
-  }
+  const client = await getSharedRedis()
+  const flags = await client.mGet(channelIds.map(deadAirKey))
+  return new Set(channelIds.filter((_, i) => flags[i] !== null))
 }
 
 async function takeRotationOffAir(
@@ -73,15 +64,10 @@ export async function shutDownDeadAirChannel(
 ): Promise<void> {
   await takeRotationOffAir(prisma, channel.id, channel.broadcastId)
 
-  const client = createClient({ url: redisUrl() })
-  await client.connect()
-  try {
-    await client.set(deadAirKey(channel.id), new Date().toISOString(), {
-      EX: DEAD_AIR_COOLDOWN_SEC,
-    })
-  } finally {
-    await client.quit().catch(() => undefined)
-  }
+  const client = await getSharedRedis()
+  await client.set(deadAirKey(channel.id), new Date().toISOString(), {
+    EX: DEAD_AIR_COOLDOWN_SEC,
+  })
 
   console.warn(
     JSON.stringify({

@@ -7,24 +7,29 @@ import { mkdtemp, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
-const mockConnect = vi.fn()
-const mockQuit = vi.fn()
-const mockGet = vi.fn()
-const mockSet = vi.fn()
-const mockIncrBy = vi.fn()
-const mockExpire = vi.fn()
-const mockSAdd = vi.fn()
+const { mockGetRedis, mockHIncrBy, mockGet, mockSet, mockIncrBy, mockExpire, mockSAdd } =
+  vi.hoisted(() => ({
+    mockGetRedis: vi.fn(),
+    mockHIncrBy: vi.fn(),
+    mockGet: vi.fn(),
+    mockSet: vi.fn(),
+    mockIncrBy: vi.fn(),
+    mockExpire: vi.fn(),
+    mockSAdd: vi.fn(),
+  }))
 
-vi.mock('redis', () => ({
-  createClient: vi.fn(() => ({
-    connect: mockConnect.mockResolvedValue(undefined),
-    quit: mockQuit.mockResolvedValue(undefined),
-    get: mockGet,
-    set: mockSet,
-    incrBy: mockIncrBy,
-    expire: mockExpire,
-    sAdd: mockSAdd,
-  })),
+vi.mock('../lib/redis.js', () => ({
+  getSharedRedis: async () => {
+    mockGetRedis()
+    return {
+      get: mockGet,
+      set: mockSet,
+      incrBy: mockIncrBy,
+      expire: mockExpire,
+      sAdd: mockSAdd,
+      hIncrBy: mockHIncrBy,
+    }
+  },
 }))
 
 import { processHlsCaddyEgressSyncJob } from './hls-caddy-egress-sync.js'
@@ -41,7 +46,7 @@ describe('processHlsCaddyEgressSyncJob', () => {
   it('no-ops when log path is unset', async () => {
     const summary = await processHlsCaddyEgressSyncJob({} as Job)
     expect(summary).toEqual({ lines: 0, bytes: 0 })
-    expect(mockConnect).not.toHaveBeenCalled()
+    expect(mockGetRedis).not.toHaveBeenCalled()
   })
 
   it('increments redis counters and adds anonymized listener ids from log lines', async () => {
