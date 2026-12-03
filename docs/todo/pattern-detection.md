@@ -18,7 +18,7 @@ reciprocal rings) as heuristic flags for board review — no silent docking.
 ## Leftovers
 
 - [x] Artist notification when a channel is flagged (`PATTERN_FRAUD_FLAGGED`, FI + EN, links to Help)
-- [ ] Formal appeal workflow
+- [x] Formal appeal workflow (`PatternFraudAppeal` + `/api/me/pattern-fraud-appeals` + board list/patch)
 - [ ] Threshold tuning after real production data
-- [ ] Player board UI to surface `anomalies` (sibling tahti-player PR)
+- [ ] Player board UI to surface `anomalies` (sibling; Help + Studio Fans pointer shipped)
 - [x] Marketing `website/index.html` — dropped “(building)”; four detectors + human-review copy

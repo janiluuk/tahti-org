@@ -40,6 +40,8 @@ import adminGovernanceCorrectionRoutes from '../routes/admin/governance-correcti
 import adminGovernanceOverviewRoutes from '../routes/admin/governance-overview.js'
 import adminReportsRoutes from '../routes/admin/reports.js'
 import adminContentReportRoutes from '../routes/admin/content-reports.js'
+import adminPatternFraudAppealsRoutes from '../routes/admin/pattern-fraud-appeals.js'
+import myPatternFraudAppealsRoutes from '../routes/me/pattern-fraud-appeals.js'
 import adminFeatureRequestRoutes from '../routes/admin/feature-requests.js'
 import adminAuditRoutes from '../routes/admin/audit.js'
 import adminLogsRoutes from '../routes/admin/logs.js'
@@ -94,6 +96,8 @@ export async function registerAdminRoutes(fastify: FastifyInstance): Promise<voi
   await fastify.register(adminGovernanceOverviewRoutes)
   await fastify.register(adminReportsRoutes)
   await fastify.register(adminContentReportRoutes)
+  await fastify.register(adminPatternFraudAppealsRoutes)
+  await fastify.register(myPatternFraudAppealsRoutes)
   await fastify.register(adminFeatureRequestRoutes)
   await fastify.register(adminAuditRoutes)
   await fastify.register(adminLogsRoutes)

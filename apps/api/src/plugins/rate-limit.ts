@@ -15,6 +15,7 @@ import {
   usesAuthRateLimit,
   editorRateLimitTier,
   isBulkImportRoute,
+  isReleaseMutationRoute,
 } from '../lib/rate-limit-routes.js'
 
 interface RateLimitConfig {
@@ -181,6 +182,26 @@ const rateLimitPlugin: FastifyPluginAsync = async (fastify) => {
       if (!ok) {
         return reply.status(429).send({
           error: 'Too many bulk import requests',
+          retryAfterSec: resetSec,
+        })
+      }
+      return
+    }
+
+    if (isReleaseMutationRoute(request.url, request.method)) {
+      const limit = {
+        max: config.rateLimit.releaseMutationMaxPerMin,
+        windowSec: 60,
+        keyPrefix: 'release-mut',
+      }
+      const { ok, remaining, resetSec } = await checkLimit(ip, request.url, limit).catch(() =>
+        rateLimitWhenRedisUnavailable(config.rateLimit.redisFailOpen, limit.windowSec),
+      )
+      reply.header('X-RateLimit-Remaining', remaining)
+      reply.header('X-RateLimit-Reset', resetSec)
+      if (!ok) {
+        return reply.status(429).send({
+          error: 'Too many release edits',
           retryAfterSec: resetSec,
         })
       }

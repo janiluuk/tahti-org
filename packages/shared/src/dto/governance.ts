@@ -495,6 +495,7 @@ export const AssociationProfileSchema = z.object({
   contactEmail: z.string().nullable(),
   postalAddress: z.string().nullable(),
   website: z.string().nullable(),
+  signatories: z.string().nullable(),
   updatedAt: z.coerce.date().nullable(),
   // Auditors and operations inspectors whose term covers today.
   auditors: GovernanceAuditorListSchema,
@@ -514,6 +515,7 @@ export const PatchAssociationProfileSchema = z
     contactEmail: z.string().trim().email().max(200).nullable(),
     postalAddress: z.string().trim().min(1).max(500).nullable(),
     website: z.string().trim().url().max(500).nullable(),
+    signatories: z.string().trim().min(1).max(2000).nullable(),
   })
   .partial()
   .refine((body) => Object.keys(body).length > 0, 'Nothing to change')

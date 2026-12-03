@@ -1125,6 +1125,8 @@ model User {
   accountRestrictions            AccountRestriction[]            @relation("AccountRestrictionUser")
   accountRestrictionsIssued      AccountRestriction[]            @relation("AccountRestrictionIssuedBy")
   missedLiveShowFlagsResolved    MissedLiveShowFlag[]            @relation("MissedLiveShowFlagResolvedBy")
+  patternFraudAppeals            PatternFraudAppeal[]            @relation("PatternFraudAppealArtist")
+  patternFraudAppealsResolved    PatternFraudAppeal[]            @relation("PatternFraudAppealResolvedBy")
   boardResolutionsCreated        BoardResolution[]
   annualReportsGenerated         AnnualReport[]
   governanceMeetingsCreated      GovernanceMeeting[]
@@ -1828,6 +1830,7 @@ model Channel {
   scheduledLiveShows     ScheduledLiveShow[]
   broadcastShowDraft     BroadcastShowDraft?
   missedLiveShowFlags    MissedLiveShowFlag[]
+  patternFraudAppeals    PatternFraudAppeal[]
   announcements          ChannelAnnouncement[]
   chatBans               ChatBan[]
   chatMessages           ChatMessage[]
@@ -2293,6 +2296,32 @@ model MissedLiveShowFlag {
   @@schema("admin")
 }
 
+/// Artist appeal after a PATTERN_FRAUD_FLAGGED notification. Board reviews;
+/// nothing is docked automatically — humans decide before ledger changes.
+model PatternFraudAppeal {
+  id             String              @id @default(cuid())
+  artistId       String
+  artist         User                @relation("PatternFraudAppealArtist", fields: [artistId], references: [id], onDelete: Cascade)
+  channelId      String
+  channel        Channel             @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  /// Same codes as packages/ledger pattern detection (BATCH_ACCOUNTS, …).
+  code           String
+  body           String
+  status         ContentReportStatus @default(OPEN)
+  resolvedById   String?
+  resolvedBy     User?               @relation("PatternFraudAppealResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolutionNote String?
+  resolvedAt     DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([artistId, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([channelId])
+  @@index([resolvedById])
+  @@schema("admin")
+}
+
 /// Per-broadcast green room invite — access to the artist's PREVIEW stream before go-live.
 model BroadcastGreenRoomInvite {
   id          String                @id @default(cuid())
@@ -2730,6 +2759,7 @@ model ChatMessage {
   @@index([createdAt])
   @@index([userId, createdAt])
   @@index([channelId, createdAt(sort: Desc)])
+  @@index([removedAt])
   @@schema("chat")
 }
 
@@ -2997,6 +3027,9 @@ model AssociationProfile {
   contactEmail   String?
   postalAddress  String?
   website        String?
+  /// Who may sign for the association (nimenkirjoittajat), as registered —
+  /// free-form so board can mirror PRH wording.
+  signatories    String?
   updatedById    String?
   updatedAt      DateTime @updatedAt
 

@@ -75,6 +75,7 @@ describe('association profile', () => {
       contactEmail: null,
       postalAddress: null,
       website: null,
+      signatories: null,
       updatedAt: null,
       auditors: [],
     })
@@ -99,11 +100,18 @@ describe('association profile', () => {
       contactEmail: 'hallitus@tahti.live',
       website: 'https://tahti.live',
       registerNumber: null,
+      signatories: null,
     })
     expect(profile.updatedAt).not.toBeNull()
 
-    await edit({ website: null })
-    expect((await read()).json().website).toBeNull()
+    await edit({
+      website: null,
+      signatories: 'Chair alone, or Chair together with the Treasurer',
+    })
+    expect((await read()).json()).toMatchObject({
+      website: null,
+      signatories: 'Chair alone, or Chair together with the Treasurer',
+    })
 
     const audits = await prisma.auditLog.findMany({
       where: { action: 'ASSOCIATION_PROFILE_UPDATE' },
@@ -112,7 +120,7 @@ describe('association profile', () => {
     expect(audits.slice(-3).map((a) => a.meta)).toEqual([
       { changed: ['name', 'businessId', 'domicile', 'contactEmail'] },
       { changed: ['website'] },
-      { changed: ['website'] },
+      { changed: ['website', 'signatories'] },
     ])
   })
 

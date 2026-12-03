@@ -29,6 +29,17 @@ export function isBulkImportRoute(url: string, method: string): boolean {
   return method === 'POST' && path === '/api/me/releases/import'
 }
 
+const RELEASE_MUTATION_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE'])
+
+/** Studio release edits (create / patch / publish / tracks) share a dedicated
+ * bucket so ordinary page GETs do not starve a legitimate batch upload session. */
+export function isReleaseMutationRoute(url: string, method: string): boolean {
+  if (!RELEASE_MUTATION_METHODS.has(method)) return false
+  const path = url.split('?')[0] ?? url
+  if (!path.startsWith('/api/me/releases')) return false
+  return !isBulkImportRoute(path, method)
+}
+
 export type EditorRateLimitTier = 'heavy' | 'draft'
 
 /** Expensive ffmpeg enqueue + autosave storm protection for sound editor. */

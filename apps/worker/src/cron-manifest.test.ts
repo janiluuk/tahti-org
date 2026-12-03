@@ -88,6 +88,8 @@ describe('WORKER_CRON_JOBS', () => {
       'image-originals-cleanup',
       'cron-run-retention',
       'auth-row-retention',
+      'notification-read-retention',
+      'chat-removed-retention',
     ])
   })
 })
