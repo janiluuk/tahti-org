@@ -8,11 +8,16 @@
 
 Environment overrides:
 
-| Variable                     | Default | Meaning                                                                           |
-| ---------------------------- | ------- | --------------------------------------------------------------------------------- |
-| `RATE_LIMIT_API_MAX`         | `120`   | Max requests per IP per minute (general API)                                      |
-| `RATE_LIMIT_AUTH_MAX`        | `10`    | Max requests per IP per minute (register, login, chat), counted in its own bucket |
-| `RATE_LIMIT_REDIS_FAIL_OPEN` | `true`  | When Redis is down, allow traffic (`true`) or reject (`false`)                    |
+| Variable                          | Default | Meaning                                                                           |
+| --------------------------------- | ------- | --------------------------------------------------------------------------------- |
+| `RATE_LIMIT_API_MAX`              | `120`   | Max requests per IP per minute (general API)                                      |
+| `RATE_LIMIT_AUTH_MAX`             | `10`    | Max requests per IP per minute (register, login, chat), counted in its own bucket |
+| `RATE_LIMIT_RELEASE_MUTATION_MAX` | `180`   | Max `/api/me/releases/**` mutations per IP per minute (own bucket)                |
+| `RATE_LIMIT_REDIS_FAIL_OPEN`      | `true`  | When Redis is down, allow traffic (`true`) or reject (`false`)                    |
+
+Compose / Swarm stack defaults set `RATE_LIMIT_REDIS_FAIL_OPEN=false` (fail closed).
+Release studio writes use a dedicated `release-mut` bucket so page GETs do not
+starve a legitimate multi-release edit session.
 
 ## Download engagement limits (`archive` + `release` downloads)
 

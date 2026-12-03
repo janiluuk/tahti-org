@@ -2,7 +2,12 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import { describe, expect, it } from 'vitest'
-import { usesAuthRateLimit, editorRateLimitTier } from './rate-limit-routes.js'
+import {
+  usesAuthRateLimit,
+  editorRateLimitTier,
+  isReleaseMutationRoute,
+  isBulkImportRoute,
+} from './rate-limit-routes.js'
 
 describe('usesAuthRateLimit', () => {
   it('treats register and login POST as auth routes', () => {
@@ -55,5 +60,16 @@ describe('editorRateLimitTier', () => {
     expect(editorRateLimitTier('/api/me/sound/x/editor/draft', 'PATCH')).toBe('draft')
     expect(editorRateLimitTier('/api/me/sound/x/editor/draft', 'GET')).toBeNull()
     expect(editorRateLimitTier('/api/me/sound/x/editor/source', 'GET')).toBeNull()
+  })
+})
+
+describe('isReleaseMutationRoute', () => {
+  it('isolates release writes from the general API bucket', () => {
+    expect(isReleaseMutationRoute('/api/me/releases', 'POST')).toBe(true)
+    expect(isReleaseMutationRoute('/api/me/releases/abc/visual', 'PATCH')).toBe(true)
+    expect(isReleaseMutationRoute('/api/me/releases/abc', 'DELETE')).toBe(true)
+    expect(isReleaseMutationRoute('/api/me/releases', 'GET')).toBe(false)
+    expect(isBulkImportRoute('/api/me/releases/import', 'POST')).toBe(true)
+    expect(isReleaseMutationRoute('/api/me/releases/import', 'POST')).toBe(false)
   })
 })

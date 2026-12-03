@@ -105,7 +105,9 @@ override `TAHTI_RADIO_AUDIO_URL` / legacy `TAHTI_RADIO_HLS_URL`). The sibling
 bot (`../tahti-radio-discord-bot`) defaults to a curated YouTube `tracks.txt`
 playlist via yt-dlp. When `TAHTI_RADIO_AUDIO_URL` is set on the bot process,
 it plays that HLS/direct URL instead (ffmpeg decodes `.m3u8` directly — no
-yt-dlp). Wire the same env into the `radio-discord-bot` Compose service.
+yt-dlp). Wire the same env into the `radio-discord-bot` Compose service
+(example in `infra/docker-compose.stack.yml` and `infra/stack.env.example`:
+`# TAHTI_RADIO_AUDIO_URL=https://stream.example/hls/live.m3u8`).
 
 Do not “fix” Discord playout by pointing the bot at `GET /api/v1/radio`.
 

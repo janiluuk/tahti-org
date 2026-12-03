@@ -1,3 +1,18 @@
+## 2026-12-03 — Next 50 (org): appeals, retention, cookies, ops scripts
+
+With tahti-player `next-50-batch-2026-12.md` / `feat/next-50-slices`:
+- Pattern-fraud appeal API (`PatternFraudAppeal`, `/api/me|admin/pattern-fraud-appeals`).
+- `notification-read-retention` + `chat-removed-retention` on `light-daily`; association `signatories`; release batch mutation rate tune.
+- CSRF/session cookie docs (`docs/technical/csrf-and-session-cookies.md`); MinIO image-originals CORS; Discord radio audio env example.
+- Ops: `dedupe-beta-sound-mp3s.ts` (applied on prod), Selects Fill→Replace dry-run, `assert-app-url-apex.sh`, restore-test cleanup + backup.sh guard; `tools/experiments/` note for deforum.
+- Folded `admin-cli-consolidation.md` (tahti-ops only). Rate-limit fail-closed + fallback pool cap already in place.
+
+## 2026-12-03 — Operator CLI is tahti-ops (fold admin-cli)
+
+Settled: do not build `tahti-admin` in this repo. Operator scripts stay under
+`scripts/` as shims/hints; the CLI surface is sibling `tahti-ops`. Folded
+`admin-cli-consolidation.md`. See DECISIONS 2026-12-03.
+
 # Todo history
 
 Completed work lands here — **append, never overwrite**. Active work stays in `docs/todo/*.md`

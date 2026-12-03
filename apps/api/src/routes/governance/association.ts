@@ -29,6 +29,7 @@ const FIELDS = [
   'contactEmail',
   'postalAddress',
   'website',
+  'signatories',
 ] as const
 
 const AUDITOR_SELECT = {

@@ -293,6 +293,8 @@ export const config = {
   rateLimit: {
     apiMaxPerMin: parseInt(process.env.RATE_LIMIT_API_MAX ?? '120', 10),
     authMaxPerMin: parseInt(process.env.RATE_LIMIT_AUTH_MAX ?? '10', 10),
+    /** Dedicated bucket for /api/me/releases mutations (batch studio edits). */
+    releaseMutationMaxPerMin: parseInt(process.env.RATE_LIMIT_RELEASE_MUTATION_MAX ?? '180', 10),
     /** When true (default), allow requests if Redis is unreachable. */
     redisFailOpen: process.env.RATE_LIMIT_REDIS_FAIL_OPEN !== 'false',
   },

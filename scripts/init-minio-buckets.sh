@@ -49,6 +49,13 @@ blue "Setting public-read on covers/ (artwork, avatars — public assets)"
 mc anonymous set download tahti/covers
 green "covers: public-read"
 
+# Browser crop editor uploads originals/ via presigned PUT against the tahti
+# bucket — MinIO CORS is bucket-scoped (not prefix-scoped).
+blue "Setting CORS on tahti/ (originals/ + other browser PUTs)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+mc cors set tahti/tahti "$SCRIPT_DIR/../infra/stack/minio-cors-tahti.json"
+green "tahti: CORS for browser originals uploads"
+
 # hls-live is served via Caddy (not directly from MinIO), so no public access needed.
 # audio, recordings, backups: private — API serves via presigned URLs.
 

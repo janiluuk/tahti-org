@@ -211,6 +211,9 @@ backup_restore_test() {
   MINIO_ALIAS="${MINIO_ALIAS:-tahti}"
   BACKUP_BUCKET="${BACKUP_BUCKET:-backups}"
 
+  # Drop leftovers from interrupted runs before starting another container.
+  docker ps -aq --filter "name=tahti-restore-test-" | xargs -r docker rm -f >/dev/null 2>&1 || true
+
   # The trap runs after this function returns, when its locals are gone, so
   # it carries the container name itself.
   trap "docker rm -f '${TEMP_CONTAINER}' >/dev/null 2>&1 || true" EXIT
