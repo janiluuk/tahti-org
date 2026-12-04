@@ -11,6 +11,7 @@ import {
   IdParamSchema,
   PostFeatureRequestCommentSchema,
   VoteFeatureRequestResponseSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -70,6 +71,7 @@ const featureRequestsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireMember,
       schema: {
         tags: ['governance'],
+        body: openApiBody(CreateFeatureRequestSchema, 'CreateFeatureRequest'),
         response: openApiResponses([
           { status: 201, schema: FeatureRequestSummarySchema, name: 'FeatureRequestCreated' },
         ]),
@@ -245,6 +247,7 @@ const featureRequestsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireMember,
       schema: {
         tags: ['governance'],
+        body: openApiBody(PostFeatureRequestCommentSchema, 'PostFeatureRequestComment'),
         response: openApiResponses([
           { status: 201, schema: FeatureRequestCommentSchema, name: 'FeatureRequestComment' },
         ]),

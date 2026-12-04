@@ -9,6 +9,7 @@ import {
   MemberGovernanceAgendaItemListSchema,
   PatchGovernanceAgendaItemSchema,
   ReorderGovernanceAgendaItemsSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -125,6 +126,7 @@ const agendaItemRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(CreateGovernanceAgendaItemSchema, 'CreateGovernanceAgendaItem'),
         response: openApiResponses([
           {
             status: 201,
@@ -190,6 +192,7 @@ const agendaItemRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(PatchGovernanceAgendaItemSchema, 'PatchGovernanceAgendaItem'),
         response: openApiResponse(GovernanceAgendaItemListSchema.element, 'GovernanceAgendaItem'),
       },
     },
@@ -239,6 +242,7 @@ const agendaItemRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(ReorderGovernanceAgendaItemsSchema, 'ReorderGovernanceAgendaItems'),
         response: openApiResponse(GovernanceAgendaItemListSchema, 'GovernanceAgendaItemList'),
       },
     },

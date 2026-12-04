@@ -10,6 +10,7 @@ import {
   GovernanceAuditorListSchema,
   IdParamSchema,
   PatchAssociationProfileSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -79,6 +80,7 @@ const associationRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(PatchAssociationProfileSchema, 'PatchAssociationProfile'),
         response: openApiResponse(AssociationProfileSchema, 'AssociationProfile'),
       },
     },
@@ -142,6 +144,7 @@ const associationRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(CreateGovernanceAuditorSchema, 'CreateGovernanceAuditor'),
         response: openApiResponses([
           {
             status: 201,
@@ -184,6 +187,7 @@ const associationRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(EndGovernanceAuditorTermSchema, 'EndGovernanceAuditorTerm'),
         response: openApiResponse(GovernanceAuditorListSchema.element, 'GovernanceAuditor'),
       },
     },

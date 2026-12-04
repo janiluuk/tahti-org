@@ -14,6 +14,7 @@ import {
   DiscussionTopicListSchema,
   DiscussionPostRemovedSchema,
   IdParamSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -216,6 +217,7 @@ const discussionRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireMember,
       schema: {
         tags: ['governance'],
+        body: openApiBody(CreateDiscussionPostSchema, 'CreateDiscussionPost'),
         response: openApiResponses([
           { status: 201, schema: DiscussionPostViewSchema, name: 'DiscussionPost' },
         ]),
@@ -283,6 +285,7 @@ const discussionRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireMember,
       schema: {
         tags: ['governance'],
+        body: openApiBody(SetDiscussionFollowSchema, 'SetDiscussionFollow'),
         response: openApiResponse(DiscussionParticipationSchema, 'DiscussionParticipation'),
       },
     },
@@ -320,6 +323,7 @@ const discussionRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireMember,
       schema: {
         tags: ['governance'],
+        body: openApiBody(SetDiscussionMuteSchema, 'SetDiscussionMute'),
         response: openApiResponse(DiscussionParticipationSchema, 'DiscussionParticipation'),
       },
     },

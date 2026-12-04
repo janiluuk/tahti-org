@@ -20,11 +20,11 @@ short-lived signed URL or cookie the API minted after an auth/visibility check.
 
 ## Options
 
-| Option | Idea | Pros | Cons |
-| --- | --- | --- | --- |
-| A. Query-signed playlist + segment rewrite | API returns `?sig=&exp=` playlist URL; nginx `secure_link` (or equivalent) validates; playlist body rewrites segment URLs with the same sig | CDN-friendly; no app cookie on every segment | Playlist rewriter must stay in sync with segment naming; clock skew |
-| B. Cookie after `GET /api/me/.../hls-ticket` | Auth endpoint sets HttpOnly cookie scoped to the media host; nginx checks cookie | Browser players send cookies automatically | Cross-host cookie (`media.` vs `api.`); mobile/embed players harder |
-| C. Edge Worker validates JWT on every GET | Cloudflare (or similar) verifies a bearer/query JWT | Flexible claims (broadcast id, fan tier) | Extra hop; cold-start; ops for key rotation |
+| Option                                       | Idea                                                                                                                                        | Pros                                         | Cons                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------- |
+| A. Query-signed playlist + segment rewrite   | API returns `?sig=&exp=` playlist URL; nginx `secure_link` (or equivalent) validates; playlist body rewrites segment URLs with the same sig | CDN-friendly; no app cookie on every segment | Playlist rewriter must stay in sync with segment naming; clock skew |
+| B. Cookie after `GET /api/me/.../hls-ticket` | Auth endpoint sets HttpOnly cookie scoped to the media host; nginx checks cookie                                                            | Browser players send cookies automatically   | Cross-host cookie (`media.` vs `api.`); mobile/embed players harder |
+| C. Edge Worker validates JWT on every GET    | Cloudflare (or similar) verifies a bearer/query JWT                                                                                         | Flexible claims (broadcast id, fan tier)     | Extra hop; cold-start; ops for key rotation                         |
 
 ## Recommendation
 
@@ -49,17 +49,19 @@ signer; prefer MinIO presign for single-file downloads.
 
 - [x] Spike decision recorded in `docs/DECISIONS.md` (2026-12-04)
 - [x] API signer: `apps/api/src/lib/private-hls-signed-url.ts` (nginx
-  `secure_link_md5` compatible `md5` + `expires`); owner channel payload
-  and `/api/me/stream-settings` sign when `PRIVATE_HLS_SIGNING_SECRET` is set
+      `secure_link_md5` compatible `md5` + `expires`); owner channel payload
+      and `/api/me/stream-settings` sign when `PRIVATE_HLS_SIGNING_SECRET` is set
 - [x] Edge auth endpoint: `GET /internal/hls-auth` (Caddy `forward_auth`);
-  PUBLIC open, PRIVATE requires valid `md5`+`expires` (playlist signature
-  also covers sibling segments). Commented sketch in `infra/Caddyfile`.
-- [ ] Edge: uncomment `forward_auth` on `stream.tahti.live` + playlist body
-  rewrite so relative segments keep `?md5=&expires=`
+      PUBLIC open, PRIVATE requires valid `md5`+`expires` (playlist signature
+      also covers sibling segments). Commented sketch in `infra/Caddyfile`.
+- [x] Playlist stamp helper: `stampPrivateHlsPlaylistBody` (relative + absolute
+      segment lines get `?md5=&expires=`)
+- [ ] Edge: uncomment `forward_auth` on `stream.tahti.live` + wire playlist
+      body rewrite (helper ready; Caddy response filter or API proxy)
 - [ ] One PRIVATE show plays in Go live preview with a signed playlist and
-  rejects an unsigned GET
+      rejects an unsigned GET
 - [x] No change to PUBLIC stream URLs or cache keys (signing is owner-only,
-  gated by env)
+      gated by env)
 
 ## Edge sketch (not deployed)
 

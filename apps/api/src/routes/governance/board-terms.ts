@@ -9,6 +9,7 @@ import {
   EndGovernanceBoardTermSchema,
   GovernanceBoardTermListSchema,
   IdParamSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -93,6 +94,7 @@ const boardTermRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(CreateGovernanceBoardTermSchema, 'CreateGovernanceBoardTerm'),
         response: openApiResponses([
           {
             status: 201,
@@ -160,6 +162,7 @@ const boardTermRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(EndGovernanceBoardTermSchema, 'EndGovernanceBoardTerm'),
         response: openApiResponse(GovernanceBoardTermListSchema.element, 'GovernanceBoardTerm'),
       },
     },

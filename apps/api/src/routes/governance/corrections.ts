@@ -7,6 +7,7 @@ import {
   GovernanceCorrectionItemSchema,
   GovernanceCorrectionListSchema,
   IdParamSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -55,6 +56,7 @@ const correctionRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireMember,
       schema: {
         tags: ['governance'],
+        body: openApiBody(CreateGovernanceCorrectionSchema, 'CreateGovernanceCorrection'),
         response: openApiResponses([
           { status: 201, schema: GovernanceCorrectionItemSchema, name: 'GovernanceCorrection' },
         ]),
