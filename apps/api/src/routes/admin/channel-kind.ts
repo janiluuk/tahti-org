@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { parseRouteParams, SlugParamSchema } from '@tahti/shared'
+import { openApiBody, parseRouteParams, SlugParamSchema } from '@tahti/shared'
 import { notifyUserOfBoardAccountChange } from '@tahti/db'
 import { z } from 'zod'
 import { requireBoard } from '../../plugins/auth.js'
@@ -22,6 +22,7 @@ const adminChannelKindRoutes: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['admin'],
         description: "Set a channel's kind (ARTIST or RADIO)",
+        body: openApiBody(ChannelKindPatchSchema, 'ChannelKindPatch'),
       },
     },
     async (request, reply) => {

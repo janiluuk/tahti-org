@@ -10,6 +10,7 @@ import {
   AdminBetaRejectResponseSchema,
   AdminBetaResendSetupResponseSchema,
   BetaApplicationIdParamSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
   safeDisplayName,
@@ -111,6 +112,7 @@ const adminBetaRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(AdminBetaApproveSchema, 'AdminBetaApproveBody'),
         response: openApiResponse(AdminBetaApproveResponseSchema, 'AdminBetaApprove'),
       },
     },
