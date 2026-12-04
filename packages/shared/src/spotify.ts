@@ -2,14 +2,19 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 /**
- * Mixed-source collections brief: Spotify search + embed.
- * Search/catalog browsing uses an app-level Client Credentials Grant token —
- * never a per-user OAuth login. We never fetch or store Spotify audio; every
- * track this module returns is a reference (URI) for an official embed.
+ * Mixed-source collections brief: Spotify search + embed, plus Listen-widget
+ * user OAuth helpers for listing the caller's playlists. Catalog browsing uses
+ * an app-level Client Credentials Grant; "your playlists" uses Authorization
+ * Code. We never fetch or store Spotify audio; every track this module returns
+ * is a reference (URI) for an official embed.
  */
 
 const SPOTIFY_TOKEN_URL = 'https://accounts.spotify.com/api/token'
 const SPOTIFY_API_BASE = 'https://api.spotify.com/v1'
+const SPOTIFY_AUTHORIZE_URL = 'https://accounts.spotify.com/authorize'
+
+/** Scopes for Listen "your playlists" (private + collaborative). */
+export const SPOTIFY_PLAYLIST_OAUTH_SCOPE = 'playlist-read-private playlist-read-collaborative'
 
 /** Spotify cover-art CDN — the only host the image proxy route is allowed to fetch from. */
 export const SPOTIFY_IMAGE_CDN_HOST = 'i.scdn.co'
@@ -244,4 +249,150 @@ export async function getSpotifyPlaylistTracks(
     if (tracks.length >= limit) break
   }
   return tracks
+}
+
+export interface SpotifyUserToken {
+  accessToken: string
+  refreshToken: string | null
+  expiresAt: number
+}
+
+export function buildSpotifyAuthorizeUrl(params: {
+  clientId: string
+  redirectUri: string
+  state: string
+  scope?: string
+}): string {
+  const url = new URL(SPOTIFY_AUTHORIZE_URL)
+  url.searchParams.set('client_id', params.clientId)
+  url.searchParams.set('response_type', 'code')
+  url.searchParams.set('redirect_uri', params.redirectUri)
+  url.searchParams.set('state', params.state)
+  url.searchParams.set('scope', params.scope ?? SPOTIFY_PLAYLIST_OAUTH_SCOPE)
+  url.searchParams.set('show_dialog', 'false')
+  return url.toString()
+}
+
+export async function exchangeSpotifyAuthCode(
+  config: SpotifyOAuthConfig & { redirectUri: string },
+  code: string,
+): Promise<SpotifyUserToken> {
+  const basic = Buffer.from(`${config.clientId}:${config.clientSecret}`).toString('base64')
+  const res = await fetch(SPOTIFY_TOKEN_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Authorization: `Basic ${basic}`,
+    },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: config.redirectUri,
+    }),
+  })
+  if (!res.ok) throw new Error('Spotify token exchange failed')
+  const data = (await res.json()) as {
+    access_token?: string
+    refresh_token?: string
+    expires_in?: number
+  }
+  if (!data.access_token) throw new Error('No access token in Spotify token response')
+  return {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token ?? null,
+    expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000,
+  }
+}
+
+export async function refreshSpotifyUserToken(
+  config: SpotifyOAuthConfig,
+  refreshToken: string,
+): Promise<SpotifyUserToken> {
+  const basic = Buffer.from(`${config.clientId}:${config.clientSecret}`).toString('base64')
+  const res = await fetch(SPOTIFY_TOKEN_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Authorization: `Basic ${basic}`,
+    },
+    body: new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+    }),
+  })
+  if (!res.ok) throw new Error('Spotify token refresh failed')
+  const data = (await res.json()) as {
+    access_token?: string
+    refresh_token?: string
+    expires_in?: number
+  }
+  if (!data.access_token) throw new Error('No access token in Spotify refresh response')
+  return {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token ?? refreshToken,
+    expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000,
+  }
+}
+
+export interface SpotifyPlaylistSummaryResult {
+  id: string
+  title: string
+  trackCount: number
+  artworkUrl: string | null
+  permalinkUrl: string | null
+}
+
+interface RawSpotifyPlaylist {
+  id: string
+  name: string
+  tracks?: { total?: number }
+  images?: Array<{ url: string }>
+  external_urls?: { spotify?: string }
+}
+
+function mapSpotifyPlaylist(playlist: RawSpotifyPlaylist): SpotifyPlaylistSummaryResult {
+  return {
+    id: playlist.id,
+    title: playlist.name,
+    trackCount: playlist.tracks?.total ?? 0,
+    artworkUrl: playlist.images?.[0]?.url ?? null,
+    permalinkUrl:
+      playlist.external_urls?.spotify ?? `https://open.spotify.com/playlist/${playlist.id}`,
+  }
+}
+
+/** Lists playlists for the authorized user (user access token). */
+export async function listSpotifyUserPlaylists(
+  accessToken: string,
+  limit = 50,
+): Promise<SpotifyPlaylistSummaryResult[]> {
+  const playlists: SpotifyPlaylistSummaryResult[] = []
+  let path: string | null = `/me/playlists?limit=${Math.min(limit, 50)}&offset=0`
+  while (path && playlists.length < limit) {
+    const data = await spotifyApiGet<{
+      items: RawSpotifyPlaylist[]
+      next: string | null
+    }>(accessToken, path)
+    for (const item of data.items) {
+      if (!item?.id) continue
+      playlists.push(mapSpotifyPlaylist(item))
+      if (playlists.length >= limit) break
+    }
+    if (!data.next || playlists.length >= limit) break
+    const nextUrl = new URL(data.next)
+    path = `${nextUrl.pathname.replace(/^\/v1/, '')}${nextUrl.search}`
+  }
+  return playlists
+}
+
+/** Public playlist metadata (app or user token) for paste auto-name. */
+export async function getSpotifyPlaylist(
+  accessToken: string,
+  playlistId: string,
+): Promise<SpotifyPlaylistSummaryResult> {
+  const data = await spotifyApiGet<RawSpotifyPlaylist>(
+    accessToken,
+    `/playlists/${encodeURIComponent(playlistId)}?fields=id,name,tracks(total),images,external_urls`,
+  )
+  return mapSpotifyPlaylist(data)
 }

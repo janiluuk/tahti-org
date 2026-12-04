@@ -367,13 +367,17 @@ export const config = {
     oauthStateCookie: 'tahti_google_drive_oauth',
   },
   /**
-   * Mixed-source collections brief: Spotify search + embed (optional — set SPOTIFY_CLIENT_ID).
-   * App-level Client Credentials Grant only — search/catalog browsing never needs a per-user
-   * login, so there is no redirect/callback pair here (unlike bandcamp/soundcloud/googleDrive).
+   * Spotify search + embed (app token) and Listen-widget user OAuth (optional —
+   * set SPOTIFY_CLIENT_ID). User OAuth needs the redirect URI allow-listed in the
+   * Spotify Developer Dashboard.
    */
   spotify: {
     clientId: process.env.SPOTIFY_CLIENT_ID ?? '',
     clientSecret: readSecret('SPOTIFY_CLIENT_SECRET', 'SPOTIFY_CLIENT_SECRET_FILE', ''),
+    redirectUri:
+      process.env.SPOTIFY_OAUTH_REDIRECT_URI ??
+      `${process.env.API_URL ?? 'http://localhost:3001'}/api/me/spotify/oauth/callback`,
+    oauthStateCookie: 'tahti_spotify_oauth',
   },
   /** Tahti Radio Discord bot — env fallback when no DiscordBotSettings row exists. */
   discordBot: {

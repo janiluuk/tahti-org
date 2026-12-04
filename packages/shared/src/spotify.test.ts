@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  buildSpotifyAuthorizeUrl,
   parseSpotifyArtistId,
   parseSpotifyPlaylistId,
   spotifyTrackUri,
@@ -74,5 +75,19 @@ describe('spotify URI/URL parsing', () => {
   it('rejects unrelated playlist input', () => {
     expect(parseSpotifyPlaylistId('https://open.spotify.com/track/abc')).toBe(null)
     expect(parseSpotifyPlaylistId('not a playlist')).toBe(null)
+  })
+
+  it('builds a Spotify authorize URL with playlist scopes', () => {
+    const url = new URL(
+      buildSpotifyAuthorizeUrl({
+        clientId: 'cid',
+        redirectUri: 'https://api.example/callback',
+        state: 'abc',
+      }),
+    )
+    expect(url.hostname).toBe('accounts.spotify.com')
+    expect(url.searchParams.get('client_id')).toBe('cid')
+    expect(url.searchParams.get('state')).toBe('abc')
+    expect(url.searchParams.get('scope')).toContain('playlist-read-private')
   })
 })

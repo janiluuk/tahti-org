@@ -50,3 +50,31 @@ export const SpotifyProfileStatusResponseSchema = z.object({
 export const SpotifyLinkProfileRequestSchema = z.object({
   artistUrl: z.string().min(1),
 })
+
+/** One of the connected user's Spotify playlists, without its tracks. */
+export const SpotifyPlaylistSummarySchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  trackCount: z.number().int().nonnegative(),
+  artworkUrl: z.string().nullable(),
+  permalinkUrl: z.string().nullable(),
+})
+
+export const SpotifyPlaylistsResponseSchema = z.object({
+  playlists: z.array(SpotifyPlaylistSummarySchema),
+})
+
+/** Metadata for a public playlist (paste auto-name on Listen). */
+export const SpotifyPlaylistMetaSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  trackCount: z.number().int().nonnegative(),
+  artworkUrl: z.string().nullable(),
+  permalinkUrl: z.string(),
+})
+
+export const SpotifyPlaylistMetaResponseSchema = z.object({
+  playlist: SpotifyPlaylistMetaSchema,
+})
+
+export type SpotifyPlaylistSummary = z.infer<typeof SpotifyPlaylistSummarySchema>

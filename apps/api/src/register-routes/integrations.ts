@@ -11,6 +11,7 @@ import meExportPluginRoutes from '../routes/me/export-plugins.js'
 import musicbrainzRoutes from '../routes/me/musicbrainz.js'
 import spotifyImportRoutes from '../routes/imports/spotify.js'
 import spotifyProfileRoute from '../routes/me/spotify-profile.js'
+import spotifyOAuthRoutes from '../routes/me/spotify-oauth.js'
 import mixcloudEmbedImportRoutes from '../routes/imports/mixcloud-embed.js'
 import hearthisImportRoutes from '../routes/imports/hearthis.js'
 import mikseriImportRoutes from '../routes/imports/mikseri.js'
@@ -28,6 +29,7 @@ export async function registerIntegrationRoutes(fastify: FastifyInstance): Promi
   await fastify.register(musicbrainzRoutes)
   await fastify.register(spotifyImportRoutes)
   await fastify.register(spotifyProfileRoute)
+  await fastify.register(spotifyOAuthRoutes)
   await fastify.register(mixcloudEmbedImportRoutes)
   await fastify.register(hearthisImportRoutes)
   await fastify.register(mikseriImportRoutes)
