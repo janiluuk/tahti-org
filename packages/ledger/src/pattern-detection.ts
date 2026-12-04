@@ -465,7 +465,7 @@ export async function processPatternFraudScan(
         type: 'PATTERN_FRAUD_FLAGGED',
         title: copy.title,
         body: copy.body,
-        url: '/help',
+        url: `/studio/appeals?code=${flag.code}`,
       },
     })
     flagged += 1

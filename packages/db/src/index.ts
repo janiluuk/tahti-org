@@ -97,6 +97,8 @@ export {
   groupRoleChangedCopy,
   groupDeletedCopy,
   patternFraudFlaggedCopy,
+  patternFraudAppealFiledCopy,
+  patternFraudAppealResolvedCopy,
   type NotificationLocale,
 } from './notification-copy.js'
 export { closeStaleListenSessions } from './listen-sessions.js'

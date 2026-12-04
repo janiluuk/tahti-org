@@ -8,6 +8,7 @@ import {
   openApiResponse,
   openApiResponses,
 } from '@tahti/shared'
+import { notifyBoardOfPatternFraudAppeal } from '../../lib/pattern-fraud-appeal-notice.js'
 import { requireArtist } from '../../plugins/auth.js'
 
 const MY_APPEALS_LIMIT = 50
@@ -95,6 +96,15 @@ const myPatternFraudAppealsRoutes: FastifyPluginAsync = async (fastify) => {
           body: parsed.data.body,
         },
       })
+      try {
+        await notifyBoardOfPatternFraudAppeal(fastify.prisma, {
+          artistId: user.id,
+          channelSlug: channel.slug,
+          code: appeal.code,
+        })
+      } catch (err) {
+        request.log.warn({ err, appealId: appeal.id }, 'appeal board notice failed')
+      }
 
       return reply.status(201).send({
         id: appeal.id,

@@ -798,6 +798,10 @@ enum NotificationType {
   EVENT_TAGGED
   /// Daily pattern-fraud scan flagged unusual download activity on your channel.
   PATTERN_FRAUD_FLAGGED
+  /// Board: an artist appealed a pattern-fraud flag.
+  PATTERN_FRAUD_APPEAL_FILED
+  /// The board decided your pattern-fraud appeal.
+  PATTERN_FRAUD_APPEAL_RESOLVED
 
   @@schema("core")
 }

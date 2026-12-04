@@ -79,6 +79,8 @@ export const NotificationTypeSchema = z.enum([
   'LISTENING_PARTY_CHANGED',
   'EVENT_TAGGED',
   'PATTERN_FRAUD_FLAGGED',
+  'PATTERN_FRAUD_APPEAL_FILED',
+  'PATTERN_FRAUD_APPEAL_RESOLVED',
 ])
 
 export const NotificationSchema = z.object({

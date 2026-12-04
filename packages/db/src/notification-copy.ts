@@ -771,6 +771,46 @@ export function groupDeletedCopy(locale: NotificationLocale, groupName: string):
   }
 }
 
+export function patternFraudAppealFiledCopy(
+  locale: NotificationLocale,
+  channelSlug: string,
+  code: string,
+): NotificationCopy {
+  if (locale === 'fi') {
+    return {
+      title: `Valitus latausmerkinnästä: @${channelSlug}`,
+      body: `Artisti valitti merkinnästä ${code}. Käsittele se: Ylläpito → Saapuneet → Valitukset.`,
+    }
+  }
+  return {
+    title: `Appeal against a download flag: @${channelSlug}`,
+    body: `The artist appealed the ${code} flag. Review it in Admin → Inbox → Appeals.`,
+  }
+}
+
+export function patternFraudAppealResolvedCopy(
+  locale: NotificationLocale,
+  outcome: 'ACTIONED' | 'DISMISSED',
+  note: string | null,
+): NotificationCopy {
+  const fi = locale === 'fi'
+  const title = fi
+    ? outcome === 'ACTIONED'
+      ? 'Valituksesi hyväksyttiin'
+      : 'Valituksesi käsiteltiin'
+    : outcome === 'ACTIONED'
+      ? 'Your appeal was upheld'
+      : 'Your appeal was reviewed'
+  const fallback = fi
+    ? outcome === 'ACTIONED'
+      ? 'Hallitus korjasi merkinnän.'
+      : 'Hallitus piti merkinnän voimassa.'
+    : outcome === 'ACTIONED'
+      ? 'The board corrected the flag.'
+      : 'The board kept the flag.'
+  return { title, body: note?.trim() || fallback }
+}
+
 export function patternFraudFlaggedCopy(
   locale: NotificationLocale,
   channelSlug: string,
@@ -779,11 +819,11 @@ export function patternFraudFlaggedCopy(
   if (locale === 'fi') {
     return {
       title: 'Kanavasi latauksia tarkastellaan',
-      body: `Hallitus näki epätavallista latausaktiivisuutta kanavalla @${channelSlug} (${code}). Yksiköitä ei ole vielä peruutettu. Kysy Ohje → Tuki, jos tämä vaikuttaa virheeltä.`,
+      body: `Hallitus näki epätavallista latausaktiivisuutta kanavalla @${channelSlug} (${code}). Yksiköitä ei ole vielä peruutettu. Jos tämä vaikuttaa virheeltä, valita Studiossa.`,
     }
   }
   return {
     title: 'Unusual downloads on your channel',
-    body: `The board saw unusual download activity on @${channelSlug} (${code}). No units have been reversed yet. Ask through Help → Support if this looks wrong.`,
+    body: `The board saw unusual download activity on @${channelSlug} (${code}). No units have been reversed yet. If this looks wrong, appeal in Studio.`,
   }
 }

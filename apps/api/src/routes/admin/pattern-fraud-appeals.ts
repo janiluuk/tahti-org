@@ -13,6 +13,7 @@ import {
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 import { userName } from '../../lib/safe-names.js'
+import { notifyArtistOfPatternFraudAppealOutcome } from '../../lib/pattern-fraud-appeal-notice.js'
 
 const adminPatternFraudAppealsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -84,6 +85,7 @@ const adminPatternFraudAppealsRoutes: FastifyPluginAsync = async (fastify) => {
 
       const nextStatus = parsed.data.status ?? existing.status
       const closing = nextStatus === 'ACTIONED' || nextStatus === 'DISMISSED'
+      const wasClosed = existing.status === 'ACTIONED' || existing.status === 'DISMISSED'
 
       const appeal = await fastify.prisma.patternFraudAppeal.update({
         where: { id: routeParams.id },
@@ -104,6 +106,17 @@ const adminPatternFraudAppealsRoutes: FastifyPluginAsync = async (fastify) => {
           artist: { select: { id: true, username: true, displayName: true } },
         },
       })
+      if (closing && (!wasClosed || nextStatus !== existing.status)) {
+        try {
+          await notifyArtistOfPatternFraudAppealOutcome(fastify.prisma, {
+            artistId: appeal.artistId,
+            status: nextStatus as 'ACTIONED' | 'DISMISSED',
+            resolutionNote: appeal.resolutionNote,
+          })
+        } catch (err) {
+          request.log.warn({ err, appealId: appeal.id }, 'appeal outcome notice failed')
+        }
+      }
 
       return reply.send({
         id: appeal.id,
