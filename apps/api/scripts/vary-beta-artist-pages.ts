@@ -8,7 +8,9 @@
  *
  * Per artist (by stable username order):
  *   - channel: galleryMode, slideshowImages, visualPreset, headerStyle,
- *     brandAccentPreset, colorSchemeJson, videoBackgroundUrl
+ *     brandAccentPreset, colorSchemeJson, videoBackgroundUrl,
+ *     pageLayoutJson, nowPlayingOverlayStyle, artistBlockVisibilityJson,
+ *     backgroundVisualPreset (every other artist gets BLOOM)
  *   - releases / archive sounds: artworkUrl / bannerUrl from a rotated
  *     preset (keeps MinIO keys for originals; public URL wins when set)
  *
@@ -36,6 +38,229 @@ const GALLERY_MODES = CHANNEL_GALLERY_MODES.filter((m) => m !== 'NONE') as Chann
 
 const HEADER_STYLES = ['GRADIENT', 'SOLID'] as const
 
+const OVERLAY_STYLES = ['classic', 'centered', 'minimal', 'edge'] as const
+
+type LayoutItem = { id: string; type: string; visible: boolean }
+
+type PageStyle = {
+  id: string
+  items: LayoutItem[]
+  visualPreset: VisualPreset
+  headerStyle: (typeof HEADER_STYLES)[number]
+  brandAccentPreset: string
+  colorScheme: {
+    accent: string
+    highlight: string
+    bg: string
+    text: string
+    muted: string
+  }
+  blocks: Record<string, boolean>
+}
+
+/** Mirrors tahti-web channelLayoutPresets + distinct artist-block visibility
+ * so each beta page differs in structure, not only hue. */
+const PAGE_STYLES: PageStyle[] = [
+  {
+    id: 'subtle',
+    items: [
+      { id: 'hero', type: 'hero', visible: true },
+      { id: 'about', type: 'about', visible: true },
+      { id: 'sound', type: 'sound', visible: true },
+      { id: 'subscribe', type: 'subscribe', visible: false },
+      { id: 'links', type: 'links', visible: false },
+      { id: 'stats', type: 'stats', visible: true },
+      { id: 'headerStats', type: 'headerStats', visible: true },
+    ],
+    visualPreset: 'MINIMAL',
+    headerStyle: 'SOLID',
+    brandAccentPreset: 'deep',
+    colorScheme: {
+      accent: '#94A3B8',
+      highlight: '#CBD5E1',
+      bg: '#0B0F14',
+      text: '#E8EEF5',
+      muted: '#64748B',
+    },
+    blocks: {
+      releases: true,
+      tracks: true,
+      latest: true,
+      feed: false,
+      news: false,
+      player: true,
+      bio: true,
+      shows: false,
+      gallery: true,
+    },
+  },
+  {
+    id: 'stage',
+    items: [
+      { id: 'hero', type: 'hero', visible: true },
+      { id: 'subscribe', type: 'subscribe', visible: true },
+      { id: 'sound', type: 'sound', visible: true },
+      { id: 'about', type: 'about', visible: true },
+      { id: 'links', type: 'links', visible: false },
+      { id: 'stats', type: 'stats', visible: true },
+      { id: 'headerStats', type: 'headerStats', visible: true },
+    ],
+    visualPreset: 'AURORA',
+    headerStyle: 'GRADIENT',
+    brandAccentPreset: 'aurora',
+    colorScheme: {
+      accent: '#22D3EE',
+      highlight: '#A78BFA',
+      bg: '#0B1220',
+      text: '#F8FAFC',
+      muted: '#64748B',
+    },
+    blocks: {
+      releases: true,
+      tracks: true,
+      latest: false,
+      feed: true,
+      news: true,
+      player: true,
+      bio: true,
+      shows: true,
+      gallery: false,
+    },
+  },
+  {
+    id: 'archive',
+    items: [
+      { id: 'sound', type: 'sound', visible: true },
+      { id: 'hero', type: 'hero', visible: true },
+      { id: 'about', type: 'about', visible: true },
+      { id: 'subscribe', type: 'subscribe', visible: true },
+      { id: 'links', type: 'links', visible: true },
+      { id: 'stats', type: 'stats', visible: true },
+      { id: 'headerStats', type: 'headerStats', visible: true },
+    ],
+    visualPreset: 'WAVEFORM_BARS',
+    headerStyle: 'GRADIENT',
+    brandAccentPreset: 'coral',
+    colorScheme: {
+      accent: '#F97316',
+      highlight: '#FBBF24',
+      bg: '#120B08',
+      text: '#FFF7ED',
+      muted: '#9A3412',
+    },
+    blocks: {
+      releases: true,
+      tracks: true,
+      latest: true,
+      feed: true,
+      news: false,
+      player: true,
+      bio: true,
+      shows: false,
+      gallery: true,
+    },
+  },
+  {
+    id: 'tahti',
+    items: [
+      { id: 'hero', type: 'hero', visible: true },
+      { id: 'subscribe', type: 'subscribe', visible: true },
+      { id: 'sound', type: 'sound', visible: true },
+      { id: 'about', type: 'about', visible: true },
+      { id: 'links', type: 'links', visible: false },
+      { id: 'stats', type: 'stats', visible: true },
+      { id: 'headerStats', type: 'headerStats', visible: true },
+    ],
+    visualPreset: 'WAVEFORM_BARS',
+    headerStyle: 'SOLID',
+    brandAccentPreset: 'violet',
+    colorScheme: {
+      accent: '#FFB020',
+      highlight: '#35D6C4',
+      bg: '#0A0E1A',
+      text: '#F5F7FC',
+      muted: '#64748B',
+    },
+    blocks: {
+      releases: true,
+      tracks: true,
+      latest: true,
+      feed: true,
+      news: true,
+      player: true,
+      bio: true,
+      shows: true,
+      gallery: true,
+    },
+  },
+  {
+    id: 'particles',
+    items: [
+      { id: 'hero', type: 'hero', visible: true },
+      { id: 'sound', type: 'sound', visible: true },
+      { id: 'about', type: 'about', visible: true },
+      { id: 'links', type: 'links', visible: true },
+      { id: 'subscribe', type: 'subscribe', visible: false },
+      { id: 'stats', type: 'stats', visible: false },
+      { id: 'headerStats', type: 'headerStats', visible: true },
+    ],
+    visualPreset: 'PARTICLE_FIELD',
+    headerStyle: 'GRADIENT',
+    brandAccentPreset: 'rose',
+    colorScheme: {
+      accent: '#F472B6',
+      highlight: '#8B5CF6',
+      bg: '#14081A',
+      text: '#FDF4FF',
+      muted: '#86198F',
+    },
+    blocks: {
+      releases: false,
+      tracks: true,
+      latest: true,
+      feed: false,
+      news: true,
+      player: true,
+      bio: true,
+      shows: true,
+      gallery: true,
+    },
+  },
+  {
+    id: 'ripple',
+    items: [
+      { id: 'about', type: 'about', visible: true },
+      { id: 'hero', type: 'hero', visible: true },
+      { id: 'sound', type: 'sound', visible: true },
+      { id: 'subscribe', type: 'subscribe', visible: true },
+      { id: 'links', type: 'links', visible: false },
+      { id: 'stats', type: 'stats', visible: true },
+      { id: 'headerStats', type: 'headerStats', visible: false },
+    ],
+    visualPreset: 'WATER_RIPPLE',
+    headerStyle: 'SOLID',
+    brandAccentPreset: 'mint',
+    colorScheme: {
+      accent: '#3FE07A',
+      highlight: '#22D3EE',
+      bg: '#06140F',
+      text: '#ECFDF5',
+      muted: '#047857',
+    },
+    blocks: {
+      releases: true,
+      tracks: false,
+      latest: true,
+      feed: true,
+      news: false,
+      player: true,
+      bio: true,
+      shows: false,
+      gallery: false,
+    },
+  },
+]
+
 function presetUrl(index1Based: number): string {
   const n = ((index1Based - 1) % PRESET_COUNT) + 1
   return absoluteArtworkUrl(`/artwork-presets/artwork-${String(n).padStart(2, '0')}.webp`)
@@ -55,10 +280,13 @@ async function main() {
 
   const plan: Array<{
     username: string
+    styleId: string
     galleryMode: ChannelGalleryMode
     visualPreset: VisualPreset
     headerStyle: (typeof HEADER_STYLES)[number]
     brandAccent: string
+    overlayStyle: (typeof OVERLAY_STYLES)[number]
+    bloom: boolean
     coverPreset: number
     releaseCovers: number
     soundCovers: number
@@ -67,16 +295,24 @@ async function main() {
   for (let i = 0; i < artists.length; i++) {
     const artist = artists[i]!
     const channel = artist.channel!
+    const style = PAGE_STYLES[i % PAGE_STYLES.length]!
     const galleryMode = GALLERY_MODES[i % GALLERY_MODES.length]!
-    const visualPreset = VISUAL_PRESETS[i % VISUAL_PRESETS.length]!
-    const headerStyle = HEADER_STYLES[i % HEADER_STYLES.length]!
-    const accent = BRAND_ACCENT_PRESETS[i % BRAND_ACCENT_PRESETS.length]!
+    // Prefer the style's visual when set; otherwise fall through the full list
+    // so artists beyond the style count still diverge.
+    const visualPreset = style.visualPreset ?? VISUAL_PRESETS[i % VISUAL_PRESETS.length]!
+    const headerStyle = style.headerStyle
+    const accent =
+      BRAND_ACCENT_PRESETS.find((a) => a.id === style.brandAccentPreset) ??
+      BRAND_ACCENT_PRESETS[i % BRAND_ACCENT_PRESETS.length]!
+    const overlayStyle = OVERLAY_STYLES[i % OVERLAY_STYLES.length]!
+    const bloom = i % 2 === 1
     const primaryCover = presetUrl(i + 1)
     const slides = slideshowFor(i)
     const colorSchemeJson = JSON.stringify({
       ...DEFAULT_COLOR_SCHEME,
-      accent: accent.accent,
-      highlight: accent.highlight,
+      ...style.colorScheme,
+      accent: style.colorScheme.accent || accent.accent,
+      highlight: style.colorScheme.highlight || accent.highlight,
     })
 
     const releases = await prisma.release.findMany({
@@ -101,6 +337,10 @@ async function main() {
           brandAccentPreset: accent.id,
           colorSchemeJson,
           videoBackgroundUrl: primaryCover,
+          pageLayoutJson: JSON.stringify(style.items),
+          nowPlayingOverlayStyle: overlayStyle,
+          artistBlockVisibilityJson: JSON.stringify(style.blocks),
+          backgroundVisualPreset: bloom ? 'BLOOM' : null,
         },
       })
 
@@ -131,10 +371,13 @@ async function main() {
 
     plan.push({
       username: artist.username!,
+      styleId: style.id,
       galleryMode,
       visualPreset,
       headerStyle,
       brandAccent: accent.id,
+      overlayStyle,
+      bloom,
       coverPreset: (i % PRESET_COUNT) + 1,
       releaseCovers: releases.length,
       soundCovers: Math.ceil(sounds.length / 2),
