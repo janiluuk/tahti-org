@@ -20,6 +20,7 @@ import {
   PrepareMinutesUploadResponseSchema,
   PrepareMinutesUploadSchema,
   UpsertGovernanceAttendanceSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
 } from '@tahti/shared'
@@ -144,6 +145,7 @@ const governanceRecordsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(CreateGovernanceMeetingSchema, 'CreateGovernanceMeeting'),
         response: openApiResponses([
           { status: 201, schema: GovernanceMeetingListSchema.element, name: 'GovernanceMeeting' },
         ]),
@@ -200,6 +202,7 @@ const governanceRecordsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(PatchGovernanceMeetingSchema, 'PatchGovernanceMeeting'),
         response: openApiResponse(GovernanceMeetingListSchema.element, 'GovernanceMeeting'),
       },
     },
@@ -317,6 +320,7 @@ const governanceRecordsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(PrepareMinutesUploadSchema, 'PrepareMinutesUpload'),
         response: openApiResponse(PrepareMinutesUploadResponseSchema, 'PrepareMinutesUpload'),
       },
     },
@@ -402,6 +406,7 @@ const governanceRecordsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(UpsertGovernanceAttendanceSchema, 'UpsertGovernanceAttendance'),
         response: openApiResponses([
           {
             status: 201,
@@ -516,6 +521,10 @@ const governanceRecordsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(
+          CreateGovernanceConflictDeclarationSchema,
+          'CreateGovernanceConflictDeclaration',
+        ),
         response: openApiResponses([
           {
             status: 201,
@@ -625,6 +634,7 @@ const governanceRecordsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(CreateGovernanceDocumentSchema, 'CreateGovernanceDocument'),
         response: openApiResponses([
           { status: 201, schema: GovernanceDocumentListSchema.element, name: 'GovernanceDocument' },
         ]),
@@ -693,6 +703,7 @@ const governanceRecordsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(PatchGovernanceDocumentSchema, 'PatchGovernanceDocument'),
         response: openApiResponse(GovernanceDocumentListSchema.element, 'GovernanceDocument'),
       },
     },

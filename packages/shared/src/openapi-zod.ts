@@ -54,6 +54,32 @@ function stripDateTimeFormats(node: unknown): void {
   for (const value of Object.values(obj)) stripDateTimeFormats(value)
 }
 
+/** zod-to-json-schema's openApi3 target still emits draft-04 boolean
+ * `exclusiveMinimum` / `exclusiveMaximum` for `.positive()` / `.negative()`.
+ * Fastify AJV (OpenAPI 3) requires those fields to be numbers. */
+function normalizeExclusiveBounds(node: unknown): void {
+  if (!node || typeof node !== 'object') return
+  if (Array.isArray(node)) {
+    for (const item of node) normalizeExclusiveBounds(item)
+    return
+  }
+  const obj = node as Record<string, unknown>
+  if (obj.exclusiveMinimum === true) {
+    const min = typeof obj.minimum === 'number' ? obj.minimum : 0
+    obj.exclusiveMinimum = min
+    delete obj.minimum
+  }
+  if (obj.exclusiveMaximum === true) {
+    if (typeof obj.maximum === 'number') {
+      obj.exclusiveMaximum = obj.maximum
+      delete obj.maximum
+    } else {
+      delete obj.exclusiveMaximum
+    }
+  }
+  for (const value of Object.values(obj)) normalizeExclusiveBounds(value)
+}
+
 export function openApiResponse(
   schema: z.ZodTypeAny,
   name: string,
@@ -65,6 +91,7 @@ export function openApiResponse(
 export function openApiBody(schema: z.ZodTypeAny, name: string): Record<string, unknown> {
   const json = zodToOpenApiJson(schema, name)
   stripDateTimeFormats(json)
+  normalizeExclusiveBounds(json)
   return json
 }
 
