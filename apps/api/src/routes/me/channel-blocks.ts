@@ -18,6 +18,7 @@ import {
   PublicChannelBlockListSchema,
   ReorderChannelBlocksSchema,
   SlugParamSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -30,6 +31,7 @@ import {
   sandboxUrlForBundle,
 } from '../../lib/channel-blocks.js'
 import { userName } from '../../lib/safe-names.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 function zodError(
   reply: { status: (n: number) => { send: (b: unknown) => unknown } },
@@ -62,8 +64,10 @@ const meChannelBlockRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/channel/blocks',
     {
+      ...handlerValidatedBody,
       preHandler: requireArtist,
       schema: {
+        body: openApiBody(CreateChannelBlockSchema, 'CreateChannelBlock'),
         tags: ['channel'],
         response: openApiResponse(ChannelBlockViewSchema, 'ChannelBlockView'),
       },
@@ -110,7 +114,14 @@ const meChannelBlockRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.put(
     '/api/me/channel/blocks/reorder',
-    { preHandler: requireArtist, schema: { tags: ['channel'] } },
+    {
+      ...handlerValidatedBody,
+      preHandler: requireArtist,
+      schema: {
+        body: openApiBody(ReorderChannelBlocksSchema, 'ReorderChannelBlocks'),
+        tags: ['channel'],
+      },
+    },
     async (request, reply) => {
       const parsed = ReorderChannelBlocksSchema.safeParse(request.body)
       if (!parsed.success) return zodError(reply, parsed.error)
@@ -136,7 +147,13 @@ const meChannelBlockRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.patch(
     '/api/me/channel/blocks/:id',
-    { preHandler: requireArtist },
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(PatchChannelBlockSchema, 'PatchChannelBlock'),
+      },
+      preHandler: requireArtist,
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

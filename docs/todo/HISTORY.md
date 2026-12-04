@@ -1,6 +1,15 @@
+## 2026-12-05 — 50 Studio OpenAPI request bodies
+
+`openApiBody` + `handlerValidatedBody` on 50 `/api/me` writes
+(announcements through messages) so the published spec shows the Zod body
+the handler already enforces, without Fastify AJV changing the 400s.
+Static gap audit: 133 → 83 undocumented Zod bodies. Left: admin, internal,
+and the remaining `/api/me` writes (password onward).
+
 ## 2026-12-03 — Next 50 (org): appeals, retention, cookies, ops scripts
 
 With tahti-player `next-50-batch-2026-12.md` / `feat/next-50-slices`:
+
 - Pattern-fraud appeal API (`PatternFraudAppeal`, `/api/me|admin/pattern-fraud-appeals`).
 - `notification-read-retention` + `chat-removed-retention` on `light-daily`; association `signatories`; release batch mutation rate tune.
 - CSRF/session cookie docs (`docs/technical/csrf-and-session-cookies.md`); MinIO image-originals CORS; Discord radio audio env example.

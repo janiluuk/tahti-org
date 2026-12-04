@@ -10,6 +10,7 @@ import {
   MentionsEnabledResponseSchema,
   MentionsEnabledSchema,
   MentionsInboxSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -21,6 +22,7 @@ import {
   resolveMentionSources,
 } from '../../lib/mention-sources.js'
 import { userName } from '../../lib/safe-names.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 // M15 — artist mention preferences and mute management
 const mentionRoutes: FastifyPluginAsync = async (fastify) => {
@@ -92,8 +94,10 @@ const mentionRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/mentions/settings',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(MentionsEnabledSchema, 'MentionsEnabled'),
         tags: ['mentions'],
         summary: 'Update mention notification settings',
         description:

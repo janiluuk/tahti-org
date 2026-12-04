@@ -11,12 +11,14 @@ import {
   ImageUploadPrepareResponseSchema,
   isBackdropVideoRenditionKey,
   isVideoKey,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { deleteObject, headObjectSize, presignedPutUrl } from '../../lib/minio.js'
 import { enqueueTranscodeBackdropVideo } from '../../lib/queue.js'
 import { publicMediaUrl } from '../../lib/public-media-url.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const PRESIGN_TTL_SEC = 900
 
@@ -33,8 +35,10 @@ const meChannelBackdropRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/channel/video-background/prepare',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ChannelBackdropUploadPrepareSchema, 'ChannelBackdropUploadPrepare'),
         tags: ['channel'],
         response: openApiResponse(ImageUploadPrepareResponseSchema, 'ChannelBackdropUploadPrepare'),
       },
@@ -58,8 +62,10 @@ const meChannelBackdropRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/channel/video-background/complete',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ChannelBackdropUploadCompleteSchema, 'ChannelBackdropUploadComplete'),
         tags: ['channel'],
         response: openApiResponse(
           ChannelBackdropUploadCompleteResponseSchema,

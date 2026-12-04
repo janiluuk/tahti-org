@@ -6,9 +6,11 @@ import {
   CommentDefaultsPatchSchema,
   CommentDefaultsResponseSchema,
   CommentsEnabledPatchSchema,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 function zodError(
   reply: { status: (n: number) => { send: (b: unknown) => unknown } },
@@ -38,8 +40,12 @@ const meCommentSettings: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/comments/defaults',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
-      schema: { response: openApiResponse(CommentDefaultsResponseSchema, 'CommentDefaults') },
+      schema: {
+        body: openApiBody(CommentDefaultsPatchSchema, 'CommentDefaultsPatch'),
+        response: openApiResponse(CommentDefaultsResponseSchema, 'CommentDefaults'),
+      },
     },
     async (request, reply) => {
       const parsed = CommentDefaultsPatchSchema.safeParse(request.body)
@@ -75,8 +81,12 @@ const meCommentSettings: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/comments/channel',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
-      schema: { response: openApiResponse(CommentsEnabledPatchSchema, 'CommentsEnabled') },
+      schema: {
+        body: openApiBody(CommentsEnabledPatchSchema, 'CommentsEnabledPatch'),
+        response: openApiResponse(CommentsEnabledPatchSchema, 'CommentsEnabled'),
+      },
     },
     async (request, reply) => {
       const parsed = CommentsEnabledPatchSchema.safeParse(request.body)

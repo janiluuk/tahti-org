@@ -19,12 +19,14 @@ import {
   PrepareAnnouncementUploadSchema,
   ProfileBackgroundClipResponseSchema,
   ProfileBackgroundClipSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { presignedGetUrl, presignedPutUrl } from '../../lib/minio.js'
 import { enqueueRenderAnnouncementTrim, enqueueWarmSoundFallbackCache } from '../../lib/queue.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const PRESIGN_TTL_SEC = 900
 
@@ -67,8 +69,10 @@ const meAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/announcements/prepare',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(PrepareAnnouncementUploadSchema, 'PrepareAnnouncementUpload'),
         tags: ['channel'],
         response: openApiResponse(
           PrepareAnnouncementUploadResponseSchema,
@@ -104,8 +108,10 @@ const meAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/announcements/complete',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(CompleteAnnouncementUploadSchema, 'CompleteAnnouncementUpload'),
         tags: ['channel'],
         response: openApiResponse(AnnouncementClipViewSchema, 'AnnouncementClip'),
       },
@@ -176,8 +182,10 @@ const meAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/channel/profile-background',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ProfileBackgroundClipSchema, 'ProfileBackgroundClip'),
         tags: ['channel'],
         description: 'Assign an announcement clip as looping music on the public artist page',
         response: openApiResponse(ProfileBackgroundClipResponseSchema, 'ProfileBackgroundClip'),
@@ -222,7 +230,13 @@ const meAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
   // are silently ignored here rather than rejected.
   fastify.patch(
     '/api/me/announcements/:id',
-    { preHandler: requireAuth },
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(PatchAnnouncementClipSchema, 'PatchAnnouncementClip'),
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
@@ -351,8 +365,10 @@ const meAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/announcements/:id/editor/render',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(AnnouncementEditorRenderSchema, 'AnnouncementEditorRender'),
         tags: ['channel'],
         response: openApiResponse(
           AnnouncementEditorRenderResponseSchema,
@@ -402,7 +418,13 @@ const meAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
   )
   fastify.post(
     '/api/me/announcements/:id/editor/preview',
-    { preHandler: requireAuth },
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(AnnouncementVoiceSettingsSchema, 'AnnouncementVoiceSettings'),
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const params = parseRouteParams(IdParamSchema, request.params)
       const parsed = AnnouncementVoiceSettingsSchema.safeParse(request.body)
@@ -451,7 +473,13 @@ const meAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/api/me/announcements/:id/editor/apply',
-    { preHandler: requireAuth },
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(ApplyAnnouncementEditorSchema, 'ApplyAnnouncementEditor'),
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const params = parseRouteParams(IdParamSchema, request.params)
       const parsed = ApplyAnnouncementEditorSchema.safeParse(request.body)

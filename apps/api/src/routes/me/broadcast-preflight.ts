@@ -6,6 +6,7 @@ import {
   BroadcastPreflightViewSchema,
   LIVE_LOCKED_PREFLIGHT_FIELDS,
   PatchBroadcastPreflightSchema,
+  openApiBody,
   openApiResponse,
   type BroadcastPreflightView,
   type BroadcastSessionState,
@@ -22,6 +23,7 @@ import {
   type BroadcastShowRow,
 } from '../../lib/broadcast-show-info.js'
 import { rerenderMirrorsForSession } from '../../lib/broadcast-ingest.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 type DraftRow = {
   title: string | null
@@ -154,8 +156,10 @@ const meBroadcastPreflightRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/channel/preflight',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(PatchBroadcastPreflightSchema, 'PatchBroadcastPreflight'),
         tags: ['channel'],
         response: openApiResponse(BroadcastPreflightViewSchema, 'BroadcastPreflightView'),
       },

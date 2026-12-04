@@ -33,6 +33,10 @@ The audit is read-only; this page is the plan for working through it.
    so documenting a route never changes what it accepts or its 400 messages.
    Done so far: posts and post images (30b), support contact (30b),
    uploads prepare and complete, listen heartbeat and listen events (30c).
+   2026-12-05: 50 more `/api/me` writes (announcements through messages),
+   each with `openApiBody` plus `handlerValidatedBody` so Fastify does not
+   replace the handler's Zod 400s. The static audit on this tree is 83
+   undocumented Zod bodies (was 133).
 2. **Tags on `/api/me/*`.** One-line change per route; groups 141 operations in
    the docs UI.
 3. **Success schemas on DELETE and PATCH** returning `{ ok: true }` or `204`:

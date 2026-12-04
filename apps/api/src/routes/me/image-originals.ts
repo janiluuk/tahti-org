@@ -10,6 +10,7 @@ import {
   ImageOriginalQuerySchema,
   ImageOriginalSaveSchema,
   ImageOriginalViewSchema,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
@@ -20,6 +21,7 @@ import {
   ownsImageKey,
   storeUploadedOriginal,
 } from '../../lib/image-originals.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const PRESIGN_TTL_SEC = 900
 const VIEW_TTL_SEC = 3600
@@ -45,8 +47,10 @@ const imageOriginalRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/image-originals/prepare',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ImageOriginalPrepareSchema, 'ImageOriginalPrepare'),
         tags: ['media'],
         description: 'Presigned upload for the full image behind a crop',
         response: openApiResponse(ImageOriginalPrepareResponseSchema, 'ImageOriginalPrepare'),
@@ -76,8 +80,10 @@ const imageOriginalRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/image-originals',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ImageOriginalSaveSchema, 'ImageOriginalSave'),
         tags: ['media'],
         description: 'Keep the original of a cropped image for re-cropping',
         response: openApiResponse(ImageOriginalViewSchema, 'ImageOriginal'),

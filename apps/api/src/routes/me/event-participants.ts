@@ -6,6 +6,7 @@ import {
   ArtistEventInviteListSchema,
   ArtistEventSchema,
   IdParamSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
   safeDisplayName,
@@ -18,6 +19,7 @@ import {
 } from '../../lib/artist-event.js'
 import { availableUserWhere } from '../../lib/listed-artist.js'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const eventParticipantRoutes: FastifyPluginAsync = async (fastify) => {
   // PUT /api/me/events/:id/participants — the full tag list; kept people
@@ -26,8 +28,10 @@ const eventParticipantRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.put(
     '/api/me/events/:id/participants',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(SetArtistEventParticipantsSchema, 'SetArtistEventParticipants'),
         tags: ['channel'],
         response: openApiResponse(ArtistEventSchema, 'ArtistEvent'),
       },
