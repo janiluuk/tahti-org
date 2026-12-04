@@ -96,6 +96,10 @@ const collectionCoverRoutes: FastifyPluginAsync = async (fastify) => {
         where: { id: col.id },
         data: { coverKey: parsed.data.uploadKey, coverUrl: null },
       })
+      await fastify.prisma.artistGroup.updateMany({
+        where: { collectionId: col.id },
+        data: { coverKey: parsed.data.uploadKey, coverUrl: null },
+      })
       const url = await presignedGetUrl(parsed.data.uploadKey, COVER_PRESIGN_SEC)
       refreshCollectionCoverPalette(fastify.prisma, col.id, url)
       return reply.send({ url })
@@ -138,6 +142,10 @@ const collectionCoverRoutes: FastifyPluginAsync = async (fastify) => {
 
       await fastify.prisma.collection.update({
         where: { id: col.id },
+        data: { coverKey: uploadKey, coverUrl: null },
+      })
+      await fastify.prisma.artistGroup.updateMany({
+        where: { collectionId: col.id },
         data: { coverKey: uploadKey, coverUrl: null },
       })
       const url = await presignedGetUrl(uploadKey, COVER_PRESIGN_SEC)
