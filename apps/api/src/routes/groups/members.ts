@@ -7,6 +7,7 @@ import {
   PatchGroupMemberSchema,
   SlugParamSchema,
   TransferArtistGroupSchema,
+  openApiBody,
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
@@ -105,7 +106,10 @@ const groupMemberRoutes: FastifyPluginAsync = async (fastify) => {
   // an admin, or an admin a member again.
   fastify.patch(
     '/api/me/groups/:slug/members/:username',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: { body: openApiBody(PatchGroupMemberSchema, 'PatchGroupMember') },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(GroupMemberParamsSchema, request.params)
@@ -164,7 +168,10 @@ const groupMemberRoutes: FastifyPluginAsync = async (fastify) => {
   // survives the old owner deleting their account.
   fastify.post(
     '/api/me/groups/:slug/transfer',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: { body: openApiBody(TransferArtistGroupSchema, 'TransferArtistGroup') },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(SlugParamSchema, request.params)

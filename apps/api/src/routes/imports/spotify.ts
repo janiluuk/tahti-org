@@ -17,6 +17,7 @@ import {
   parseSpotifyPlaylistId,
   searchSpotifyTracks,
   trackIdFromSpotifyUri,
+  openApiBody,
   openApiResponse,
   openApiResponses,
 } from '@tahti/shared'
@@ -187,6 +188,7 @@ const spotifyImportRoutes: FastifyPluginAsync = async (fastify) => {
         summary: 'Add a Spotify track to a collection',
         description:
           'Creates a spotify_embed Sound and appends it to the collection. Answers 201. Embed-only — no audio is fetched.',
+        body: openApiBody(SpotifyAddTrackRequestSchema, 'SpotifyAddTrackRequest'),
         response: openApiResponses([
           { status: 201, schema: SpotifyAddTrackResponseSchema, name: 'SpotifyAddTrackResponse' },
         ]),

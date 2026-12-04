@@ -6,6 +6,7 @@ import {
   MikseriAddTrackRequestSchema,
   MikseriAddTrackResponseSchema,
   mikseriTrackEmbedUrl,
+  openApiBody,
   openApiResponses,
 } from '@tahti/shared'
 import { restrictionErrorMessage, soundOwnerDefaults } from '@tahti/db'
@@ -23,6 +24,7 @@ const mikseriImportRoutes: FastifyPluginAsync = async (fastify) => {
         summary: 'Add a Mikseri track to a collection',
         description:
           'Stores a validated official Mikseri track embed and user-supplied metadata. No audio or Mikseri page content is fetched.',
+        body: openApiBody(MikseriAddTrackRequestSchema, 'MikseriAddTrackRequest'),
         response: openApiResponses([
           {
             status: 201,

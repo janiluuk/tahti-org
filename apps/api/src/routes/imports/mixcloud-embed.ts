@@ -14,6 +14,7 @@ import {
   mapGenre,
   parseMixcloudUsername,
   searchMixcloudCloudcasts,
+  openApiBody,
   openApiResponse,
   openApiResponses,
 } from '@tahti/shared'
@@ -127,6 +128,7 @@ const mixcloudEmbedImportRoutes: FastifyPluginAsync = async (fastify) => {
         summary: 'Add a Mixcloud cloudcast to a collection',
         description:
           'Creates a mixcloud_embed Sound and appends it to the collection. Answers 201. Embed-only — no audio is fetched.',
+        body: openApiBody(MixcloudAddTrackRequestSchema, 'MixcloudAddTrackRequest'),
         response: openApiResponses([
           { status: 201, schema: MixcloudAddTrackResponseSchema, name: 'MixcloudAddTrackResponse' },
         ]),
