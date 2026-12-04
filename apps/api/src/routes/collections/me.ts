@@ -12,6 +12,7 @@ import {
   ReorderCollectionSchema,
   ReorderCollectionProfileSchema,
   SlugParamSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -146,7 +147,13 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
   // PUT /api/me/collections/reorder — reorder profile grid by slug order
   fastify.put(
     '/api/me/collections/reorder',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: {
+        tags: ['releases'],
+        body: openApiBody(ReorderCollectionProfileSchema, 'ReorderCollectionProfile'),
+      },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const parsed = ReorderCollectionProfileSchema.safeParse(request.body)
@@ -178,50 +185,66 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
     },
   )
 
-  fastify.post('/api/me/collections', { preHandler: requireAuth }, async (request, reply) => {
-    const user = request.sessionUser!
-    const parsed = CreateCollectionSchema.safeParse(request.body)
-    if (!parsed.success) return zodError(reply, parsed.error)
-    const body = parsed.data
+  fastify.post(
+    '/api/me/collections',
+    {
+      preHandler: requireAuth,
+      schema: {
+        tags: ['releases'],
+        body: openApiBody(CreateCollectionSchema, 'CreateCollection'),
+      },
+    },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const parsed = CreateCollectionSchema.safeParse(request.body)
+      if (!parsed.success) return zodError(reply, parsed.error)
+      const body = parsed.data
 
-    const slug =
-      body.slug
-        ?.trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9-]/g, '-') ?? defaultCollectionSlug(user.username, body.name)
+      const slug =
+        body.slug
+          ?.trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9-]/g, '-') ?? defaultCollectionSlug(user.username, body.name)
 
-    const type = body.type ?? 'CUSTOM'
+      const type = body.type ?? 'CUSTOM'
 
-    const existing = await fastify.prisma.collection.findUnique({ where: { slug } })
-    if (existing) return reply.status(409).send({ error: 'Slug already taken' })
+      const existing = await fastify.prisma.collection.findUnique({ where: { slug } })
+      if (existing) return reply.status(409).send({ error: 'Slug already taken' })
 
-    try {
-      const { collection } = await createCollection(fastify.prisma, {
-        userId: user.id,
-        slug,
-        name: body.name,
-        description: body.description?.trim() || null,
-        type,
-        style: body.style as never,
-        isPublic: body.isPublic ?? (body.visibility ? body.visibility === 'PUBLIC' : true),
-        coverUrl: body.coverUrl?.trim() || null,
-        ...(body.visibility ? { visibility: body.visibility } : {}),
-        ...(body.collaborative !== undefined ? { collaborative: body.collaborative } : {}),
-        ...(body.genres ? { genres: body.genres } : {}),
-        ...(body.releaseDate ? { releaseDate: new Date(`${body.releaseDate}T00:00:00Z`) } : {}),
-      })
-      return reply.status(201).send(withDateOnly(collection))
-    } catch (err) {
-      if (isUniqueConstraintError(err)) {
-        return reply.status(409).send({ error: 'Slug already taken' })
+      try {
+        const { collection } = await createCollection(fastify.prisma, {
+          userId: user.id,
+          slug,
+          name: body.name,
+          description: body.description?.trim() || null,
+          type,
+          style: body.style as never,
+          isPublic: body.isPublic ?? (body.visibility ? body.visibility === 'PUBLIC' : true),
+          coverUrl: body.coverUrl?.trim() || null,
+          ...(body.visibility ? { visibility: body.visibility } : {}),
+          ...(body.collaborative !== undefined ? { collaborative: body.collaborative } : {}),
+          ...(body.genres ? { genres: body.genres } : {}),
+          ...(body.releaseDate ? { releaseDate: new Date(`${body.releaseDate}T00:00:00Z`) } : {}),
+        })
+        return reply.status(201).send(withDateOnly(collection))
+      } catch (err) {
+        if (isUniqueConstraintError(err)) {
+          return reply.status(409).send({ error: 'Slug already taken' })
+        }
+        throw err
       }
-      throw err
-    }
-  })
+    },
+  )
 
   fastify.patch(
     '/api/me/collections/:slug',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: {
+        tags: ['releases'],
+        body: openApiBody(PatchCollectionSchema, 'PatchCollection'),
+      },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(SlugParamSchema, request.params)
@@ -320,7 +343,13 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
   // POST /api/me/collections/:slug/items — add sound item or release
   fastify.post(
     '/api/me/collections/:slug/items',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: {
+        tags: ['releases'],
+        body: openApiBody(AddCollectionItemSchema, 'AddCollectionItem'),
+      },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(SlugParamSchema, request.params)
@@ -435,7 +464,13 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
   // PUT /api/me/collections/:slug/reorder — M23 drag reorder
   fastify.put(
     '/api/me/collections/:slug/reorder',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: {
+        tags: ['releases'],
+        body: openApiBody(ReorderCollectionSchema, 'ReorderCollection'),
+      },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(SlugParamSchema, request.params)
