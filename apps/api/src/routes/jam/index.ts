@@ -12,6 +12,7 @@ import {
   type JamEvent,
   type JamSessionView,
   type JamTrack,
+  openApiBody,
   openApiNoContentResponse,
   openApiResponse,
   openApiResponses,
@@ -105,6 +106,7 @@ const jamRoute: FastifyPluginAsync = async (fastify) => {
         summary: 'Start a Tahti Jam session from a playlist',
         description:
           'Creates a jam from one of your own or a public playlist. Answers 201. JSON body is validated in the handler, not by Fastify AJV.',
+        body: openApiBody(CreateJamSessionSchema, 'CreateJamSession'),
         response: openApiResponses([
           { status: 201, schema: JamSessionViewSchema, name: 'JamSessionView' },
         ]),
@@ -308,6 +310,7 @@ const jamRoute: FastifyPluginAsync = async (fastify) => {
         summary: 'Report jam playback state',
         description:
           'The host, or a guest the host has given control, reports current playback. JSON body is validated in the handler, not by Fastify AJV.',
+        body: openApiBody(JamStateUpdateSchema, 'JamStateUpdate'),
         response: openApiResponse(JamSessionViewSchema, 'JamSessionView'),
       },
     },
@@ -352,6 +355,7 @@ const jamRoute: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['jam'],
         summary: 'Let a Tahti Jam guest control playback',
+        body: openApiBody(JamParticipantControlUpdateSchema, 'JamParticipantControlUpdate'),
         response: openApiResponse(JamSessionViewSchema, 'JamSessionView'),
       },
     },

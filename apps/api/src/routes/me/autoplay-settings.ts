@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { ChannelAutoplaySchema, openApiResponse } from '@tahti/shared'
+import { ChannelAutoplaySchema, openApiBody, openApiResponse } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 
 // PLAT-086: per-channel switch for the channel page starting playback on
@@ -28,7 +28,10 @@ const meAutoplaySettings: FastifyPluginAsync = async (fastify) => {
     '/api/me/channel/autoplay',
     {
       preHandler: requireAuth,
-      schema: { response: openApiResponse(ChannelAutoplaySchema, 'ChannelAutoplay') },
+      schema: {
+        body: openApiBody(ChannelAutoplaySchema, 'ChannelAutoplayBody'),
+        response: openApiResponse(ChannelAutoplaySchema, 'ChannelAutoplay'),
+      },
     },
     async (request, reply) => {
       const parsed = ChannelAutoplaySchema.safeParse(request.body)

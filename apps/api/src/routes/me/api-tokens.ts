@@ -7,6 +7,7 @@ import {
   ApiTokenListSchema,
   CreateApiTokenSchema,
   IdParamSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -59,15 +60,7 @@ const apiTokenRoutes: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['settings'],
         summary: 'Create a personal API token',
-        body: {
-          type: 'object',
-          properties: {
-            name: { type: 'string', minLength: 1, maxLength: 64 },
-            scopes: { type: 'array', items: { type: 'string', enum: ['read', 'write'] } },
-            expiresInDays: { type: 'integer', minimum: 1, maximum: 3650 },
-          },
-          required: ['name'],
-        },
+        body: openApiBody(CreateApiTokenSchema, 'CreateApiToken'),
         response: openApiResponses([
           { status: 201, schema: ApiTokenCreatedSchema, name: 'ApiTokenCreated' },
         ]),

@@ -118,7 +118,10 @@ describe('listening parties', () => {
       const res = await app.inject({
         method: 'POST',
         url: '/api/me/listening-parties',
-        payload: {},
+        payload: {
+          releaseId: 'clxxxxxxxxxxxxxxxxxxxx',
+          startAt: new Date(Date.now() + 2 * HOUR).toISOString(),
+        },
       })
       expect(res.statusCode).toBe(401)
     })

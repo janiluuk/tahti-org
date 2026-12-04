@@ -10,6 +10,7 @@ import {
   StoreSettingsPatchSchema,
   UsernameParamSchema,
   UsernameTierIdParamsSchema,
+  openApiBody,
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
@@ -55,34 +56,44 @@ const purchaseTierRoutes: FastifyPluginAsync = async (fastify) => {
   })
 
   // POST /api/me/purchase-tiers — create a tier
-  fastify.post('/api/me/purchase-tiers', { preHandler: requireAuth }, async (request, reply) => {
-    const user = request.sessionUser!
-    const parsed = PurchaseTierBodySchema.safeParse(request.body)
-    if (!parsed.success) {
-      return reply.status(400).send({ error: parsed.error.issues[0]?.message ?? 'Invalid body' })
-    }
+  fastify.post(
+    '/api/me/purchase-tiers',
+    {
+      preHandler: requireAuth,
+      schema: { body: openApiBody(PurchaseTierBodySchema, 'PurchaseTierBody') },
+    },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const parsed = PurchaseTierBodySchema.safeParse(request.body)
+      if (!parsed.success) {
+        return reply.status(400).send({ error: parsed.error.issues[0]?.message ?? 'Invalid body' })
+      }
 
-    const count = await fastify.prisma.purchaseTier.count({ where: { artistUserId: user.id } })
-    if (count >= MAX_TIERS)
-      return reply.status(400).send({ error: `Maximum of ${MAX_TIERS} tiers` })
+      const count = await fastify.prisma.purchaseTier.count({ where: { artistUserId: user.id } })
+      if (count >= MAX_TIERS)
+        return reply.status(400).send({ error: `Maximum of ${MAX_TIERS} tiers` })
 
-    const tier = await fastify.prisma.purchaseTier.create({
-      data: {
-        artistUserId: user.id,
-        name: parsed.data.name,
-        priceCents: parsed.data.priceCents,
-        priceOptional: parsed.data.priceOptional,
-        description: parsed.data.description,
-        position: count,
-      },
-    })
-    return reply.status(201).send(tier)
-  })
+      const tier = await fastify.prisma.purchaseTier.create({
+        data: {
+          artistUserId: user.id,
+          name: parsed.data.name,
+          priceCents: parsed.data.priceCents,
+          priceOptional: parsed.data.priceOptional,
+          description: parsed.data.description,
+          position: count,
+        },
+      })
+      return reply.status(201).send(tier)
+    },
+  )
 
   // PATCH /api/me/purchase-tiers/:id — update, or enable/disable a tier
   fastify.patch(
     '/api/me/purchase-tiers/:id',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: { body: openApiBody(PurchaseTierPatchSchema, 'PurchaseTierPatch') },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(IdParamSchema, request.params)
@@ -166,7 +177,10 @@ const purchaseTierRoutes: FastifyPluginAsync = async (fastify) => {
   // POST /api/v1/u/:username/purchase-tiers/:tierId/checkout — buy a tier
   fastify.post(
     '/api/v1/u/:username/purchase-tiers/:tierId/checkout',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: { body: openApiBody(PurchaseCheckoutSchema, 'PurchaseCheckout') },
+    },
     async (request, reply) => {
       const buyer = request.sessionUser!
       const routeParams = parseRouteParams(UsernameTierIdParamsSchema, request.params)
@@ -277,24 +291,31 @@ const purchaseTierRoutes: FastifyPluginAsync = async (fastify) => {
     return reply.send(channel)
   })
 
-  fastify.patch('/api/me/store-settings', { preHandler: requireAuth }, async (request, reply) => {
-    const parsed = StoreSettingsPatchSchema.safeParse(request.body)
-    if (!parsed.success) {
-      return reply.status(400).send({ error: parsed.error.issues[0]?.message ?? 'Invalid body' })
-    }
-    const channel = await fastify.prisma.channel.findUnique({
-      where: { userId: request.sessionUser!.id },
-      select: { id: true },
-    })
-    if (!channel) return reply.status(404).send({ error: 'Channel not found' })
+  fastify.patch(
+    '/api/me/store-settings',
+    {
+      preHandler: requireAuth,
+      schema: { body: openApiBody(StoreSettingsPatchSchema, 'StoreSettingsPatch') },
+    },
+    async (request, reply) => {
+      const parsed = StoreSettingsPatchSchema.safeParse(request.body)
+      if (!parsed.success) {
+        return reply.status(400).send({ error: parsed.error.issues[0]?.message ?? 'Invalid body' })
+      }
+      const channel = await fastify.prisma.channel.findUnique({
+        where: { userId: request.sessionUser!.id },
+        select: { id: true },
+      })
+      if (!channel) return reply.status(404).send({ error: 'Channel not found' })
 
-    const updated = await fastify.prisma.channel.update({
-      where: { id: channel.id },
-      data: { storeEnabled: parsed.data.storeEnabled },
-      select: { storeEnabled: true },
-    })
-    return reply.send(updated)
-  })
+      const updated = await fastify.prisma.channel.update({
+        where: { id: channel.id },
+        data: { storeEnabled: parsed.data.storeEnabled },
+        select: { storeEnabled: true },
+      })
+      return reply.send(updated)
+    },
+  )
 }
 
 export default purchaseTierRoutes

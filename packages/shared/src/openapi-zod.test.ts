@@ -58,6 +58,14 @@ describe('openApiBody', () => {
     expect(typeof n.exclusiveMinimum).toBe('number')
     expect(n.exclusiveMinimum).not.toBe(true)
   })
+
+  it('turns bare nullable from z.null() into enum [null] for Fastify AJV', () => {
+    const body = openApiBody(z.object({ pictureUrl: z.null().optional() }), 'NullOnlyBody')
+    const pictureUrl = (body.properties as Record<string, Record<string, unknown>>).pictureUrl
+    expect(pictureUrl.enum).toEqual([null])
+    expect(pictureUrl.nullable).toBeUndefined()
+    expect(pictureUrl.type).toBeUndefined()
+  })
 })
 
 describe('openApiResponses', () => {

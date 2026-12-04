@@ -13,6 +13,7 @@ import {
   ListeningPartySlowModeBodySchema,
   ListeningPartySummaryListSchema,
   listeningPartyDurationSec,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -108,6 +109,7 @@ const meListeningPartyRoutes: FastifyPluginAsync = async (fastify) => {
         summary: 'Schedule a listening party for one of your releases',
         description:
           'Answers 201. 400 when startAt is under 5 minutes or over 365 days ahead, or the release has no tracks or a track without a duration or stream; 403 when the release is not yours or you have no channel; 409 when another party on your channel overlaps.',
+        body: openApiBody(CreateListeningPartyBodySchema, 'CreateListeningPartyBody'),
         response: openApiResponses([
           { status: 201, schema: ListeningPartyDtoSchema, name: 'ListeningParty' },
         ]),
@@ -229,6 +231,7 @@ const meListeningPartyRoutes: FastifyPluginAsync = async (fastify) => {
         summary: 'Reschedule a listening party or edit its host note',
         description:
           'Only while SCHEDULED: 409 once LIVE, ENDED or CANCELED, and 409 when the new time overlaps another party on your channel. startAt follows the same 5 minute / 365 day window as create.',
+        body: openApiBody(UpdateListeningPartyBodySchema, 'UpdateListeningPartyBody'),
         response: openApiResponse(ListeningPartyDtoSchema, 'ListeningParty'),
       },
     },
@@ -306,6 +309,7 @@ const meListeningPartyRoutes: FastifyPluginAsync = async (fastify) => {
         summary: "Set the party chat's slow mode",
         description:
           'Seconds a chatter waits between messages in your channel chat while the party is LIVE: 0 (off), 5, 15 or 30. You and your moderators are not held to it. Works while SCHEDULED or LIVE; 409 once ENDED or CANCELED.',
+        body: openApiBody(ListeningPartySlowModeBodySchema, 'ListeningPartySlowModeBody'),
         response: openApiResponse(ListeningPartyDtoSchema, 'ListeningParty'),
       },
     },

@@ -11,6 +11,7 @@ import {
   HearthisUserTracksResponseSchema,
   contentTypeForHearthisEmbed,
   mapGenre,
+  openApiBody,
   openApiResponse,
   openApiResponses,
 } from '@tahti/shared'
@@ -266,6 +267,7 @@ const hearthisImportRoutes: FastifyPluginAsync = async (fastify) => {
         summary: 'Add a hearthis.at track to a collection',
         description:
           'Creates a hearthis_embed Sound and appends it to the collection. Answers 201. Embed-only unless the uploader marked the track downloadable.',
+        body: openApiBody(HearthisAddTrackRequestSchema, 'HearthisAddTrackRequest'),
         response: openApiResponses([
           { status: 201, schema: HearthisAddTrackResponseSchema, name: 'HearthisAddTrackResponse' },
         ]),
