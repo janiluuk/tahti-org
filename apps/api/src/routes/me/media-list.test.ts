@@ -9,13 +9,22 @@ import {
   createTestArtist,
   sessionCookieFor,
 } from '../../test/helpers.js'
-
-const { listUserMediaObjects } = vi.hoisted(() => ({ listUserMediaObjects: vi.fn() }))
-vi.mock('../../lib/user-media-store.js', () => ({
-  listUserMediaObjects,
+const store = vi.hoisted(() => ({
+  listUserMediaObjects: vi.fn(),
   userMediaObjectExists: vi.fn(),
   deleteUserMediaObject: vi.fn(),
+  headUserMediaObject: vi.fn(),
 }))
+vi.mock('../../lib/user-media-store.js', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../lib/user-media-store.js')>()
+  return {
+    ...real,
+    listUserMediaObjects: store.listUserMediaObjects,
+    userMediaObjectExists: store.userMediaObjectExists,
+    deleteUserMediaObject: store.deleteUserMediaObject,
+    headUserMediaObject: store.headUserMediaObject,
+  }
+})
 
 const PREFIX = 'me-media-list-'
 
@@ -45,21 +54,23 @@ describe('GET /api/me/media', () => {
   })
 
   it("lists the caller's uploads newest first from their storage prefix", async () => {
-    listUserMediaObjects.mockResolvedValueOnce([
+    store.listUserMediaObjects.mockResolvedValueOnce([
       {
         key: 'media/me-media-list-artist/old.png',
         sizeBytes: 10,
         lastModified: new Date('2026-09-01T00:00:00.000Z'),
+        etag: 'aaa',
       },
       {
         key: 'media/me-media-list-artist/new.webp',
         sizeBytes: 20,
         lastModified: new Date('2026-09-20T00:00:00.000Z'),
+        etag: 'bbb',
       },
     ])
     const res = await app.inject({ method: 'GET', url: '/api/me/media', headers: { cookie } })
     expect(res.statusCode).toBe(200)
-    expect(listUserMediaObjects).toHaveBeenCalledWith('media/me-media-list-artist/')
+    expect(store.listUserMediaObjects).toHaveBeenCalledWith('media/me-media-list-artist/')
     const { files } = res.json() as {
       files: Array<{
         id: string
@@ -79,5 +90,31 @@ describe('GET /api/me/media', () => {
       sizeBytes: 20,
     })
     expect(files[0]!.url).toContain('media/me-media-list-artist/new.webp')
+    expect(store.deleteUserMediaObject).not.toHaveBeenCalled()
+  })
+
+  it('collapses identical images to one entry and deletes the unused clone', async () => {
+    store.listUserMediaObjects.mockResolvedValueOnce([
+      {
+        key: 'media/me-media-list-artist/radio-helsinki-a.png',
+        sizeBytes: 40,
+        lastModified: new Date('2026-09-01T00:00:00.000Z'),
+        etag: 'same',
+      },
+      {
+        key: 'media/me-media-list-artist/radio-helsinki-b.png',
+        sizeBytes: 40,
+        lastModified: new Date('2026-09-20T00:00:00.000Z'),
+        etag: 'same',
+      },
+    ])
+    const res = await app.inject({ method: 'GET', url: '/api/me/media', headers: { cookie } })
+    expect(res.statusCode).toBe(200)
+    const { files } = res.json() as { files: Array<{ id: string }> }
+    expect(files).toHaveLength(1)
+    expect(files[0]!.id).toBe('media/me-media-list-artist/radio-helsinki-b.png')
+    expect(store.deleteUserMediaObject).toHaveBeenCalledWith(
+      'media/me-media-list-artist/radio-helsinki-a.png',
+    )
   })
 })

@@ -14,6 +14,12 @@ const store = vi.hoisted(() => ({
   listUserMediaObjects: vi.fn(),
   userMediaObjectExists: vi.fn(),
   deleteUserMediaObject: vi.fn(),
+  headUserMediaObject: vi.fn(),
+  planMediaContentDedupe: vi.fn((objects: Array<{ key: string }>) => ({
+    keep: objects,
+    remove: [],
+  })),
+  pickCanonicalMediaObject: vi.fn(),
 }))
 vi.mock('../../lib/user-media-store.js', () => store)
 
@@ -24,6 +30,7 @@ const object = (name: string, sizeBytes: number) => ({
   key: key(name),
   sizeBytes,
   lastModified: new Date('2026-11-01T00:00:00Z'),
+  etag: `etag-${name}`,
 })
 
 describe('purging unused media uploads', () => {

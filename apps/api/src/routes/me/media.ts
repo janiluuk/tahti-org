@@ -19,8 +19,11 @@ import { publicMediaUrl } from '../../lib/public-media-url.js'
 import { findUsedMediaKeys } from '../../lib/user-media-usage.js'
 import {
   deleteUserMediaObject,
+  headUserMediaObject,
   listUserMediaObjects,
+  planMediaContentDedupe,
   userMediaObjectExists,
+  type StoredMediaObject,
 } from '../../lib/user-media-store.js'
 import { deleteImageRenditions, processStoredImage } from '../../lib/image-renditions.js'
 
@@ -36,12 +39,33 @@ const CONTENT_TYPE_BY_EXT: Record<string, string> = {
 const contentTypeForKey = (key: string) =>
   CONTENT_TYPE_BY_EXT[key.split('.').pop()?.toLowerCase() ?? ''] ?? 'application/octet-stream'
 
+function toMediaFile(
+  object: StoredMediaObject,
+  overrides?: { filename?: string; contentType?: string; sizeBytes?: number },
+) {
+  const url = publicMediaUrl(object.key)
+  if (!url) return null
+  return {
+    id: object.key,
+    filename: overrides?.filename ?? object.key.split('/').pop() ?? object.key,
+    contentType: overrides?.contentType ?? contentTypeForKey(object.key),
+    sizeBytes: overrides?.sizeBytes ?? object.sizeBytes,
+    url,
+    createdAt: object.lastModified.toISOString(),
+  }
+}
+
+async function removeMediaObject(key: string): Promise<void> {
+  await deleteUserMediaObject(key)
+  await deleteImageRenditions(key)
+}
+
 /** Generic "my media" upload — backs `ImageUploadField`/`uploadUserMediaFile` on the
  * client, used wherever a feature needs an ad hoc image (radio widget cover art,
  * channel backdrops, stream overlay images) without its own dedicated attach
  * endpoint. No DB row: the object key itself is the identity, so the list below
  * reads the storage prefix (the original filename isn't kept; the key's last
- * segment stands in for it). */
+ * segment stands in for it). Identical bytes reuse the existing object. */
 const meMediaRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
     '/api/me/media',
@@ -56,22 +80,20 @@ const meMediaRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       const user = request.sessionUser!
       const objects = await listUserMediaObjects(`media/${user.username}/`)
-      const files = objects
+      const used = await findUsedMediaKeys(
+        fastify.prisma,
+        user.id,
+        objects.map((object) => object.key),
+      )
+      const { keep, remove } = planMediaContentDedupe(objects, used)
+      for (const object of remove) {
+        await removeMediaObject(object.key)
+      }
+      const files = keep
         .sort((a, b) => b.lastModified.getTime() - a.lastModified.getTime())
         .flatMap((object) => {
-          const url = publicMediaUrl(object.key)
-          return url
-            ? [
-                {
-                  id: object.key,
-                  filename: object.key.split('/').pop() ?? object.key,
-                  contentType: contentTypeForKey(object.key),
-                  sizeBytes: object.sizeBytes,
-                  url,
-                  createdAt: object.lastModified.toISOString(),
-                },
-              ]
-            : []
+          const file = toMediaFile(object)
+          return file ? [file] : []
         })
       return reply.send({ files })
     },
@@ -125,6 +147,44 @@ const meMediaRoutes: FastifyPluginAsync = async (fastify) => {
 
       const image = await processStoredImage(parsed.data.uploadKey, request.log)
       if (!image.ok) return reply.status(image.status).send({ error: image.error })
+
+      const head = await headUserMediaObject(parsed.data.uploadKey)
+      if (!head) {
+        return reply.status(404).send({ error: 'Upload not found in storage' })
+      }
+
+      // Same bytes as an existing Files entry: drop this upload and return the
+      // survivor (prefer a key still in use, else the previous object).
+      if (head.etag) {
+        const siblings = (await listUserMediaObjects(prefix)).filter(
+          (object) => object.key !== parsed.data.uploadKey && object.etag === head.etag,
+        )
+        if (siblings.length > 0) {
+          const used = await findUsedMediaKeys(
+            fastify.prisma,
+            user.id,
+            siblings.map((object) => object.key),
+          )
+          const survivor = [...siblings].sort((a, b) => {
+            const aUsed = used.has(a.key) ? 1 : 0
+            const bUsed = used.has(b.key) ? 1 : 0
+            if (aUsed !== bUsed) return bUsed - aUsed
+            return b.lastModified.getTime() - a.lastModified.getTime()
+          })[0]!
+          await removeMediaObject(parsed.data.uploadKey)
+          for (const object of siblings) {
+            if (object.key !== survivor.key) await removeMediaObject(object.key)
+          }
+          const file = toMediaFile(survivor, {
+            filename: parsed.data.filename,
+            contentType: parsed.data.contentType,
+          })
+          if (!file) {
+            return reply.status(500).send({ error: 'Failed to resolve media URL' })
+          }
+          return reply.send(file)
+        }
+      }
 
       const url = publicMediaUrl(parsed.data.uploadKey)
       if (!url) {
@@ -192,8 +252,7 @@ const meMediaRoutes: FastifyPluginAsync = async (fastify) => {
       let deleted = 0
       let freedBytes = 0
       for (const object of unused) {
-        await deleteUserMediaObject(object.key)
-        await deleteImageRenditions(object.key)
+        await removeMediaObject(object.key)
         deleted += 1
         freedBytes += object.sizeBytes
       }
@@ -219,8 +278,7 @@ const meMediaRoutes: FastifyPluginAsync = async (fastify) => {
       if (!(await userMediaObjectExists(key))) {
         return reply.status(404).send({ error: 'File not found' })
       }
-      await deleteUserMediaObject(key)
-      await deleteImageRenditions(key)
+      await removeMediaObject(key)
       return reply.send({ ok: true as const })
     },
   )

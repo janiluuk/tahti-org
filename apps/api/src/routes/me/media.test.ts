@@ -20,6 +20,27 @@ vi.mock('../../lib/image-renditions.js', () => ({
   deleteImageRenditions: async () => undefined,
 }))
 
+const store = vi.hoisted(() => ({
+  listUserMediaObjects: vi.fn(async () => []),
+  headUserMediaObject: vi.fn(
+    async (key: string) => ({ sizeBytes: 2048, etag: `etag-${key}` }) as const,
+  ),
+  userMediaObjectExists: vi.fn(async () => true),
+  deleteUserMediaObject: vi.fn(async () => undefined),
+  planMediaContentDedupe: vi.fn(),
+  pickCanonicalMediaObject: vi.fn(),
+}))
+vi.mock('../../lib/user-media-store.js', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../lib/user-media-store.js')>()
+  return {
+    ...real,
+    listUserMediaObjects: store.listUserMediaObjects,
+    headUserMediaObject: store.headUserMediaObject,
+    userMediaObjectExists: store.userMediaObjectExists,
+    deleteUserMediaObject: store.deleteUserMediaObject,
+  }
+})
+
 const PREFIX = 'media-route-'
 
 describe('generic media upload routes', () => {
@@ -78,6 +99,11 @@ describe('generic media upload routes', () => {
   })
 
   it('POST complete returns a full UserMediaFile for an owned upload key', async () => {
+    store.listUserMediaObjects.mockResolvedValueOnce([])
+    store.headUserMediaObject.mockResolvedValueOnce({
+      sizeBytes: 2048,
+      etag: 'fresh-bytes',
+    })
     const res = await app.inject({
       method: 'POST',
       url: '/api/me/media/complete',
@@ -96,6 +122,45 @@ describe('generic media upload routes', () => {
     expect(body.contentType).toBe('image/png')
     expect(body.sizeBytes).toBe(2048)
     expect(body.url).toContain(`media/${username}/cover-abc123.png`)
+  })
+
+  it('POST complete reuses an existing identical image instead of keeping a duplicate', async () => {
+    const existingKey = `media/${username}/radio-helsinki.png`
+    const uploadKey = `media/${username}/radio-helsinki-copy.png`
+    store.headUserMediaObject.mockResolvedValueOnce({
+      sizeBytes: 4096,
+      etag: 'same-logo',
+    })
+    store.listUserMediaObjects.mockResolvedValueOnce([
+      {
+        key: existingKey,
+        sizeBytes: 4096,
+        lastModified: new Date('2026-08-01T00:00:00.000Z'),
+        etag: 'same-logo',
+      },
+      {
+        key: uploadKey,
+        sizeBytes: 4096,
+        lastModified: new Date('2026-12-04T00:00:00.000Z'),
+        etag: 'same-logo',
+      },
+    ])
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/me/media/complete',
+      headers: { cookie },
+      payload: {
+        uploadKey,
+        filename: 'Radio Helsinki.png',
+        contentType: 'image/png',
+        sizeBytes: 4096,
+      },
+    })
+    expect(res.statusCode).toBe(200)
+    const body = res.json() as { id: string; filename: string }
+    expect(body.id).toBe(existingKey)
+    expect(body.filename).toBe('Radio Helsinki.png')
+    expect(store.deleteUserMediaObject).toHaveBeenCalledWith(uploadKey)
   })
 
   it('POST complete passes on the image check rejection', async () => {
