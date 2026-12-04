@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@tahti/db'
 import { buildApp } from '../../server.js'
+import * as eventImport from '../../lib/event-import-queue.js'
 import {
   cleanupUsersByEmailPrefix,
   createTestArtist,
@@ -99,5 +100,24 @@ describe('PATCH /api/admin/events/:id/listing', () => {
     expect((await patch(ownEventId, true)).statusCode).toBe(409)
     expect((await patch(listingId, true, artistCookie)).statusCode).toBe(403)
     expect((await patch('missing-event', true)).statusCode).toBe(404)
+  })
+
+  it('queues the import now for the board only', async () => {
+    const enqueue = vi.spyOn(eventImport, 'enqueueEventImportNow').mockResolvedValue('job-1')
+    const denied = await app.inject({
+      method: 'POST',
+      url: '/api/admin/events/import',
+      headers: { cookie: artistCookie },
+    })
+    expect(denied.statusCode).toBe(403)
+    expect(enqueue).not.toHaveBeenCalled()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/admin/events/import',
+      headers: { cookie: boardCookie },
+    })
+    expect(res.statusCode).toBe(202)
+    expect(res.json()).toEqual({ queued: true, jobId: 'job-1' })
+    enqueue.mockRestore()
   })
 })

@@ -14,3 +14,8 @@ export const AdminEventListingResponseSchema = z.object({
   status: z.enum(['DRAFT', 'PUBLISHED', 'CANCELLED']),
   hidden: z.boolean(),
 })
+
+export const AdminEventImportQueuedSchema = z.object({
+  queued: z.literal(true),
+  jobId: z.string(),
+})

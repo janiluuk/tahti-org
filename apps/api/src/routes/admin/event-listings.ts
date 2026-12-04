@@ -4,14 +4,17 @@
 import type { FastifyPluginAsync } from 'fastify'
 import {
   AdminEventListingPatchSchema,
+  AdminEventImportQueuedSchema,
   AdminEventListingResponseSchema,
   ArtistEventIdParamSchema,
   openApiBody,
   openApiResponse,
+  openApiResponses,
   parseRouteParams,
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 import { auditLog } from '../../lib/audit.js'
+import { enqueueEventImportNow } from '../../lib/event-import-queue.js'
 
 const adminEventListingRoutes: FastifyPluginAsync = async (fastify) => {
   // PATCH /api/admin/events/:id/listing — the board hides an imported city
@@ -42,11 +45,9 @@ const adminEventListingRoutes: FastifyPluginAsync = async (fastify) => {
       })
       if (!event) return reply.status(404).send({ error: 'Event not found' })
       if (!event.externalSource) {
-        return reply
-          .status(409)
-          .send({
-            error: "Only imported listings can be hidden here; an artist's own event is theirs",
-          })
+        return reply.status(409).send({
+          error: "Only imported listings can be hidden here; an artist's own event is theirs",
+        })
       }
       if (event.status === 'CANCELLED') {
         return reply.status(409).send({ error: 'The organiser cancelled this event' })
@@ -70,6 +71,32 @@ const adminEventListingRoutes: FastifyPluginAsync = async (fastify) => {
         })
       }
       return reply.send({ id: updated.id, status: updated.status, hidden })
+    },
+  )
+
+  // POST /api/admin/events/import — run the daily city event import now
+  // instead of waiting for 03:35 (after a deploy, or to pick up a change).
+  fastify.post(
+    '/api/admin/events/import',
+    {
+      preHandler: requireBoard,
+      schema: {
+        tags: ['admin'],
+        description:
+          'Queue the city event import (Linked Events) now. Clicks within ten minutes share one job.',
+        response: openApiResponses([
+          { status: 202, schema: AdminEventImportQueuedSchema, name: 'AdminEventImportQueued' },
+        ]),
+      },
+    },
+    async (request, reply) => {
+      try {
+        const jobId = await enqueueEventImportNow()
+        return reply.status(202).send({ queued: true, jobId })
+      } catch (err) {
+        request.log.error({ err }, 'could not queue the event import')
+        return reply.status(503).send({ error: 'Could not queue the import. Try again.' })
+      }
     },
   )
 }
