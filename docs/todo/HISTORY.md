@@ -445,6 +445,12 @@ checklist is fully done — folding as shipped on both sides.
 
 Branch: `feat/export-provider-contracts` (checkout: `tahti-export-api`).
 
+### 2026-12-04 — Next 30b: OpenAPI gaps, TestContext, chart exclusions
+
+- `openapi-route-gaps` + `pnpm --filter @tahti/api openapi:gap-audit`; `openApiBody` on `/api/me/posts` writes and support contact.
+- Shared `withArtistApi` Vitest helper; private HLS signed-GET spike doc.
+- `PUBLIC_RANKING_EXCLUDED_USERNAMES` (yaniho) filtered from top-lists, loved, and admin buckets; aliases Selects exclusions.
+
 ### Goal
 
 Expose versioned ExportProvider submit/status/webhook contracts so Nuclear can

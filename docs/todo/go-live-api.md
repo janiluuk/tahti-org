@@ -46,4 +46,5 @@ reconnecting state instead of the client guessing from "LIVE without signal".
 
 - [ ] HLS is served from MinIO without auth, so a PRIVATE (like a PREVIEW)
       stream is hidden by not handing out its URL, not by access control.
-      Recorded in `docs/DECISIONS.md` (2026-11-19).
+      Recorded in `docs/DECISIONS.md` (2026-11-19). Spike options:
+      [`docs/technical/private-hls-signed-get-spike.md`](../technical/private-hls-signed-get-spike.md).

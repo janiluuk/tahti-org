@@ -22,8 +22,9 @@ Org half of `tahti-player/docs/todo/next-40-batch-2026-12.md`. Branch `feat/next
 
 - [ ] `listen-event-retention-worker`: windows are settled in DECISIONS; the sweep needs a design pass because `Download` rows feed engagement units and grants.
 - [ ] `yaniho-remaining-title-clean-script`, `image-originals-multi-slot-cleanup`, `backdrop-unused-originals-sweep`: not started.
-- [ ] `vitest-shared-testcontext`, `openapi-zod-one-route`, `openapi-zod-route-gap-audit`: not started.
-- [ ] `redis-connection-singleton`, `member-number-allocation-centralise`, `private-hls-signed-get-spike`, `party-chat-slow-mode-ship`: not started.
+- [x] `vitest-shared-testcontext`, `openapi-zod-one-route`, `openapi-zod-route-gap-audit`: shipped on `feat/next-30b-slices`.
+- [x] `redis-connection-singleton`, `member-number-allocation-centralise`, `party-chat-slow-mode-ship`: shipped on earlier next-30/40 work.
+- [x] `private-hls-signed-get-spike`: spike doc on `feat/next-30b-slices` (`docs/technical/private-hls-signed-get-spike.md`).
 - [ ] `e2e-screenshot-capture-spa`, `e2e-screenshot-atlas-html`: need the SPA e2e ports first.
 - [ ] Run `scripts/assert-minio-dr.sh` and `scripts/assert-minio-cors.sh` on the production host and record the result.
 - [ ] Production: before the host-only cookie default deploys, tell artists that `<slug>.tahti.live` pages ask for a sign-in once.

@@ -3,6 +3,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { prisma } from '@tahti/db'
+import { PUBLIC_RANKING_EXCLUDED_USERNAMES } from '@tahti/shared'
 import { buildApp } from '../../server.js'
 import {
   cleanupUsersByEmailPrefix,
@@ -19,6 +20,7 @@ describe('/api/top-lists', () => {
   let popularId: string
   let quietId: string
   let ineligibleId: string
+  let excludedSoundId: string
 
   beforeAll(async () => {
     app = await buildApp({ logger: false })
@@ -38,6 +40,15 @@ describe('/api/top-lists', () => {
     })
     boardCookie = await sessionCookieFor(prisma, board.id)
     plainCookie = await sessionCookieFor(prisma, owner.id)
+
+    const excludedUsername = PUBLIC_RANKING_EXCLUDED_USERNAMES[0]!
+    const staleExcluded = await prisma.user.findUnique({ where: { username: excludedUsername } })
+    if (staleExcluded) await cleanupUsersByEmailPrefix(prisma, staleExcluded.email)
+    const excludedArtist = await createTestArtist(prisma, {
+      email: `${PREFIX}excluded@example.com`,
+      username: excludedUsername,
+      displayName: 'Excluded From Charts',
+    })
 
     const popular = await prisma.sound.create({
       data: {
@@ -75,9 +86,22 @@ describe('/api/top-lists', () => {
     })
     ineligibleId = ineligible.id
 
+    const excluded = await prisma.sound.create({
+      data: {
+        channelId: excludedArtist.channel!.id,
+        title: 'Should Not Chart',
+        status: 'READY',
+        isPublic: true,
+        contentType: 'DJ_SET',
+        genre: 'Techno',
+      },
+    })
+    excludedSoundId = excluded.id
+
     // 3 listens for popular, 1 for quiet, and one (would-be) listen for the
     // ineligible track — all inserted directly since the dedupe/eligibility
-    // rules are the API route's job, not this fixture's.
+    // rules are the API route's job, not this fixture's. Extra listens on the
+    // excluded artist so they would win the chart if the filter were missing.
     await prisma.listenEvent.createMany({
       data: [
         { soundId: popularId, dedupeKey: 'l1', dayBucket: '2026-07-01' },
@@ -85,7 +109,14 @@ describe('/api/top-lists', () => {
         { soundId: popularId, dedupeKey: 'l3', dayBucket: '2026-07-01' },
         { soundId: quietId, dedupeKey: 'l1', dayBucket: '2026-07-01' },
         { soundId: ineligibleId, dedupeKey: 'l1', dayBucket: '2026-07-01' },
+        { soundId: excludedSoundId, dedupeKey: 'x1', dayBucket: '2026-07-01' },
+        { soundId: excludedSoundId, dedupeKey: 'x2', dayBucket: '2026-07-01' },
+        { soundId: excludedSoundId, dedupeKey: 'x3', dayBucket: '2026-07-01' },
+        { soundId: excludedSoundId, dedupeKey: 'x4', dayBucket: '2026-07-01' },
       ],
+    })
+    await prisma.soundLike.create({
+      data: { soundId: excludedSoundId, userId: board.id },
     })
   })
 
@@ -102,7 +133,30 @@ describe('/api/top-lists', () => {
     expect(ids).toContain(popularId)
     expect(ids).toContain(quietId)
     expect(ids).not.toContain(ineligibleId)
+    expect(ids).not.toContain(excludedSoundId)
     expect(ids.indexOf(popularId)).toBeLessThan(ids.indexOf(quietId))
+  })
+
+  it('keeps PUBLIC_RANKING_EXCLUDED_USERNAMES off loved and admin buckets', async () => {
+    const loved = await app.inject({
+      method: 'GET',
+      url: '/api/top-lists/loved?genre=Techno',
+    })
+    expect(loved.statusCode).toBe(200)
+    expect(loved.json().entries.map((e: { soundId: string }) => e.soundId)).not.toContain(
+      excludedSoundId,
+    )
+
+    const admin = await app.inject({
+      method: 'GET',
+      url: '/api/admin/top-lists?period=all_time&dimension=genre',
+      headers: { cookie: boardCookie },
+    })
+    expect(admin.statusCode).toBe(200)
+    const techno = admin.json().buckets.find((b: { bucket: string }) => b.bucket === 'Techno')
+    expect(techno?.entries.map((e: { soundId: string }) => e.soundId) ?? []).not.toContain(
+      excludedSoundId,
+    )
   })
 
   it('filters by contentTypes', async () => {

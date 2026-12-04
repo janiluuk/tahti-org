@@ -13,6 +13,7 @@ import {
   CreateArtistPostSchema,
   IdParamSchema,
   UpdateArtistPostSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -76,6 +77,7 @@ const mePostRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['channel'],
+        body: openApiBody(CreateArtistPostSchema, 'CreateArtistPost'),
         response: openApiResponses([{ status: 201, schema: ArtistPostSchema, name: 'ArtistPost' }]),
       },
     },
@@ -121,7 +123,11 @@ const mePostRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/posts/:id',
     {
       preHandler: requireAuth,
-      schema: { tags: ['channel'], response: openApiResponse(ArtistPostSchema, 'ArtistPost') },
+      schema: {
+        tags: ['channel'],
+        body: openApiBody(UpdateArtistPostSchema, 'UpdateArtistPost'),
+        response: openApiResponse(ArtistPostSchema, 'ArtistPost'),
+      },
     },
     async (request, reply) => {
       const user = request.sessionUser!
@@ -178,7 +184,11 @@ const mePostRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['channel'],
-        response: openApiResponse(ArtistPostImagePrepareResponseSchema, 'ArtistPostImagePrepare'),
+        body: openApiBody(ArtistPostImagePrepareSchema, 'ArtistPostImagePrepareBody'),
+        response: openApiResponse(
+          ArtistPostImagePrepareResponseSchema,
+          'ArtistPostImagePrepareResponse',
+        ),
       },
     },
     async (request, reply) => {
@@ -216,7 +226,11 @@ const mePostRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/posts/:id/images/complete',
     {
       preHandler: requireAuth,
-      schema: { tags: ['channel'], response: openApiResponse(ArtistPostSchema, 'ArtistPost') },
+      schema: {
+        tags: ['channel'],
+        body: openApiBody(ArtistPostImageCompleteSchema, 'ArtistPostImageComplete'),
+        response: openApiResponse(ArtistPostSchema, 'ArtistPost'),
+      },
     },
     async (request, reply) => {
       const user = request.sessionUser!

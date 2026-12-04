@@ -26,7 +26,8 @@ One file per in-progress task. When a task ships, fold it into
 | partial | [e2e-journey-audit.md](e2e-journey-audit.md)                                           | `tests/e2e/` split into anonymous / listener / artist / admin journeys + audit findings; journeys still drive the removed Next `apps/web` and need porting to the tahti-player SPA                             |
 | open    | [e2e-screenshot-atlas.md](e2e-screenshot-atlas.md)                                     | Screenshot atlas with richer seed data; capture scripts target the removed `apps/web`, so captures need the tahti-player SPA                                                                                   |
 | partial | [worker-lane-mismatch-minio-cleanup.md](worker-lane-mismatch-minio-cleanup.md)         | Worker lane-mismatch fix + MinIO storage cleanup, applied live on prod; redeploy pending                                                                                                                       |
-| partial | [next-40-org-slices.md](next-40-org-slices.md)                                         | Next 40 org slices: host-only cookie default, CSRF playbook, collection take cap, pattern env thresholds, MinIO assert scripts, artwork re-fetch; left: retention worker, OpenAPI/TestContext, e2e screenshots |
+| partial | [next-40-org-slices.md](next-40-org-slices.md)                                         | Next 40 org slices; OpenAPI/TestContext/private-HLS spike moved to next-30b; left: retention worker, e2e screenshots, prod MinIO asserts |
+| partial | [next-30b-org-slices.md](next-30b-org-slices.md)                                       | Next 30b org: OpenAPI gap audit + posts bodies, TestContext, private HLS spike, chart exclusions; left: player map follow-ups |
 
 ## Roadmap & planning (broader than a single task)
 

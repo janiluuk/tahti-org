@@ -2,9 +2,24 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import { Prisma, type PrismaClient } from '@tahti/db'
+import { PUBLIC_RANKING_EXCLUDED_USERNAMES } from '@tahti/shared'
 import { getCachedJson } from './json-cache.js'
-import { listedArtistSoundWhere } from './listed-artist.js'
+import { availableUserWhere } from './listed-artist.js'
 import { trackArtistName } from './safe-names.js'
+
+const rankingExcludedUsernamesSql = Prisma.join(
+  PUBLIC_RANKING_EXCLUDED_USERNAMES.map((username) => Prisma.sql`${username}`),
+)
+
+/** Listed-artist rules plus the shared ranking exclusion list (yaniho, …). */
+const rankingSoundWhere: Prisma.SoundWhereInput = {
+  channel: {
+    user: {
+      ...availableUserWhere,
+      username: { notIn: [...PUBLIC_RANKING_EXCLUDED_USERNAMES] },
+    },
+  },
+}
 
 const SHORT_CACHE_TTL_SEC = 30
 const LONG_CACHE_TTL_SEC = 600
@@ -79,7 +94,7 @@ function rankedListenWhere(
       isPublic: true,
       status: 'READY',
       topListsEligible: true,
-      ...listedArtistSoundWhere,
+      ...rankingSoundWhere,
       ...extraWhere,
     },
   }
@@ -177,7 +192,7 @@ export async function buildTopListsByDimension(
   const limitPerBucket = opts.limitPerBucket ?? 10
   const key = `top-list-dim:${sinceBucketKey(opts.since, ttlSec)}:${opts.dimension}:${opts.userId ?? ''}:${sort}:${limitPerBucket}`
   return getCachedJson(key, ttlSec, async () => {
-    // Mirrors rankedListenWhere + listedArtistSoundWhere, ranked per bucket in
+    // Mirrors rankedListenWhere + rankingSoundWhere, ranked per bucket in
     // SQL so only each bucket's winners leave the database.
     const bucketExpr =
       opts.dimension === 'type'
@@ -199,6 +214,7 @@ export async function buildTopListsByDimension(
           JOIN "core"."User" u ON u."id" = c."userId"
           WHERE s."isPublic" AND s."status" = 'READY' AND s."topListsEligible"
             AND u."deletedAt" IS NULL AND u."suspendedAt" IS NULL
+            AND u."username" NOT IN (${rankingExcludedUsernamesSql})
             ${opts.since ? Prisma.sql`AND e."playedAt" >= ${opts.since}` : Prisma.empty}
             ${opts.userId ? Prisma.sql`AND c."userId" = ${opts.userId}` : Prisma.empty}
           GROUP BY 1, e."soundId"
