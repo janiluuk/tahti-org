@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 /**
- * Retag HEARTHIS_EMBED sounds still marked contentType EMBED:
+ * Retag HEARTHIS_EMBED sounds so Type → DJ set matches set-length audio:
  * duration >= 15 min → DJ_SET, shorter → TRACK.
+ *
+ * Picks up leftover contentType EMBED rows and long embeds that were stored
+ * as TRACK (the previous import default for many rows).
  *
  * Dry run by default. Scope with an optional username (default: yaniho);
  * pass --all to retag every channel.
@@ -47,29 +50,38 @@ async function main() {
   const rows = await prisma.sound.findMany({
     where: {
       source: 'HEARTHIS_EMBED',
-      contentType: 'EMBED',
+      OR: [
+        { contentType: 'EMBED' },
+        {
+          contentType: 'TRACK',
+          durationSec: { gte: DJ_SET_MIN_DURATION_SEC },
+        },
+      ],
       ...channelFilter,
     },
     select: {
       id: true,
       title: true,
       durationSec: true,
+      contentType: true,
       channel: { select: { slug: true } },
     },
     orderBy: { createdAt: 'asc' },
   })
 
-  const plan = rows.map((row) => {
-    const next = contentTypeForHearthisEmbed(row.durationSec ?? 0)
-    return {
-      id: row.id,
-      title: row.title,
-      channel: row.channel.slug,
-      durationSec: row.durationSec,
-      from: 'EMBED' as const,
-      to: next,
-    }
-  })
+  const plan = rows
+    .map((row) => {
+      const next = contentTypeForHearthisEmbed(row.durationSec ?? 0)
+      return {
+        id: row.id,
+        title: row.title,
+        channel: row.channel.slug,
+        durationSec: row.durationSec,
+        from: row.contentType,
+        to: next,
+      }
+    })
+    .filter((row) => row.from !== row.to)
 
   const djSets = plan.filter((p) => p.to === 'DJ_SET').length
   const tracks = plan.filter((p) => p.to === 'TRACK').length
