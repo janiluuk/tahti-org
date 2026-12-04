@@ -10,6 +10,7 @@ import {
   IdParamSchema,
   SlugParamSchema,
   openApiNoContentResponse,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -137,6 +138,7 @@ const commentsRoutes: FastifyPluginAsync = async (fastify) => {
         summary: 'Post a comment on a track',
         description:
           'Answers 201. JSON body is validated in the handler, not by Fastify AJV. Keyed share access uses `?key=`.',
+        body: openApiBody(CommentBodySchema, 'CommentBody'),
         response: openApiResponses([
           { status: 201, schema: CommentItemSchema, name: 'CommentItem' },
         ]),
@@ -242,6 +244,7 @@ const commentsRoutes: FastifyPluginAsync = async (fastify) => {
         tags: ['comments'],
         summary: 'Post a comment on a channel',
         description: 'Answers 201. JSON body is validated in the handler, not by Fastify AJV.',
+        body: openApiBody(CommentBodySchema, 'CommentBody'),
         response: openApiResponses([
           { status: 201, schema: CommentItemSchema, name: 'CommentItem' },
         ]),
@@ -338,6 +341,7 @@ const commentsRoutes: FastifyPluginAsync = async (fastify) => {
         tags: ['comments'],
         summary: 'Post a comment on an event',
         description: 'Answers 201. JSON body is validated in the handler, not by Fastify AJV.',
+        body: openApiBody(CommentBodySchema, 'CommentBody'),
         response: openApiResponses([
           { status: 201, schema: CommentItemSchema, name: 'CommentItem' },
         ]),

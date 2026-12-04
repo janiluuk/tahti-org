@@ -6,6 +6,7 @@ import {
   ChatPublishProxyReplySchema,
   ChatPublishProxySchema,
   chatProxyTokenMeta,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { notifyUsersOfChatMention } from '@tahti/db'
@@ -35,7 +36,12 @@ function refusePublish(reply: FastifyReply, code: 403 | 404, message: string) {
 const chatMessageRoute: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/chat/message',
-    { schema: { response: openApiResponse(ChatPublishProxyReplySchema, 'ChatPublishProxyReply') } },
+    {
+      schema: {
+        body: openApiBody(ChatPublishProxySchema, 'ChatPublishProxy'),
+        response: openApiResponse(ChatPublishProxyReplySchema, 'ChatPublishProxyReply'),
+      },
+    },
     async (request, reply) => {
       const parsed = ChatPublishProxySchema.safeParse(request.body)
       if (!parsed.success) {

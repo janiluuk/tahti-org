@@ -11,6 +11,7 @@ import {
   AdminResolutionRowSchema,
   ResolutionIdParamSchema,
   ResolutionLegalHoldSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   outcomeMatchesVotes,
@@ -87,6 +88,7 @@ const adminResolutionsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(AdminResolutionCreateSchema, 'AdminResolutionCreate'),
         response: openApiResponses([
           { status: 201, schema: AdminResolutionRowSchema, name: 'AdminResolutionRow' },
         ]),
@@ -148,6 +150,7 @@ const adminResolutionsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(AdminResolutionPatchSchema, 'AdminResolutionPatch'),
         response: openApiResponse(AdminResolutionRowSchema, 'AdminResolutionRow'),
       },
     },
@@ -219,6 +222,7 @@ const adminResolutionsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(ResolutionLegalHoldSchema, 'ResolutionLegalHold'),
         response: openApiResponse(AdminResolutionRowSchema, 'AdminResolutionRow'),
       },
     },
