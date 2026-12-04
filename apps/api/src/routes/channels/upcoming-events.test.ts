@@ -83,3 +83,79 @@ describe('GET /api/v1/events/upcoming', () => {
     expect(res.statusCode).toBe(400)
   })
 })
+
+describe('imported city listings in public event lists', () => {
+  const LPREFIX = 'hosted-events-'
+  let app: Awaited<ReturnType<typeof buildApp>>
+
+  beforeAll(async () => {
+    app = await buildApp({ logger: false })
+    await app.ready()
+    await cleanupUsersByEmailPrefix(prisma, LPREFIX)
+    const artist = await createTestArtist(prisma, {
+      email: `${LPREFIX}artist@example.com`,
+      username: `${LPREFIX}artist`,
+    })
+    const base = { place: 'Tavastia', location: 'Helsinki', userId: artist.id }
+    await prisma.artistEvent.createMany({
+      data: [
+        { ...base, title: `${LPREFIX}own`, startAt: new Date(Date.now() + 2 * DAY) },
+        {
+          ...base,
+          title: `${LPREFIX}listing`,
+          startAt: new Date(Date.now() + DAY),
+          externalSource: 'linkedevents-helsinki',
+          externalId: `${LPREFIX}1`,
+        },
+      ],
+    })
+  })
+
+  afterAll(async () => {
+    await cleanupUsersByEmailPrefix(prisma, LPREFIX)
+    await app.close()
+  })
+
+  const ours = (body: Array<{ title: string; importedFrom?: string | null }>) =>
+    body
+      .filter((e) => e.title.startsWith(LPREFIX))
+      .map((e) => [e.title.slice(LPREFIX.length), e.importedFrom ?? null])
+
+  it('says where a listing came from and lists both by default', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/v1/events/upcoming?limit=50' })
+    expect(res.statusCode).toBe(200)
+    expect(ours(res.json())).toEqual([
+      ['listing', 'linkedevents-helsinki'],
+      ['own', null],
+    ])
+  })
+
+  it("keeps artists' own events or only listings with hosted=", async () => {
+    const artists = await app.inject({
+      method: 'GET',
+      url: '/api/v1/events/upcoming?limit=50&hosted=artists',
+    })
+    expect(ours(artists.json())).toEqual([['own', null]])
+    const listings = await app.inject({
+      method: 'GET',
+      url: '/api/v1/events/upcoming?limit=50&hosted=listings',
+    })
+    expect(ours(listings.json())).toEqual([['listing', 'linkedevents-helsinki']])
+  })
+
+  it('filters the calendar the same way', async () => {
+    const from = new Date().toISOString()
+    const to = new Date(Date.now() + 10 * DAY).toISOString()
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/v1/events?from=${from}&to=${to}&hosted=artists`,
+    })
+    expect(res.statusCode).toBe(200)
+    expect(ours(res.json())).toEqual([['own', null]])
+  })
+
+  it('rejects an unknown hosted value', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/v1/events/upcoming?hosted=bots' })
+    expect(res.statusCode).toBe(400)
+  })
+})

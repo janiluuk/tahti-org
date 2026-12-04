@@ -20,6 +20,7 @@ export type ArtistEventRow = {
   venue?: { id: string; slug: string; name: string; city: string } | null
   status: 'DRAFT' | 'PUBLISHED' | 'CANCELLED'
   publishedAt: Date | null
+  externalSource?: string | null
 }
 
 export type ArtistEventParticipantRow = {
@@ -85,7 +86,17 @@ export function serializeArtistEvent(
     status: event.status,
     publishedAt: event.publishedAt ? event.publishedAt.toISOString() : null,
     participants,
+    importedFrom: event.externalSource ?? null,
   }
+}
+
+/** Narrows a public event list to artists' own events or imported listings. */
+export function eventHostedWhere(hosted: 'all' | 'artists' | 'listings'): {
+  externalSource?: null | { not: null }
+} {
+  if (hosted === 'artists') return { externalSource: null }
+  if (hosted === 'listings') return { externalSource: { not: null } }
+  return {}
 }
 
 // Events listeners may see: published ones, and cancelled ones so a

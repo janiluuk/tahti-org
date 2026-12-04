@@ -14,6 +14,7 @@ import {
   UsernameParamSchema,
 } from '@tahti/shared'
 import {
+  eventHostedWhere,
   eventVisibilityWhere,
   participantInclude,
   PUBLIC_EVENT_STATUSES,
@@ -97,7 +98,7 @@ const eventCalendarRoutes: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['channel'],
         description:
-          'Public events in a date range (published and cancelled), optionally for one artist including events they accepted a tag on.',
+          "Public events in a date range (published and cancelled), optionally for one artist including events they accepted a tag on; hosted=artists or listings keeps only artists' own events or imported city listings.",
         response: openApiResponse(UpcomingEventListSchema, 'UpcomingEventList'),
       },
     },
@@ -106,7 +107,7 @@ const eventCalendarRoutes: FastifyPluginAsync = async (fastify) => {
       if (!parsed.success) {
         return reply.status(400).send({ error: parsed.error.issues[0]?.message ?? 'Invalid query' })
       }
-      const { from, to, artist } = parsed.data
+      const { from, to, artist, hosted } = parsed.data
       const artistWhere: Prisma.ArtistEventWhereInput = artist
         ? {
             OR: [
@@ -127,6 +128,7 @@ const eventCalendarRoutes: FastifyPluginAsync = async (fastify) => {
           startAt: { gte: new Date(from), lt: new Date(to) },
           status: { in: [...PUBLIC_EVENT_STATUSES] },
           user: availableUserWhere,
+          ...eventHostedWhere(hosted),
           AND: [artistWhere, eventVisibilityWhere(request.sessionUser?.id)],
         },
         orderBy: { startAt: 'asc' },
