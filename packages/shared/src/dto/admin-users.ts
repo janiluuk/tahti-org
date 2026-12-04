@@ -27,7 +27,9 @@ export const AdminUserPatchSchema = z
     tier: z.enum(['FREE', 'ARTIST', 'STUDIO']).optional(),
     isMember: z.boolean().optional(),
     isBoard: z.boolean().optional(),
-    memberNumber: z.number().int().positive().nullable().optional(),
+    // .min(1) rather than .positive() — zod-to-json-schema openApi3 emits
+    // boolean-style exclusiveMinimum, which Fastify rejects.
+    memberNumber: z.number().int().min(1).nullable().optional(),
   })
   .refine((o) => Object.keys(o).length > 0, { message: 'No fields to update' })
 

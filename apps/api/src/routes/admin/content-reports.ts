@@ -9,6 +9,7 @@ import {
   AdminContentReportPatchSchema,
   AdminContentReportRowSchema,
   ContentReportIdParamSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -121,6 +122,7 @@ const adminContentReportRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(AdminContentReportPatchSchema, 'AdminContentReportPatch'),
         response: openApiResponse(AdminContentReportRowSchema, 'AdminContentReportRow'),
       },
     },

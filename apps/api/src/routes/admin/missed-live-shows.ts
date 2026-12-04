@@ -8,6 +8,7 @@ import {
   MissedLiveShowFlagListSchema,
   MissedLiveShowFlagPatchSchema,
   MissedLiveShowFlagViewSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -73,6 +74,7 @@ const adminMissedLiveShowRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(MissedLiveShowFlagPatchSchema, 'MissedLiveShowFlagPatch'),
         response: openApiResponse(MissedLiveShowFlagViewSchema, 'MissedLiveShowFlagView'),
       },
     },

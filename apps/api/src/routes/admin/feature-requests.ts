@@ -12,6 +12,7 @@ import {
   GenerateFeatureRequestQuarterlyReportSchema,
   IdParamSchema,
   PatchFeatureRequestSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -84,6 +85,7 @@ const adminFeatureRequestRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(PatchFeatureRequestSchema, 'PatchFeatureRequest'),
         response: openApiResponse(AdminFeatureRequestRowSchema, 'AdminFeatureRequestRow'),
       },
     },
@@ -225,6 +227,10 @@ const adminFeatureRequestRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(
+          GenerateFeatureRequestQuarterlyReportSchema,
+          'GenerateFeatureRequestQuarterlyReport',
+        ),
         response: openApiResponses([
           {
             status: 200,

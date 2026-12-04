@@ -229,6 +229,11 @@ export const config = {
   },
   orchestratorUrl: process.env.ORCHESTRATOR_URL ?? 'http://localhost:3003',
   hlsBaseUrl: process.env.HLS_BASE_URL ?? 'http://localhost:9000/hls-live',
+  /**
+   * When set, PRIVATE live playlist URLs the API hands the owner are signed
+   * (nginx `secure_link` md5+expires). Unset keeps hide-by-URL only.
+   */
+  privateHlsSigningSecret: process.env.PRIVATE_HLS_SIGNING_SECRET?.trim() || null,
   /** `live-streams` status check: LIVE channels whose HLS output in MinIO stopped updating. */
   liveStreamsCheck: {
     bucket: process.env.HLS_MINIO_BUCKET ?? 'hls-live',

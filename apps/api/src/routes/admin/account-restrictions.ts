@@ -6,6 +6,7 @@ import {
   AccountRestrictionListSchema,
   CreateAccountRestrictionSchema,
   IdParamSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -49,7 +50,13 @@ const adminAccountRestrictionRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/api/admin/users/:id/restrictions',
-    { preHandler: requireBoard },
+    {
+      preHandler: requireBoard,
+      schema: {
+        tags: ['admin'],
+        body: openApiBody(CreateAccountRestrictionSchema, 'CreateAccountRestriction'),
+      },
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

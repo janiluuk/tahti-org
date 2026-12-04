@@ -8,6 +8,7 @@ import {
   AdminPatternFraudAppealPatchSchema,
   AdminPatternFraudAppealRowSchema,
   PatternFraudAppealIdParamSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -65,6 +66,7 @@ const adminPatternFraudAppealsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(AdminPatternFraudAppealPatchSchema, 'AdminPatternFraudAppealPatch'),
         response: openApiResponse(AdminPatternFraudAppealRowSchema, 'AdminPatternFraudAppeal'),
       },
     },
