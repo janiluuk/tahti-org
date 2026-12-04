@@ -157,6 +157,7 @@ describe('/api/top-lists', () => {
     expect(techno?.entries.map((e: { soundId: string }) => e.soundId) ?? []).not.toContain(
       excludedSoundId,
     )
+    expect(admin.json().excludedUsernames).toEqual(['yaniho'])
   })
 
   it('filters by contentTypes', async () => {

@@ -4,12 +4,18 @@
 import { createHash } from 'node:crypto'
 import type { FastifyPluginAsync } from 'fastify'
 import { Prisma, getUserIntegrationCredential } from '@tahti/db'
-import { RecordListenResponseSchema, RecordListenSchema, openApiResponse } from '@tahti/shared'
+import {
+  RecordListenResponseSchema,
+  RecordListenSchema,
+  openApiResponse,
+  openApiBody,
+} from '@tahti/shared'
 import { resolveChannelUrl } from '../../lib/channel-url.js'
 import { submitListenBrainzListen } from '../../lib/listenbrainz.js'
 import { submitLastFmScrobble } from '../../lib/lastfm.js'
 import { config } from '../../config.js'
 import { trackArtistName } from '../../lib/safe-names.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 // In-memory rate limit: max 60 listen-events per listener per hour — bounds
 // abuse (rapidly "voting" for many tracks) without constraining a genuine
@@ -47,7 +53,9 @@ const listenEventsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/listen-events',
     {
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(RecordListenSchema, 'RecordListenBody'),
         tags: ['engagement'],
         summary: 'Record a counted listen',
         description:

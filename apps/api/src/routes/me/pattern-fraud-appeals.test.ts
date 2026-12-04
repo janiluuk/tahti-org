@@ -100,4 +100,53 @@ describe('pattern fraud appeals', () => {
     expect(patch.statusCode).toBe(200)
     expect(patch.json()).toMatchObject({ status: 'DISMISSED', resolutionNote: 'Looks legitimate' })
   })
+
+  it('tells the board about a new appeal and the artist about the decision, once', async () => {
+    const board = await prisma.user.findFirstOrThrow({ where: { username: `${PREFIX}board` } })
+    const notices = (userId: string, type: string) =>
+      prisma.notification.findMany({ where: { userId, type: type as never } })
+    await prisma.notification.deleteMany({ where: { userId: { in: [board.id, artistId] } } })
+
+    const create = await app.inject({
+      method: 'POST',
+      url: '/api/me/pattern-fraud-appeals',
+      headers: { cookie: artistCookie },
+      payload: { code: 'EVEN_INTERVALS', body: 'A radio show sent people to download.' },
+    })
+    expect(create.statusCode).toBe(201)
+    const filed = await notices(board.id, 'PATTERN_FRAUD_APPEAL_FILED')
+    expect(filed).toHaveLength(1)
+    expect(filed[0]).toMatchObject({
+      url: '/admin/moderation/appeals',
+      title: `Appeal against a download flag: @${(await prisma.channel.findUniqueOrThrow({ where: { id: channelId } })).slug}`,
+    })
+    expect(await notices(artistId, 'PATTERN_FRAUD_APPEAL_FILED')).toHaveLength(0)
+
+    const id = create.json().id as string
+    const reviewing = await app.inject({
+      method: 'PATCH',
+      url: `/api/admin/pattern-fraud-appeals/${id}`,
+      headers: { cookie: boardCookie },
+      payload: { status: 'REVIEWING' },
+    })
+    expect(reviewing.statusCode).toBe(200)
+    expect(await notices(artistId, 'PATTERN_FRAUD_APPEAL_RESOLVED')).toHaveLength(0)
+
+    for (const resolutionNote of ['Units restored.', 'Units restored, note fixed.']) {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: `/api/admin/pattern-fraud-appeals/${id}`,
+        headers: { cookie: boardCookie },
+        payload: { status: 'ACTIONED', resolutionNote },
+      })
+      expect(res.statusCode).toBe(200)
+    }
+    const resolved = await notices(artistId, 'PATTERN_FRAUD_APPEAL_RESOLVED')
+    expect(resolved).toHaveLength(1)
+    expect(resolved[0]).toMatchObject({
+      title: 'Your appeal was upheld',
+      body: 'Units restored.',
+      url: '/studio/appeals',
+    })
+  })
 })

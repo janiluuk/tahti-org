@@ -7,6 +7,8 @@ import {
   groupJoinRequestedCopy,
   groupRoleChangedCopy,
   newFollowerCopy,
+  patternFraudAppealFiledCopy,
+  patternFraudAppealResolvedCopy,
   patternFraudFlaggedCopy,
   resolveNotificationLocale,
   themeApprovedCopy,
@@ -64,10 +66,28 @@ describe('notification-copy', () => {
   it('localizes the pattern-fraud notice with channel and code', () => {
     expect(patternFraudFlaggedCopy('en', 'ada', 'BATCH_ACCOUNTS')).toEqual({
       title: 'Unusual downloads on your channel',
-      body: 'The board saw unusual download activity on @ada (BATCH_ACCOUNTS). No units have been reversed yet. Ask through Help → Support if this looks wrong.',
+      body: 'The board saw unusual download activity on @ada (BATCH_ACCOUNTS). No units have been reversed yet. If this looks wrong, appeal in Studio.',
     })
     expect(patternFraudFlaggedCopy('fi', 'ada', 'EVEN_INTERVALS').title).toBe(
       'Kanavasi latauksia tarkastellaan',
     )
+  })
+
+  it('localizes the appeal notices for the board and the artist', () => {
+    expect(patternFraudAppealFiledCopy('en', 'ada', 'BATCH_ACCOUNTS')).toEqual({
+      title: 'Appeal against a download flag: @ada',
+      body: 'The artist appealed the BATCH_ACCOUNTS flag. Review it in Admin → Inbox → Appeals.',
+    })
+    expect(patternFraudAppealFiledCopy('fi', 'ada', 'BATCH_ACCOUNTS').title).toBe(
+      'Valitus latausmerkinnästä: @ada',
+    )
+    expect(patternFraudAppealResolvedCopy('en', 'ACTIONED', 'Units restored.')).toEqual({
+      title: 'Your appeal was upheld',
+      body: 'Units restored.',
+    })
+    expect(patternFraudAppealResolvedCopy('fi', 'DISMISSED', null)).toEqual({
+      title: 'Valituksesi käsiteltiin',
+      body: 'Hallitus piti merkinnän voimassa.',
+    })
   })
 })
