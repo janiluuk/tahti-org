@@ -2,7 +2,24 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import { describe, it, expect } from 'vitest'
-import { SOUND_METADATA_DEFAULTS, SoundMetadataFieldsSchema } from './sound-metadata.js'
+import {
+  contentTypeForHearthisEmbed,
+  DJ_SET_MIN_DURATION_SEC,
+  SOUND_METADATA_DEFAULTS,
+  SoundMetadataFieldsSchema,
+} from './sound-metadata.js'
+
+describe('contentTypeForHearthisEmbed', () => {
+  it('tags set-length audio as DJ_SET', () => {
+    expect(contentTypeForHearthisEmbed(DJ_SET_MIN_DURATION_SEC)).toBe('DJ_SET')
+    expect(contentTypeForHearthisEmbed(DJ_SET_MIN_DURATION_SEC + 1)).toBe('DJ_SET')
+  })
+
+  it('tags shorter audio as TRACK', () => {
+    expect(contentTypeForHearthisEmbed(DJ_SET_MIN_DURATION_SEC - 1)).toBe('TRACK')
+    expect(contentTypeForHearthisEmbed(0)).toBe('TRACK')
+  })
+})
 
 describe('SoundMetadataFieldsSchema', () => {
   it('accepts full hearthis-style metadata payload', () => {

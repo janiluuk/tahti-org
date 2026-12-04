@@ -277,7 +277,7 @@ describe('hearthis.at mixed-source import', () => {
     expect(res.statusCode).toBe(400)
   })
 
-  it('adds a track to a collection as an embed-only sound item', async () => {
+  it('adds a long track as an embed-backed DJ set', async () => {
     mockGetTrackByUrl.mockResolvedValueOnce(SAMPLE_TRACK)
     const res = await app.inject({
       method: 'POST',
@@ -293,6 +293,21 @@ describe('hearthis.at mixed-source import', () => {
     expect(sound?.source).toBe('HEARTHIS_EMBED')
     expect(sound?.embedProvider).toBe('HEARTHIS')
     expect(sound?.qualityBadge).toBe('EMBED_ONLY')
+    expect(sound?.contentType).toBe('DJ_SET')
+  })
+
+  it('adds a short hearthis track as TRACK', async () => {
+    mockGetTrackByUrl.mockResolvedValueOnce({ ...SAMPLE_TRACK, duration: '240', id: 'short-1' })
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/imports/hearthis/add',
+      headers: { cookie },
+      payload: { collectionId, trackUrl: 'https://hearthis.at/candana-dj/short/' },
+    })
+    expect(res.statusCode).toBe(201)
+    const sound = await prisma.sound.findUnique({ where: { id: res.json().soundId } })
+    expect(sound?.contentType).toBe('TRACK')
+    expect(sound?.source).toBe('HEARTHIS_EMBED')
   })
 
   it('uses the hearthis.at thumbnail as the cover when artwork_url is blank', async () => {

@@ -17,6 +17,14 @@ export const SOUND_CONTENT_TYPES = [
   'EMBED',
 ] as const
 
+/** Hearthis embeds at or above this length are tagged DJ_SET (set-length). */
+export const DJ_SET_MIN_DURATION_SEC = 15 * 60
+
+/** Tag a hearthis embed by duration — long sets vs short tracks. */
+export function contentTypeForHearthisEmbed(durationSec: number): 'DJ_SET' | 'TRACK' {
+  return durationSec >= DJ_SET_MIN_DURATION_SEC ? 'DJ_SET' : 'TRACK'
+}
+
 /** What kind of file a Sound row holds — see SoundMediaKind in schema.prisma. */
 export const SOUND_MEDIA_KINDS = ['AUDIO', 'IMAGE', 'VIDEO'] as const
 
