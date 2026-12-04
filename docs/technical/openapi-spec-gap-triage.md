@@ -6,11 +6,11 @@ The audit is read-only; this page is the plan for working through it.
 
 ## Numbers
 
-| Gap | Operations | What it means |
-| --- | --- | --- |
-| `no-request-body` | 297 | A write with no `requestBody` in the spec |
-| `no-tags` | 184 | Missing from every tag group in the docs UI (141 under `/api/me`) |
-| `no-success-schema` | 160 | A 2xx with no response schema (55 GET, 41 DELETE, 34 POST, 24 PATCH, 6 PUT) |
+| Gap                                    | Operations          | What it means                                                                                              |
+| -------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `no-request-body`                      | 297                 | A write with no `requestBody` in the spec                                                                  |
+| `no-tags`                              | 184                 | Missing from every tag group in the docs UI (141 under `/api/me`)                                          |
+| `no-success-schema`                    | 160                 | A 2xx with no response schema (55 GET, 41 DELETE, 34 POST, 24 PATCH, 6 PUT)                                |
 | Zod body never passed to `openApiBody` | 280 files × schemas | The handler checks a body the spec doesn't show (117 `me/`, 61 `admin/`, 27 `governance/`, 15 `releases/`) |
 
 ## Intentional (leave)
