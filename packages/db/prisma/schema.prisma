@@ -1057,6 +1057,9 @@ model User {
   // null = ask every time (no preference set yet), true/false = stop asking, do this.
   defaultRegisterToMusicbrainz  Boolean?
   spotifyArtistId               String? // mixed-source collections brief: resolved Spotify artist catalog ID for "Your tracks" — search itself uses an app-level token, no per-user OAuth
+  spotifyAccessTokenEnc         String? // Listen widget: user OAuth access token (AES-GCM)
+  spotifyRefreshTokenEnc        String? // Listen widget: user OAuth refresh token
+  spotifyTokenExpiresAt         DateTime? // when spotifyAccessTokenEnc stops working
   mixcloudUsername              String? // mixed-source collections brief: artist's own Mixcloud handle for "Your tracks" — Mixcloud's read API is public, no OAuth needed for catalog browsing
   hearthisUsername              String? // same idea as mixcloudUsername, for hearthis.at's own public read API
   totpSecretEnc                 String? // 2FA: TOTP secret, AES-GCM encrypted at rest
