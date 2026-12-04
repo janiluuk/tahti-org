@@ -659,21 +659,19 @@ describe('more events, live straight away (2026-12-04)', () => {
       { id: 'venue-sello', name: 'Sellosali', city: 'Espoo' },
       { id: 'venue-tavastia-tampere', name: 'Tavastia', city: 'Tampere' },
     ])
-    const fetchJson = vi
-      .fn()
-      .mockResolvedValue(
-        page([
-          event('a', {
-            location: { name: { fi: 'TAVASTIA' }, address_locality: { fi: 'Helsinki' } },
-          }),
-          event('b', {
-            location: { name: { fi: 'Sellosali' }, address_locality: { fi: 'Helsinki' } },
-          }),
-          event('c', {
-            location: { name: { fi: 'Musiikkitalo' }, address_locality: { fi: 'Helsinki' } },
-          }),
-        ]),
-      )
+    const fetchJson = vi.fn().mockResolvedValue(
+      page([
+        event('a', {
+          location: { name: { fi: 'TAVASTIA' }, address_locality: { fi: 'Helsinki' } },
+        }),
+        event('b', {
+          location: { name: { fi: 'Sellosali' }, address_locality: { fi: 'Helsinki' } },
+        }),
+        event('c', {
+          location: { name: { fi: 'Musiikkitalo' }, address_locality: { fi: 'Helsinki' } },
+        }),
+      ]),
+    )
     const result = await processImportHelsinkiMusicEventsJob(prisma, NOW, fetchJson, HELSINKI_ONLY)
     const venueOf = (id: string) =>
       create.mock.calls.find((call) => call[0].data.externalId === id)![0].data.venueId
