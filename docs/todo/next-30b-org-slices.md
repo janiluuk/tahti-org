@@ -2,9 +2,9 @@
 
 **Status:** partial
 
-Org half of `tahti-player/docs/todo/next-30b-batch-2026-12.md`. Branch `feat/next-30b-slices`.
+Org half of `tahti-player/docs/todo/next-30b-batch-2026-12.md`.
 
-## Built on this branch
+## Built
 
 - [x] `openapi-zod-route-gap-audit` — `apps/api/src/lib/openapi-route-gaps.ts` + `pnpm --filter @tahti/api openapi:gap-audit`
 - [x] `openapi-zod-one-route` — `openApiBody` on all `/api/me/posts` write routes (+ `posts-openapi.test.ts`)
@@ -12,8 +12,14 @@ Org half of `tahti-player/docs/todo/next-30b-batch-2026-12.md`. Branch `feat/nex
 - [x] `private-hls-signed-get-spike` — `docs/technical/private-hls-signed-get-spike.md`
 - [x] `exclude-yaniho-from-charts` — `PUBLIC_RANKING_EXCLUDED_USERNAMES` shared with Selects; top-lists + loved + admin buckets filter it
 - [x] `support-contact-openapi-body` — `openApiBody(SupportContactSchema)` on `POST /api/support/contact`
-- [x] `soundcloud-profile-import` — `GET /api/me/soundcloud/by-username` resolves a handle (e.g. yani-ho) to downloadable tracks
+- [x] `soundcloud-profile-import` — `GET /api/me/soundcloud/by-username` (merged #1179; OpenAPI release 2026-12-04-9)
+- [x] `openapi-zod-uploads-prepare` — `openApiBody(PrepareUploadSchema, 'PrepareUploadBody')` on main; `prepare-openapi.test.ts` on `feat/next-30b-openapi`
+- [x] `openapi-zod-listen-heartbeat` — already on main (`openApiBody` + `handlerValidatedBody`)
+- [x] `vitest-testcontext-second-consumer` — `prepare-openapi.test.ts` uses `withArtistApi`
 
-## Left (player map)
+## Left
 
-See player `next-30b-batch-2026-12.md` for the remaining slices and org follow-ups (retention worker, more OpenAPI routes, etc.).
+- [ ] `openapi-public-spec-gap-triage` — ~280 source gaps remain (mostly admin); triage intentional vs fix
+- [ ] `private-hls-secure-link-prototype` — option A from the spike
+- [ ] `csrf-report-mode-prod-enable` — ops
+- [ ] `listen-event-retention-design` / MinIO prod asserts — see player map
