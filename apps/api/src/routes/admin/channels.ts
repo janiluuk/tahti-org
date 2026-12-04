@@ -9,6 +9,7 @@ import {
   ChannelProgrammePatchSchema,
   ChannelProgrammePromoteSchema,
   ChannelProgrammeViewSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -240,6 +241,7 @@ const adminChannelsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(ChannelProgrammePatchSchema, 'ChannelProgrammePatch'),
         response: openApiResponse(ChannelProgrammeViewSchema, 'ChannelProgramme'),
       },
     },
@@ -282,6 +284,7 @@ const adminChannelsRoutes: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['admin'],
         description: "Board access: add a release track to any channel's 24/7 rotation",
+        body: openApiBody(ChannelProgrammePromoteSchema, 'ChannelProgrammePromote'),
         response: openApiResponse(ChannelProgrammeViewSchema, 'ChannelProgramme'),
       },
     },
