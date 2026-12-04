@@ -10,6 +10,7 @@ import {
   ImageUploadPrepareSchema,
   ImageUploadPrepareResponseSchema,
   SlugParamSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -37,6 +38,7 @@ const collectionCoverRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['releases'],
+        body: openApiBody(ImageUploadPrepareSchema, 'ImageUploadPrepare'),
         response: openApiResponse(ImageUploadPrepareResponseSchema, 'CollectionCoverPrepare'),
       },
     },
@@ -67,6 +69,7 @@ const collectionCoverRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['releases'],
+        body: openApiBody(ImageUploadCompleteSchema, 'ImageUploadComplete'),
         response: openApiResponse(ImageUploadCompleteResponseSchema, 'CollectionCoverComplete'),
       },
     },
@@ -105,6 +108,7 @@ const collectionCoverRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['releases'],
+        body: openApiBody(ImageFromUrlSchema, 'ImageFromUrl'),
         response: openApiResponse(ImageUploadCompleteResponseSchema, 'CollectionCoverFromUrl'),
       },
     },
