@@ -19,6 +19,14 @@ import { requireAuth } from '../../plugins/auth.js'
 import { config } from '../../config.js'
 import { encryptStreamKey, decryptStreamKey } from '../../lib/stream-key-enc.js'
 import { enqueueCloudImportSoundcloud } from '../../lib/queue.js'
+import {
+  SOUNDCLOUD_API,
+  SoundcloudApiError,
+  soundcloudCollect,
+  soundcloudGet,
+  type ScTrack,
+} from '../../lib/soundcloud-api.js'
+import { parseSoundcloudUsername } from '../../lib/soundcloud-username.js'
 
 const OAUTH_STATE_MAX_AGE_SEC = 600
 const SOUNDCLOUD_AUTHORIZE_URL = 'https://soundcloud.com/connect'
@@ -27,6 +35,41 @@ const SOUNDCLOUD_TOKEN_URL = 'https://api.soundcloud.com/oauth2/token'
 /** The token exchange needs the secret too, so a client id alone is not "configured". */
 function soundcloudConfigured(): boolean {
   return Boolean(config.soundcloud.clientId && config.soundcloud.clientSecret)
+}
+
+type ScResolveUser = { kind?: string; id: number | string }
+
+async function soundcloudClientCredentialsToken(): Promise<string | null> {
+  if (!soundcloudConfigured()) return null
+  const res = await fetch(SOUNDCLOUD_TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+    body: new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: config.soundcloud.clientId,
+      client_secret: config.soundcloud.clientSecret,
+    }),
+  })
+  if (!res.ok) return null
+  const data = (await res.json()) as { access_token?: string }
+  return data.access_token?.trim() || null
+}
+
+function mapDownloadableTracks(
+  collection: Array<
+    ScTrack & { download_url?: string | null; created_at?: string | null; duration?: number | null }
+  >,
+) {
+  return collection
+    .filter((t) => t.downloadable && t.download_url)
+    .map((t) => ({
+      id: String(t.id),
+      title: t.title?.trim() || 'Untitled',
+      durationMs: Math.max(0, t.duration ?? 0),
+      artworkUrl: t.artwork_url ?? null,
+      downloadable: true,
+      createdAt: t.created_at ?? new Date(0).toISOString(),
+    }))
 }
 
 const soundcloudRoutes: FastifyPluginAsync = async (fastify) => {
@@ -176,6 +219,80 @@ const soundcloudRoutes: FastifyPluginAsync = async (fastify) => {
         data: { soundcloudAccessTokenEnc: null },
       })
       return reply.send({ connected: false, configured: soundcloudConfigured() })
+    },
+  )
+
+  // GET /api/me/soundcloud/by-username?profileUrl= — downloadable tracks for a profile
+  // (linked social name / pasted URL). Uses the caller's OAuth token when connected,
+  // otherwise the app's client-credentials token when SoundCloud is configured.
+  fastify.get(
+    '/api/me/soundcloud/by-username',
+    {
+      preHandler: requireAuth,
+      schema: {
+        tags: ['imports'],
+        summary: 'List downloadable SoundCloud tracks by profile',
+        description:
+          'Resolves a SoundCloud profile URL or handle (e.g. yani-ho) and returns downloadable tracks. 400 when the profile cannot be parsed; 503 when SoundCloud is not configured and the caller has no connected token.',
+        response: openApiResponse(SoundcloudTrackListSchema, 'SoundcloudTrackList'),
+      },
+    },
+    async (request, reply) => {
+      const query = request.query as Record<string, string>
+      const username = query.profileUrl ? parseSoundcloudUsername(query.profileUrl) : null
+      if (!username) {
+        return reply
+          .status(400)
+          .send({ error: 'Could not parse a SoundCloud handle from profileUrl' })
+      }
+
+      const user = request.sessionUser!
+      const row = await fastify.prisma.user.findUnique({
+        where: { id: user.id },
+        select: { soundcloudAccessTokenEnc: true },
+      })
+      const token =
+        (row?.soundcloudAccessTokenEnc ? decryptStreamKey(row.soundcloudAccessTokenEnc) : null) ??
+        (await soundcloudClientCredentialsToken())
+      if (!token) {
+        return reply.status(503).send({
+          error: 'SoundCloud is not configured',
+          code: PROVIDER_NOT_CONNECTED,
+        })
+      }
+
+      try {
+        const profileUrl = `https://soundcloud.com/${encodeURIComponent(username)}`
+        const resolved = await soundcloudGet<ScResolveUser>(
+          token,
+          `${SOUNDCLOUD_API}/resolve?url=${encodeURIComponent(profileUrl)}`,
+        )
+        if (resolved.kind && resolved.kind !== 'user') {
+          return reply.status(422).send({ error: 'That link is not a SoundCloud profile' })
+        }
+        const collection = await soundcloudCollect<
+          ScTrack & { download_url?: string | null; created_at?: string | null }
+        >(
+          token,
+          `${SOUNDCLOUD_API}/users/${resolved.id}/tracks?limit=50&linked_partitioning=true&access=playable,preview,blocked`,
+          3,
+        )
+        return reply.send({ tracks: mapDownloadableTracks(collection) })
+      } catch (err) {
+        if (err instanceof SoundcloudApiError) {
+          if (err.status === 401 && row?.soundcloudAccessTokenEnc) {
+            await fastify.prisma.user.update({
+              where: { id: user.id },
+              data: { soundcloudAccessTokenEnc: null },
+            })
+            return reply
+              .status(401)
+              .send({ error: 'SoundCloud token expired — reconnect', code: PROVIDER_TOKEN_EXPIRED })
+          }
+          return reply.status(err.status === 404 ? 404 : 502).send({ error: err.message })
+        }
+        throw err
+      }
     },
   )
 

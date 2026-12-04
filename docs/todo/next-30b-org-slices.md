@@ -12,6 +12,7 @@ Org half of `tahti-player/docs/todo/next-30b-batch-2026-12.md`. Branch `feat/nex
 - [x] `private-hls-signed-get-spike` — `docs/technical/private-hls-signed-get-spike.md`
 - [x] `exclude-yaniho-from-charts` — `PUBLIC_RANKING_EXCLUDED_USERNAMES` shared with Selects; top-lists + loved + admin buckets filter it
 - [x] `support-contact-openapi-body` — `openApiBody(SupportContactSchema)` on `POST /api/support/contact`
+- [x] `soundcloud-profile-import` — `GET /api/me/soundcloud/by-username` resolves a handle (e.g. yani-ho) to downloadable tracks
 
 ## Left (player map)
 
