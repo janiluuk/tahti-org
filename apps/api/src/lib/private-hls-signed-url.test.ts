@@ -7,6 +7,7 @@ import {
   privateHlsSlugFromPath,
   signPrivateHlsPath,
   signPrivateHlsUrl,
+  stampPrivateHlsPlaylistBody,
   verifyPrivateHlsMount,
   verifyPrivateHlsPath,
 } from './private-hls-signed-url.js'
@@ -59,5 +60,16 @@ describe('private HLS signed URL', () => {
     expect(privateHlsSlugFromPath('/yaniho/master.m3u8')).toBe('yaniho')
     expect(privateHlsSlugFromPath('/hls-live/yaniho/master.m3u8')).toBe('yaniho')
     expect(privateHlsSlugFromPath('/')).toBeNull()
+  })
+
+  it('stamps relative playlist lines with md5 and expires', () => {
+    const stamped = stampPrivateHlsPlaylistBody(
+      '#EXTM3U\n#EXTINF:4,\nseg-001.ts\nhttps://cdn.example/x.ts\n',
+      'abc',
+      1700000900,
+    )
+    expect(stamped).toContain('seg-001.ts?md5=abc&expires=1700000900')
+    expect(stamped).toContain('https://cdn.example/x.ts?md5=abc&expires=1700000900')
+    expect(stamped).toContain('#EXTINF:4,')
   })
 })

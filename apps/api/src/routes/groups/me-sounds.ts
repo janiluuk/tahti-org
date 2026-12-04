@@ -8,6 +8,7 @@ import {
   IdParamSchema,
   SlugParamSchema,
   SubmitGroupSoundSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
   safeDisplayName,
@@ -118,7 +119,13 @@ const meGroupSoundRoutes: FastifyPluginAsync = async (fastify) => {
   // for an owner/admin (who add directly).
   fastify.post(
     '/api/me/groups/:slug/sounds',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: {
+        tags: ['groups'],
+        body: openApiBody(SubmitGroupSoundSchema, 'SubmitGroupSound'),
+      },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(SlugParamSchema, request.params)

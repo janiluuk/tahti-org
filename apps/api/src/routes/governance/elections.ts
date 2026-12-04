@@ -15,6 +15,7 @@ import {
   RecordElectionResultSchema,
   StandForElectionSchema,
   UpdateGovernanceElectionSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -216,6 +217,7 @@ const electionRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(CreateGovernanceElectionSchema, 'CreateGovernanceElection'),
         response: openApiResponses([
           { status: 201, schema: GovernanceElectionListSchema.element, name: 'GovernanceElection' },
         ]),
@@ -269,6 +271,7 @@ const electionRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(UpdateGovernanceElectionSchema, 'UpdateGovernanceElection'),
         response: openApiResponse(GovernanceElectionListSchema.element, 'GovernanceElection'),
       },
     },
@@ -333,6 +336,7 @@ const electionRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(CancelGovernanceElectionSchema, 'CancelGovernanceElection'),
         response: openApiResponse(GovernanceElectionListSchema.element, 'GovernanceElection'),
       },
     },
@@ -403,6 +407,7 @@ const electionRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(NominateElectionCandidateSchema, 'NominateElectionCandidate'),
         response: openApiResponses([
           {
             status: 201,
@@ -557,6 +562,7 @@ const electionRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(RecordElectionResultSchema, 'RecordElectionResult'),
         response: openApiResponse(GovernanceElectionResultSchema, 'GovernanceElectionResult'),
       },
     },

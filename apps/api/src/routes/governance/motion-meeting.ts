@@ -7,6 +7,7 @@ import {
   LinkMotionAgendaItemSchema,
   LinkMotionMeetingSchema,
   MotionMeetingLinkResponseSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -30,6 +31,7 @@ const motionMeetingRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['governance'],
+        body: openApiBody(LinkMotionMeetingSchema, 'LinkMotionMeeting'),
         response: openApiResponse(MotionMeetingLinkResponseSchema, 'MotionMeetingLink'),
       },
     },
@@ -92,6 +94,7 @@ const motionMeetingRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['governance'],
+        body: openApiBody(LinkMotionAgendaItemSchema, 'LinkMotionAgendaItem'),
         response: openApiResponse(MotionMeetingLinkResponseSchema, 'MotionMeetingLink'),
       },
     },

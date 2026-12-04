@@ -12,6 +12,7 @@ import {
   SlugParamSchema,
   UsernameParamSchema,
   soundPlaybackKey,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -149,7 +150,13 @@ export const publicCollectionRoutes: FastifyPluginAsync = async (fastify) => {
   // and gated on collection.collaborative rather than collection.userId.
   fastify.post(
     '/api/v1/collections/:slug/items',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: {
+        tags: ['releases'],
+        body: openApiBody(AddCollaborativeTrackSchema, 'AddCollaborativeTrack'),
+      },
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(SlugParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

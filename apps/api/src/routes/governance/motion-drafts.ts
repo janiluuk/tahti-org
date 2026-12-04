@@ -7,6 +7,7 @@ import {
   IdParamSchema,
   MotionDraftEditedResponseSchema,
   MotionWithdrawnResponseSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -73,6 +74,7 @@ const motionDraftRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireMember,
       schema: {
         tags: ['governance'],
+        body: openApiBody(EditMotionDraftSchema, 'EditMotionDraft'),
         response: openApiResponse(MotionDraftEditedResponseSchema, 'MotionDraftEdited'),
       },
     },

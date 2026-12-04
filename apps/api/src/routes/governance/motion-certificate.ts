@@ -7,6 +7,7 @@ import {
   IdParamSchema,
   MotionCertificateSchema,
   MotionVoteTallySchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -123,6 +124,7 @@ const motionCertificateRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(CreateMotionResultCorrectionSchema, 'CreateMotionResultCorrection'),
         response: openApiResponses([
           {
             status: 201,

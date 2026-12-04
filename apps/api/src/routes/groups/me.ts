@@ -10,6 +10,7 @@ import {
   ResolveJoinRequestSchema,
   SlugParamSchema,
   parseRouteParams,
+  openApiBody,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { isUniqueConstraintError } from '../../lib/prisma-errors.js'
@@ -44,66 +45,76 @@ const meGroupRoutes: FastifyPluginAsync = async (fastify) => {
     return Boolean(group || collection)
   }
 
-  fastify.post('/api/me/groups', { preHandler: requireAuth }, async (request, reply) => {
-    const user = request.sessionUser!
-    const parsed = CreateArtistGroupSchema.safeParse(request.body)
-    if (!parsed.success) return zodError(reply, parsed.error)
-    const body = parsed.data
+  fastify.post(
+    '/api/me/groups',
+    {
+      preHandler: requireAuth,
+      schema: {
+        tags: ['groups'],
+        body: openApiBody(CreateArtistGroupSchema, 'CreateArtistGroup'),
+      },
+    },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const parsed = CreateArtistGroupSchema.safeParse(request.body)
+      if (!parsed.success) return zodError(reply, parsed.error)
+      const body = parsed.data
 
-    let slug = body.slug
-    if (slug) {
-      if (await slugTaken(slug)) return reply.status(409).send({ error: 'Slug already taken' })
-    } else {
-      const base = slugifyGroupName(body.name) || 'group'
-      slug = base
-      if (base.length < 2 || (await slugTaken(base))) {
-        slug = `${base}-${randomBytes(3).toString('hex')}`
+      let slug = body.slug
+      if (slug) {
+        if (await slugTaken(slug)) return reply.status(409).send({ error: 'Slug already taken' })
+      } else {
+        const base = slugifyGroupName(body.name) || 'group'
+        slug = base
+        if (base.length < 2 || (await slugTaken(base))) {
+          slug = `${base}-${randomBytes(3).toString('hex')}`
+        }
       }
-    }
 
-    const isPublic = body.isPublic ?? true
-    const description = body.description || null
-    const coverUrl = body.coverUrl || null
+      const isPublic = body.isPublic ?? true
+      const description = body.description || null
+      const coverUrl = body.coverUrl || null
 
-    try {
-      const collection = await fastify.prisma.collection.create({
-        data: {
-          userId: user.id,
-          slug: `${COLLECTION_SLUG_PREFIX}${slug}`,
-          name: body.name,
-          description,
-          type: 'CUSTOM',
-          style: 'PLAYLIST',
-          collaborative: false,
-          isPublic,
-          visibility: isPublic ? 'PUBLIC' : 'DRAFT',
-          coverUrl,
-          artistGroup: {
-            create: {
-              slug,
-              name: body.name,
-              description,
-              coverUrl,
-              createdByUserId: user.id,
-              isPublic,
-              ...(body.joinPolicy ? { joinPolicy: body.joinPolicy } : {}),
-              ...(body.submitPolicy ? { submitPolicy: body.submitPolicy } : {}),
-              members: { create: { userId: user.id, role: 'OWNER' } },
+      try {
+        const collection = await fastify.prisma.collection.create({
+          data: {
+            userId: user.id,
+            slug: `${COLLECTION_SLUG_PREFIX}${slug}`,
+            name: body.name,
+            description,
+            type: 'CUSTOM',
+            style: 'PLAYLIST',
+            collaborative: false,
+            isPublic,
+            visibility: isPublic ? 'PUBLIC' : 'DRAFT',
+            coverUrl,
+            artistGroup: {
+              create: {
+                slug,
+                name: body.name,
+                description,
+                coverUrl,
+                createdByUserId: user.id,
+                isPublic,
+                ...(body.joinPolicy ? { joinPolicy: body.joinPolicy } : {}),
+                ...(body.submitPolicy ? { submitPolicy: body.submitPolicy } : {}),
+                members: { create: { userId: user.id, role: 'OWNER' } },
+              },
             },
           },
-        },
-        select: { artistGroup: { include: groupSummaryInclude } },
-      })
-      return reply
-        .status(201)
-        .send({ ...(await groupSummary(collection.artistGroup!)), role: 'OWNER' })
-    } catch (err) {
-      if (isUniqueConstraintError(err)) {
-        return reply.status(409).send({ error: 'Slug already taken' })
+          select: { artistGroup: { include: groupSummaryInclude } },
+        })
+        return reply
+          .status(201)
+          .send({ ...(await groupSummary(collection.artistGroup!)), role: 'OWNER' })
+      } catch (err) {
+        if (isUniqueConstraintError(err)) {
+          return reply.status(409).send({ error: 'Slug already taken' })
+        }
+        throw err
       }
-      throw err
-    }
-  })
+    },
+  )
 
   fastify.get('/api/me/groups', { preHandler: requireAuth }, async (request, reply) => {
     const user = request.sessionUser!
@@ -140,57 +151,67 @@ const meGroupRoutes: FastifyPluginAsync = async (fastify) => {
     )
   })
 
-  fastify.patch('/api/me/groups/:slug', { preHandler: requireAuth }, async (request, reply) => {
-    const user = request.sessionUser!
-    const routeParams = parseRouteParams(SlugParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
-    const parsed = PatchArtistGroupSchema.safeParse(request.body)
-    if (!parsed.success) return zodError(reply, parsed.error)
-    const body = parsed.data
+  fastify.patch(
+    '/api/me/groups/:slug',
+    {
+      preHandler: requireAuth,
+      schema: {
+        tags: ['groups'],
+        body: openApiBody(PatchArtistGroupSchema, 'PatchArtistGroup'),
+      },
+    },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const routeParams = parseRouteParams(SlugParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+      const parsed = PatchArtistGroupSchema.safeParse(request.body)
+      if (!parsed.success) return zodError(reply, parsed.error)
+      const body = parsed.data
 
-    const loaded = await loadGroupForUser(fastify, routeParams.slug, user.id)
-    if (!loaded || !loaded.role) return reply.status(404).send({ error: 'Group not found' })
-    if (!canManageGroup(loaded.role)) {
-      return reply.status(403).send({ error: 'Only group admins can edit the group' })
-    }
-    const { group } = loaded
-
-    const groupData: Record<string, unknown> = {}
-    const collectionData: Record<string, unknown> = {}
-    if (body.name !== undefined) {
-      groupData.name = body.name
-      collectionData.name = body.name
-    }
-    if (body.description !== undefined) {
-      groupData.description = body.description || null
-      collectionData.description = body.description || null
-    }
-    if (body.coverUrl !== undefined) {
-      groupData.coverUrl = body.coverUrl || null
-      groupData.coverKey = null
-      collectionData.coverUrl = body.coverUrl || null
-      collectionData.coverKey = null
-    }
-    if (body.isPublic !== undefined) {
-      groupData.isPublic = body.isPublic
-      collectionData.isPublic = body.isPublic
-      collectionData.visibility = body.isPublic ? 'PUBLIC' : 'DRAFT'
-    }
-    if (body.joinPolicy !== undefined) groupData.joinPolicy = body.joinPolicy
-    if (body.submitPolicy !== undefined) groupData.submitPolicy = body.submitPolicy
-
-    const updated = await fastify.prisma.$transaction(async (tx) => {
-      if (Object.keys(collectionData).length > 0) {
-        await tx.collection.update({ where: { id: group.collectionId }, data: collectionData })
+      const loaded = await loadGroupForUser(fastify, routeParams.slug, user.id)
+      if (!loaded || !loaded.role) return reply.status(404).send({ error: 'Group not found' })
+      if (!canManageGroup(loaded.role)) {
+        return reply.status(403).send({ error: 'Only group admins can edit the group' })
       }
-      return tx.artistGroup.update({
-        where: { id: group.id },
-        data: groupData,
-        include: groupSummaryInclude,
+      const { group } = loaded
+
+      const groupData: Record<string, unknown> = {}
+      const collectionData: Record<string, unknown> = {}
+      if (body.name !== undefined) {
+        groupData.name = body.name
+        collectionData.name = body.name
+      }
+      if (body.description !== undefined) {
+        groupData.description = body.description || null
+        collectionData.description = body.description || null
+      }
+      if (body.coverUrl !== undefined) {
+        groupData.coverUrl = body.coverUrl || null
+        groupData.coverKey = null
+        collectionData.coverUrl = body.coverUrl || null
+        collectionData.coverKey = null
+      }
+      if (body.isPublic !== undefined) {
+        groupData.isPublic = body.isPublic
+        collectionData.isPublic = body.isPublic
+        collectionData.visibility = body.isPublic ? 'PUBLIC' : 'DRAFT'
+      }
+      if (body.joinPolicy !== undefined) groupData.joinPolicy = body.joinPolicy
+      if (body.submitPolicy !== undefined) groupData.submitPolicy = body.submitPolicy
+
+      const updated = await fastify.prisma.$transaction(async (tx) => {
+        if (Object.keys(collectionData).length > 0) {
+          await tx.collection.update({ where: { id: group.collectionId }, data: collectionData })
+        }
+        return tx.artistGroup.update({
+          where: { id: group.id },
+          data: groupData,
+          include: groupSummaryInclude,
+        })
       })
-    })
-    return reply.send({ ...(await groupSummary(updated)), role: loaded.role })
-  })
+      return reply.send({ ...(await groupSummary(updated)), role: loaded.role })
+    },
+  )
 
   fastify.delete('/api/me/groups/:slug', { preHandler: requireAuth }, async (request, reply) => {
     const user = request.sessionUser!
@@ -335,7 +356,13 @@ const meGroupRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/api/me/groups/:slug/join-requests/:requestId/resolve',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: {
+        tags: ['groups'],
+        body: openApiBody(ResolveJoinRequestSchema, 'ResolveJoinRequest'),
+      },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(GroupRequestParamsSchema, request.params)

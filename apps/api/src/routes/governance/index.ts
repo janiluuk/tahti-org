@@ -20,6 +20,7 @@ import {
   VoteCastResponseSchema,
   VoteMotionSchema,
   VoteRetractResponseSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -227,6 +228,7 @@ const governanceRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireMember,
       schema: {
         tags: ['governance'],
+        body: openApiBody(CreateMotionSchema, 'CreateMotion'),
         response: openApiResponses([
           { status: 201, schema: MotionRefResponseSchema, name: 'MotionRef' },
         ]),
@@ -348,6 +350,7 @@ const governanceRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['governance'],
+        body: openApiBody(PatchMotionSchema, 'PatchMotion'),
         response: openApiResponse(MotionRefResponseSchema, 'MotionRef'),
       },
     },
@@ -442,6 +445,7 @@ const governanceRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireMember,
       schema: {
         tags: ['governance'],
+        body: openApiBody(VoteMotionSchema, 'VoteMotion'),
         response: openApiResponses([
           { status: 200, schema: VoteCastResponseSchema, name: 'VoteChanged' },
           { status: 201, schema: VoteCastResponseSchema, name: 'VoteCast' },
@@ -629,6 +633,7 @@ const governanceRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireMember,
       schema: {
         tags: ['governance'],
+        body: openApiBody(PostMotionCommentSchema, 'PostMotionComment'),
         response: openApiResponses([
           { status: 201, schema: MotionCommentSchema, name: 'MotionComment' },
         ]),

@@ -95,3 +95,33 @@ export function signPrivateHlsUrl(
   url.searchParams.set('expires', String(expiresAtSec))
   return url.toString()
 }
+
+/**
+ * Append `md5` + `expires` to relative (and same-origin absolute) URI lines in
+ * an HLS playlist body so segment GETs share the playlist signature window.
+ * Leaves `#` tags and foreign absolute URLs alone.
+ */
+export function stampPrivateHlsPlaylistBody(
+  body: string,
+  md5: string,
+  expiresAtSec: number,
+): string {
+  const stamp = `md5=${encodeURIComponent(md5)}&expires=${expiresAtSec}`
+  return body
+    .split('\n')
+    .map((line) => {
+      const trimmed = line.trimEnd()
+      if (!trimmed || trimmed.startsWith('#')) return line
+      if (/^https?:\/\//i.test(trimmed) && !trimmed.includes('?')) {
+        // Absolute same-host segment URLs still need the query; foreign CDNs
+        // are left alone (they are not on our signed mount).
+        return `${trimmed}?${stamp}`
+      }
+      if (/^https?:\/\//i.test(trimmed)) return line
+      if (trimmed.includes('?')) {
+        return `${trimmed}&${stamp}`
+      }
+      return `${trimmed}?${stamp}`
+    })
+    .join('\n')
+}

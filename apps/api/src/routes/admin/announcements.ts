@@ -138,7 +138,13 @@ const adminAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
   // PATCH /api/admin/announcements/:id — full schedule control for system clips
   fastify.patch(
     '/api/admin/announcements/:id',
-    { preHandler: requireBoard },
+    {
+      preHandler: requireBoard,
+      schema: {
+        tags: ['admin'],
+        body: openApiBody(PatchAnnouncementClipSchema, 'PatchAnnouncementClip'),
+      },
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
@@ -215,6 +221,7 @@ const adminAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(AnnouncementSettingsSchema, 'AnnouncementSettings'),
         response: openApiResponse(AnnouncementSettingsSchema, 'AnnouncementSettings'),
       },
     },
@@ -282,6 +289,7 @@ const adminAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(AnnouncementEditorRenderSchema, 'AnnouncementEditorRender'),
         response: openApiResponse(
           AnnouncementEditorRenderResponseSchema,
           'AnnouncementEditorRender',
