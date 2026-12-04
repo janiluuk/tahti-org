@@ -3,11 +3,17 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import { nanoid } from 'nanoid'
-import { PrepareUploadResponseSchema, PrepareUploadSchema, openApiResponse } from '@tahti/shared'
+import {
+  PrepareUploadResponseSchema,
+  PrepareUploadSchema,
+  openApiResponse,
+  openApiBody,
+} from '@tahti/shared'
 import { restrictionErrorMessage } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
 import { presignedPutUrl } from '../../lib/minio.js'
 import { titleFromFilename } from '../../lib/upload-title.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const PRESIGN_TTL_SEC = 900
 
@@ -16,7 +22,9 @@ const prepareUploadRoute: FastifyPluginAsync = async (fastify) => {
     '/api/uploads/prepare',
     {
       preHandler: requireAuth,
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(PrepareUploadSchema, 'PrepareUpload'),
         tags: ['imports'],
         summary: 'Prepare a local or stash audio upload',
         description:

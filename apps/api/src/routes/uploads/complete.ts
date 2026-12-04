@@ -9,6 +9,7 @@ import {
   CompleteUploadSchema,
   openApiResponses,
   sniffAudioContainer,
+  openApiBody,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { enqueueTranscode } from '../../lib/queue.js'
@@ -19,13 +20,16 @@ import { headObjectSize } from '../../lib/minio.js'
 import { readObjectPrefix } from '../../lib/object-prefix.js'
 import { MAX_FALLBACK_ITEMS, fallbackCount } from '../../lib/fallback-rotation.js'
 import { auditLog } from '../../lib/audit.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const completeUploadRoute: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/uploads/complete',
     {
       preHandler: requireAuth,
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(CompleteUploadSchema, 'CompleteUpload'),
         tags: ['imports'],
         summary: 'Complete a local audio upload',
         description:
