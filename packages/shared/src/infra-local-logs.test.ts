@@ -27,4 +27,17 @@ describe('stack logging never depends on Loki being up', () => {
   it('serialises compose runs on the host', () => {
     expect(repo('scripts/deploy_prod.sh')).toContain('flock -w 600 /srv/tahti/.compose.lock')
   })
+
+  it('fails the deploy when critical containers or /health are down', () => {
+    const deploy = repo('scripts/deploy_prod.sh')
+    expect(deploy).toContain('ERROR: API failed health check after deploy')
+    expect(deploy).toContain('critical containers running')
+  })
+
+  it('ships an ensure script that recovers Created/Exited stack', () => {
+    const ensure = repo('scripts/ensure_prod_stack.sh')
+    expect(ensure).toContain('--profile logs')
+    expect(ensure).toContain('15011/health')
+    expect(ensure).toContain('flock')
+  })
 })

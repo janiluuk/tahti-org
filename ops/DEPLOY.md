@@ -28,6 +28,21 @@ TAG=<sha> REGISTRY=registry.tahti.live tahti-ops deploy migrate --image
 DATABASE_URL='postgresql://…' make deploy TAG=<sha>
 ```
 
+## Production logging and stack watchdog
+
+Services log to rotated local `json-file` logs. The `alloy` service (compose
+profile `logs`, started by `deploy_prod.sh`) ships them to Loki on vimage6.
+A dead Loki never blocks containers or deploys. Compose build/up on the host
+is serialised with `flock /srv/tahti/.compose.lock`.
+
+Deploy refuses green until postgres/redis/minio/pgbouncer/api are **running**
+and `http://127.0.0.1:15011/health` succeeds.
+
+Cron on vimage (`/etc/cron.d/tahti-stack-ensure`) runs
+`scripts/ensure_prod_stack.sh` every minute — if critical containers are
+missing/Created/Exited or the API fails health, it `compose up`s under the
+same flock. Log: `/var/log/tahti-stack-ensure.log`.
+
 ## Rollback
 
 `make rollback` reverts service images only. Schema rollbacks require a planned migration or restore from backup — see `ops/RUNBOOK.md`.
