@@ -6,19 +6,36 @@ import { fetchText, plainExcerpt } from '../lib/music-feeds.js'
 
 const SOURCE_PREFIX = 'linkedevents-'
 export const HELSINKI_EVENTS_SOURCE = `${SOURCE_PREFIX}helsinki`
-/** YSO concept "musiikki" (music) in the Linked Events vocabulary. */
-const MUSIC_KEYWORD = 'yso:p1808'
+/** YSO concepts "musiikki" (music), "konsertit" (concerts) and
+ * "musiikkikeikat" (gigs) in the Linked Events vocabulary. */
+export const DEFAULT_KEYWORDS = ['yso:p1808', 'yso:p11185', 'yso:p24765']
+/** Exhibitions, art exhibitions, courses and workshops tagged with music are
+ * not shows. */
+const NOT_A_SHOW_KEYWORDS = new Set([
+  'yso:p5121',
+  'yso:p6889',
+  'yso:p9270',
+  'kulke:732',
+  'yso:p39927',
+])
+/** Anything running this long is an exhibition or a season, not a night out. */
+const MAX_SHOW_SPAN_MS = 3 * 24 * 60 * 60 * 1000
 /** Municipalities the city's Linked Events API covers through its `division` filter. */
 export const DEFAULT_DIVISIONS = ['helsinki', 'espoo', 'vantaa']
 const API_URL = 'https://api.hel.fi/linkedevents/v1/event/'
+/** Espoo runs its own Linked Events instance with events the city of
+ * Helsinki's API does not carry. */
+export const ESPOO_API_URL = 'https://api.espoo.fi/events/v1/event/'
+export const ESPOO_EVENTS_SOURCE = `${SOURCE_PREFIX}espooevents`
 export const EVENTS_WINDOW_DAYS = 60
-export const EVENTS_PER_RUN = 100
+export const EVENTS_PER_RUN = 400
 const MAX_PAGES = 10
 const REFRESH_LOOKUPS_PER_RUN = 50
 const FETCH_ATTEMPTS = 3
 const FETCH_BACKOFF_MS = 1500
 const HOST_USERNAME = 'tahti'
 const ATTRIBUTION = 'Lähde: Helsingin kaupungin tapahtumarajapinta (Linked Events), CC BY 4.0.'
+const ESPOO_ATTRIBUTION = 'Lähde: Espoon kaupungin tapahtumarajapinta (Linked Events), CC BY 4.0.'
 /** A listing that ended this recently can still be the first night of a run. */
 const RUN_LOOKBACK_MS = 36 * 60 * 60 * 1000
 /** Shows that end after midnight belong to the night they started. */
@@ -44,6 +61,21 @@ export interface LinkedEvent {
     name?: Localized
     address_locality?: Localized
   } | null
+  keywords?: Array<{ '@id'?: string | null }> | null
+}
+
+function keywordIds(event: LinkedEvent): string[] {
+  return (event.keywords ?? [])
+    .map((keyword) => (keyword['@id'] ?? '').replace(/\/+$/, '').split('/').pop() ?? '')
+    .filter(Boolean)
+}
+
+/** Exhibitions, courses and workshops, or anything spanning several days. */
+export function isNotAShow(event: LinkedEvent): boolean {
+  if (keywordIds(event).some((id) => NOT_A_SHOW_KEYWORDS.has(id))) return true
+  if (!event.start_time || !event.end_time) return false
+  const span = new Date(event.end_time).getTime() - new Date(event.start_time).getTime()
+  return Number.isFinite(span) && span >= MAX_SHOW_SPAN_MS
 }
 
 function pick(value: Localized | undefined): string {
@@ -53,10 +85,20 @@ function pick(value: Localized | undefined): string {
 export interface LinkedEventsSource {
   /** Stored as ArtistEvent.externalSource. */
   tag: string
-  division: string
+  /** Municipality filter on the API; null for a city's own instance. */
+  division: string | null
   keywords: string[]
   /** Location when an event has no address locality. */
   locality: string
+  /** Event list endpoint of the Linked Events instance. */
+  apiUrl: string
+  /** Public page for an event without its own info link; the id is appended. */
+  eventPageUrl: string
+  attribution: string
+}
+
+function envOff(value: string | undefined): boolean {
+  return ['0', 'false', 'off', 'no'].includes((value ?? '').trim().toLowerCase())
 }
 
 function envList(value: string | undefined, fallback: string[]): string[] {
@@ -67,19 +109,41 @@ function envList(value: string | undefined, fallback: string[]): string[] {
   return items.length > 0 ? items : fallback
 }
 
-/** One source per municipality in `LINKED_EVENTS_DIVISIONS`, each queried with
- * the `LINKED_EVENTS_KEYWORDS` (any of them matches). */
+/** One source per municipality in `LINKED_EVENTS_DIVISIONS` on the city of
+ * Helsinki's API, plus Espoo's own instance unless `LINKED_EVENTS_ESPOO_API`
+ * is off. Each is queried with the `LINKED_EVENTS_KEYWORDS` (any matches). */
 export function linkedEventsSources(env: NodeJS.ProcessEnv = process.env): LinkedEventsSource[] {
-  const keywords = envList(env.LINKED_EVENTS_KEYWORDS, [MUSIC_KEYWORD])
+  const keywords = envList(env.LINKED_EVENTS_KEYWORDS, DEFAULT_KEYWORDS)
   const divisions = envList(env.LINKED_EVENTS_DIVISIONS, DEFAULT_DIVISIONS)
     .map((division) => division.toLowerCase())
     .filter((division) => /^[a-z_-]+$/.test(division))
-  return [...new Set(divisions)].map((division) => ({
+  const sources: LinkedEventsSource[] = [...new Set(divisions)].map((division) => ({
     tag: `${SOURCE_PREFIX}${division}`,
     division,
     keywords,
     locality: division.charAt(0).toUpperCase() + division.slice(1),
+    apiUrl: API_URL,
+    eventPageUrl: 'https://tapahtumat.hel.fi/fi/events/',
+    attribution: ATTRIBUTION,
   }))
+  if (!envOff(env.LINKED_EVENTS_ESPOO_API)) {
+    sources.push({
+      tag: ESPOO_EVENTS_SOURCE,
+      division: null,
+      keywords,
+      locality: 'Espoo',
+      apiUrl: ESPOO_API_URL,
+      eventPageUrl: 'https://www.espoo.fi/fi/tapahtumat/',
+      attribution: ESPOO_ATTRIBUTION,
+    })
+  }
+  return sources
+}
+
+/** Imported events go live straight away unless `EVENTS_IMPORT_PUBLISH` is
+ * off, in which case they wait as drafts for the board. */
+export function publishImportedEvents(env: NodeJS.ProcessEnv = process.env): boolean {
+  return !envOff(env.EVENTS_IMPORT_PUBLISH)
 }
 
 export interface ImportedEventFields {
@@ -94,15 +158,30 @@ export interface ImportedEventFields {
   endAt: Date | null
 }
 
+/** Espoo's API names the municipality ("Espoon kaupunki") instead of the town. */
+function townName(locality: string): string {
+  return /\b(kaupunki|stad|city)\b/i.test(locality) ? '' : locality
+}
+
+type EventOrigin = Pick<LinkedEventsSource, 'locality' | 'eventPageUrl' | 'attribution'>
+
+const HELSINKI_ORIGIN: EventOrigin = {
+  locality: 'Helsinki',
+  eventPageUrl: 'https://tapahtumat.hel.fi/fi/events/',
+  attribution: ATTRIBUTION,
+}
+
 /** Event fields for one Linked Events entry, or null when it should not be
- * imported (umbrella series, cancelled or postponed, no title, place or start
- * time). */
+ * imported (umbrella series, cancelled or postponed, an exhibition, course or
+ * multi-day run, no title, place or start time). */
 export function toImportedEvent(
   event: LinkedEvent,
-  fallbackLocality = 'Helsinki',
+  origin: string | EventOrigin = HELSINKI_ORIGIN,
 ): ImportedEventFields | null {
+  const from = typeof origin === 'string' ? { ...HELSINKI_ORIGIN, locality: origin } : origin
   if (event.super_event_type) return null
   if (event.event_status && !LIVE_STATUSES.has(event.event_status)) return null
+  if (isNotAShow(event)) return null
   const title = pick(event.name)
   const place = pick(event.location?.name)
   if (!title || !place || !event.start_time) return null
@@ -112,11 +191,10 @@ export function toImportedEvent(
   const summary = plainExcerpt(pick(event.short_description), 400)
   return {
     title: title.slice(0, 200),
-    description: [summary, ATTRIBUTION].filter(Boolean).join('\n\n'),
+    description: [summary, from.attribution].filter(Boolean).join('\n\n'),
     place: place.slice(0, 200),
-    location: pick(event.location?.address_locality) || fallbackLocality,
-    eventUrl:
-      pick(event.info_url) || `https://tapahtumat.hel.fi/fi/events/${encodeURIComponent(event.id)}`,
+    location: townName(pick(event.location?.address_locality)) || from.locality,
+    eventUrl: pick(event.info_url) || `${from.eventPageUrl}${encodeURIComponent(event.id)}`,
     ticketUrl: (event.offers ?? []).map((offer) => pick(offer.info_url)).find(Boolean) ?? null,
     imageUrl: event.images?.find((image) => image.url)?.url ?? null,
     startAt,
@@ -132,6 +210,8 @@ export interface ImportHelsinkiEventsResult {
   updated: number
   cancelled: number
   removed: number
+  /** Drafts from earlier runs that went live now that imports publish. */
+  published: number
   sources: Record<string, { fetched: number; imported: number }>
   hostMissing: boolean
 }
@@ -194,7 +274,7 @@ async function refreshKnownRow(
   row: KnownRow,
   upstream: (LinkedEvent & { deleted?: boolean }) | null,
   now: Date,
-  fallbackLocality: string,
+  origin: EventOrigin,
 ): Promise<'updated' | 'cancelled' | 'removed' | 'unchanged'> {
   if (!upstream || isCancelled(upstream)) {
     if (!upstream && row.status === 'CANCELLED') return 'unchanged'
@@ -209,7 +289,7 @@ async function refreshKnownRow(
     return 'unchanged'
   }
   if (row.status === 'CANCELLED') return 'unchanged'
-  const fields = toImportedEvent(upstream, fallbackLocality)
+  const fields = toImportedEvent(upstream, origin)
   if (!fields || fields.startAt < now) return 'unchanged'
   // A collapsed multi-night run ends with its last night; keep that end while
   // the first night has not moved.
@@ -259,8 +339,19 @@ function nightOf(at: Date): number {
   return Math.round(Date.parse(`${date}T00:00:00Z`) / DAY_MS)
 }
 
+/** Case, accents, punctuation and spacing differ between the cities' copies
+ * of the same show. */
+function looseText(value: string | null): string {
+  return (value ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+}
+
 function runKey(title: string, place: string | null): string {
-  return `${title.trim().toLowerCase()}\u0000${(place ?? '').trim().toLowerCase()}`
+  return `${looseText(title)}\u0000${looseText(place)}`
 }
 
 function later(a: Date | null, b: Date): Date {
@@ -385,7 +476,7 @@ async function fetchSource(
   const end = new Date(now.getTime() + EVENTS_WINDOW_DAYS * DAY_MS)
   const params = new URLSearchParams({
     keyword: source.keywords.join(','),
-    division: source.division,
+    ...(source.division ? { division: source.division } : {}),
     start: now.toISOString().slice(0, 10),
     end: end.toISOString().slice(0, 10),
     sort: 'start_time',
@@ -395,7 +486,7 @@ async function fetchSource(
     super_event_type: 'none',
   })
   const events: LinkedEvent[] = []
-  let url: string | null = `${API_URL}?${params}`
+  let url: string | null = `${source.apiUrl}?${params}`
   for (let page = 0; url && page < MAX_PAGES && events.length < perRun; page++) {
     const json = (await fetchJson(url)) as {
       data?: LinkedEvent[]
@@ -405,18 +496,19 @@ async function fetchSource(
       if (event.start_time && new Date(event.start_time) >= now) events.push(event)
     }
     const next = json.meta?.next ?? null
-    url = next && next.startsWith(API_URL) ? next : null
+    url = next && next.startsWith(source.apiUrl) ? next : null
   }
   return { source, events, partial: url !== null || events.length >= perRun }
 }
 
 /**
  * Imports upcoming music events in the configured municipalities from the
- * city's open Linked Events API as DRAFT events hosted by the Tahti account,
- * for the board to publish the ones worth showing. Every source shares one
- * per-run cap, filled best-ranked first. (externalSource, externalId) prevents
- * duplicates; an event already imported under another source is not imported
- * again.
+ * cities' open Linked Events APIs, hosted by the Tahti account and published
+ * straight away (drafts for the board when `EVENTS_IMPORT_PUBLISH` is off).
+ * Every source shares one per-run cap, filled best-ranked first.
+ * (externalSource, externalId) prevents duplicates; an event already imported
+ * under another source, or the same show (title, place, night) from another
+ * city's copy, is not imported again.
  */
 export async function processImportHelsinkiMusicEventsJob(
   prisma: PrismaClient,
@@ -446,6 +538,7 @@ export async function processImportHelsinkiMusicEventsJob(
       updated: 0,
       cancelled: 0,
       removed: 0,
+      published: 0,
       sources: sourceCounts,
       hostMissing: true,
     }
@@ -493,7 +586,7 @@ export async function processImportHelsinkiMusicEventsJob(
   const candidates: Candidate[] = []
   for (const { source, events } of fetches) {
     for (const event of events) {
-      const fields = toImportedEvent(event, source.locality)
+      const fields = toImportedEvent(event, source)
       if (!fields || seen.has(event.id) || fields.startAt < now) {
         skipped++
         continue
@@ -540,14 +633,14 @@ export async function processImportHelsinkiMusicEventsJob(
       lookups++
       try {
         upstream = (await fetchJson(
-          `${API_URL}${encodeURIComponent(row.externalId)}/?include=location`,
+          `${covered.source.apiUrl}${encodeURIComponent(row.externalId)}/?include=location`,
         )) as LinkedEvent & { deleted?: boolean }
       } catch (error) {
         if (error instanceof Error && error.message === 'HTTP 404') upstream = null
         else continue
       }
     }
-    const outcome = await refreshKnownRow(prisma, row, upstream, now, covered.source.locality)
+    const outcome = await refreshKnownRow(prisma, row, upstream, now, covered.source)
     if (outcome !== 'unchanged') counts[outcome]++
     if (outcome === 'cancelled' || outcome === 'removed') closed.add(row.id)
   }
@@ -559,6 +652,20 @@ export async function processImportHelsinkiMusicEventsJob(
   for (const [id, endAt] of runs.extendedRows) {
     await prisma.artistEvent.update({ where: { id }, data: { endAt } })
   }
+  const publish = publishImportedEvents()
+  let published = 0
+  if (publish) {
+    const waiting = rows.filter(
+      (row) => row.status === 'DRAFT' && row.startAt >= now && !closed.has(row.id),
+    )
+    if (waiting.length > 0) {
+      const promoted = await prisma.artistEvent.updateMany({
+        where: { id: { in: waiting.map((row) => row.id) }, status: 'DRAFT' },
+        data: { status: 'PUBLISHED', publishedAt: now },
+      })
+      published = promoted.count
+    }
+  }
   const ranked = rankCandidates(runs.kept)
   const chosen = ranked.slice(0, perRun)
   for (const candidate of chosen) {
@@ -567,7 +674,8 @@ export async function processImportHelsinkiMusicEventsJob(
         ...candidate.fields,
         userId: host.id,
         timezone: 'Europe/Helsinki',
-        status: 'DRAFT',
+        status: publish ? 'PUBLISHED' : 'DRAFT',
+        publishedAt: publish ? now : null,
         externalSource: candidate.source.tag,
         externalId: candidate.id,
       },
@@ -580,8 +688,9 @@ export async function processImportHelsinkiMusicEventsJob(
   console.log(
     JSON.stringify({
       component: 'import-helsinki-music-events',
-      msg: `imported ${imported} draft event(s), updated ${counts.updated}, cancelled ${counts.cancelled}, removed ${counts.removed}`,
+      msg: `imported ${imported} ${publish ? 'published' : 'draft'} event(s), published ${published} earlier draft(s), updated ${counts.updated}, cancelled ${counts.cancelled}, removed ${counts.removed}`,
       imported,
+      published,
       skipped,
       collapsed: runs.collapsed,
       overCap,
@@ -595,6 +704,7 @@ export async function processImportHelsinkiMusicEventsJob(
     collapsed: runs.collapsed,
     overCap,
     ...counts,
+    published,
     sources: sourceCounts,
     hostMissing: false,
   }

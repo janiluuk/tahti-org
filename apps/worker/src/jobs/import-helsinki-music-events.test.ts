@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import { readFileSync } from 'node:fs'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { fetchText } = vi.hoisted(() => ({ fetchText: vi.fn() }))
 vi.mock('../lib/music-feeds.js', async (importOriginal) => ({
@@ -12,8 +12,11 @@ vi.mock('../lib/music-feeds.js', async (importOriginal) => ({
 
 import {
   collapseMultiNightRuns,
+  ESPOO_API_URL,
+  ESPOO_EVENTS_SOURCE,
   fetchJsonWithRetry,
   HELSINKI_EVENTS_SOURCE,
+  isNotAShow,
   linkedEventsSources,
   processImportHelsinkiMusicEventsJob,
   rankCandidates,
@@ -23,7 +26,25 @@ import {
 } from './import-helsinki-music-events.js'
 
 const NOW = new Date('2026-11-24T12:00:00Z')
-const HELSINKI_ONLY = linkedEventsSources({ LINKED_EVENTS_DIVISIONS: 'helsinki' })
+const HELSINKI_ONLY = linkedEventsSources({
+  LINKED_EVENTS_DIVISIONS: 'helsinki',
+  LINKED_EVENTS_ESPOO_API: 'off',
+})
+const KEYWORDS = ['yso:p1808', 'yso:p11185', 'yso:p24765']
+const HEL = {
+  apiUrl: 'https://api.hel.fi/linkedevents/v1/event/',
+  eventPageUrl: 'https://tapahtumat.hel.fi/fi/events/',
+  attribution: 'Lähde: Helsingin kaupungin tapahtumarajapinta (Linked Events), CC BY 4.0.',
+}
+
+// The tests written before imports went live check the draft flow; the
+// publishing tests switch it back on.
+beforeEach(() => {
+  process.env.EVENTS_IMPORT_PUBLISH = 'off'
+})
+afterEach(() => {
+  delete process.env.EVENTS_IMPORT_PUBLISH
+})
 
 function event(id: string, patch: Partial<LinkedEvent> = {}): LinkedEvent {
   return {
@@ -42,20 +63,37 @@ function event(id: string, patch: Partial<LinkedEvent> = {}): LinkedEvent {
 }
 
 describe('linkedEventsSources', () => {
-  it('defaults to music in Helsinki, Espoo and Vantaa', () => {
+  it("defaults to music, concerts and gigs in Helsinki, Espoo and Vantaa plus Espoo's own API", () => {
     expect(linkedEventsSources({})).toEqual([
       {
         tag: 'linkedevents-helsinki',
         division: 'helsinki',
-        keywords: ['yso:p1808'],
+        keywords: KEYWORDS,
         locality: 'Helsinki',
+        ...HEL,
       },
-      { tag: 'linkedevents-espoo', division: 'espoo', keywords: ['yso:p1808'], locality: 'Espoo' },
+      {
+        tag: 'linkedevents-espoo',
+        division: 'espoo',
+        keywords: KEYWORDS,
+        locality: 'Espoo',
+        ...HEL,
+      },
       {
         tag: 'linkedevents-vantaa',
         division: 'vantaa',
-        keywords: ['yso:p1808'],
+        keywords: KEYWORDS,
         locality: 'Vantaa',
+        ...HEL,
+      },
+      {
+        tag: ESPOO_EVENTS_SOURCE,
+        division: null,
+        keywords: KEYWORDS,
+        locality: 'Espoo',
+        apiUrl: ESPOO_API_URL,
+        eventPageUrl: 'https://www.espoo.fi/fi/tapahtumat/',
+        attribution: 'Lähde: Espoon kaupungin tapahtumarajapinta (Linked Events), CC BY 4.0.',
       },
     ])
   })
@@ -64,6 +102,7 @@ describe('linkedEventsSources', () => {
     const sources = linkedEventsSources({
       LINKED_EVENTS_DIVISIONS: 'Espoo, espoo,bad/value',
       LINKED_EVENTS_KEYWORDS: 'yso:p1808, yso:p11185',
+      LINKED_EVENTS_ESPOO_API: 'off',
     })
     expect(sources).toEqual([
       {
@@ -71,6 +110,7 @@ describe('linkedEventsSources', () => {
         division: 'espoo',
         keywords: ['yso:p1808', 'yso:p11185'],
         locality: 'Espoo',
+        ...HEL,
       },
     ])
   })
@@ -118,7 +158,7 @@ describe('toImportedEvent', () => {
   })
 })
 
-const NO_CHANGES = { updated: 0, cancelled: 0, removed: 0 }
+const NO_CHANGES = { updated: 0, cancelled: 0, removed: 0, published: 0 }
 
 function row(externalId: string, patch: Record<string, unknown> = {}) {
   return {
@@ -140,10 +180,11 @@ describe('processImportHelsinkiMusicEventsJob', () => {
   const findMany = vi.fn()
   const create = vi.fn()
   const update = vi.fn()
+  const updateMany = vi.fn()
   const remove = vi.fn()
   const prisma = {
     user: { findUnique },
-    artistEvent: { findMany, create, update, delete: remove },
+    artistEvent: { findMany, create, update, updateMany, delete: remove },
   } as never
 
   const page = (data: LinkedEvent[], next: string | null = null) => ({ data, meta: { next } })
@@ -333,6 +374,8 @@ const FIXTURE = JSON.parse(
 const FIXTURE_NOW = new Date('2026-12-02T12:00:00Z')
 
 /** Serves the recorded page of whichever municipality the URL asks for. */
+const FIXTURE_SOURCES = linkedEventsSources({ LINKED_EVENTS_ESPOO_API: 'off' })
+
 function fixtureFetch(url: string): Promise<unknown> {
   const division = new URL(url).searchParams.get('division') as keyof typeof FIXTURE
   return Promise.resolve(FIXTURE[division])
@@ -341,7 +384,7 @@ function fixtureFetch(url: string): Promise<unknown> {
 function candidatesFrom(division: keyof typeof FIXTURE): Candidate[] {
   const [source] = linkedEventsSources({ LINKED_EVENTS_DIVISIONS: division })
   return FIXTURE[division].data.map((upstream) => {
-    const fields = toImportedEvent(upstream, source!.locality)!
+    const fields = toImportedEvent(upstream, source!)!
     return {
       id: upstream.id,
       source: source!,
@@ -426,7 +469,7 @@ describe('importing several sources (recorded 2026-12-02)', () => {
   const update = vi.fn()
   const prisma = {
     user: { findUnique },
-    artistEvent: { findMany, create, update, delete: vi.fn() },
+    artistEvent: { findMany, create, update, updateMany: vi.fn(), delete: vi.fn() },
   } as never
   const createdIds = () => create.mock.calls.map((call) => call[0].data.externalId as string)
 
@@ -439,7 +482,12 @@ describe('importing several sources (recorded 2026-12-02)', () => {
 
   it('imports every source in one run, tagged with its source', async () => {
     const fetchJson = vi.fn(fixtureFetch)
-    const result = await processImportHelsinkiMusicEventsJob(prisma, FIXTURE_NOW, fetchJson)
+    const result = await processImportHelsinkiMusicEventsJob(
+      prisma,
+      FIXTURE_NOW,
+      fetchJson,
+      FIXTURE_SOURCES,
+    )
     expect(fetchJson.mock.calls.map(([url]) => new URL(url).searchParams.get('division'))).toEqual([
       'helsinki',
       'espoo',
@@ -464,7 +512,12 @@ describe('importing several sources (recorded 2026-12-02)', () => {
   it('applies the per-run cap across all sources, best-ranked first', async () => {
     process.env.HELSINKI_EVENTS_PER_RUN = '6'
     try {
-      const result = await processImportHelsinkiMusicEventsJob(prisma, FIXTURE_NOW, fixtureFetch)
+      const result = await processImportHelsinkiMusicEventsJob(
+        prisma,
+        FIXTURE_NOW,
+        fixtureFetch,
+        FIXTURE_SOURCES,
+      )
       expect(result.imported).toBe(6)
       expect(result.overCap).toBeGreaterThan(0)
       expect(createdIds()).toEqual([
@@ -495,7 +548,12 @@ describe('importing several sources (recorded 2026-12-02)', () => {
         location: 'Espoo',
       },
     ])
-    const result = await processImportHelsinkiMusicEventsJob(prisma, FIXTURE_NOW, fixtureFetch)
+    const result = await processImportHelsinkiMusicEventsJob(
+      prisma,
+      FIXTURE_NOW,
+      fixtureFetch,
+      FIXTURE_SOURCES,
+    )
     expect(createdIds()).not.toContain('helsinki:agqoojfdm4')
     expect(result.sources['linkedevents-espoo']).toEqual({ fetched: 4, imported: 3 })
   })
@@ -526,5 +584,144 @@ describe('fetchJsonWithRetry', () => {
     fetchText.mockRejectedValue(new Error('HTTP 404'))
     await expect(fetchJsonWithRetry('https://x', noWait)).rejects.toThrow('HTTP 404')
     expect(fetchText).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('more events, live straight away (2026-12-04)', () => {
+  const findUnique = vi.fn()
+  const findMany = vi.fn()
+  const create = vi.fn()
+  const update = vi.fn()
+  const updateMany = vi.fn()
+  const prisma = {
+    user: { findUnique },
+    artistEvent: { findMany, create, update, updateMany, delete: vi.fn() },
+  } as never
+  const ESPOO_ONLY = linkedEventsSources({ LINKED_EVENTS_DIVISIONS: 'none' }).filter(
+    (source) => source.tag === ESPOO_EVENTS_SOURCE,
+  )
+  const page = (data: LinkedEvent[]) => ({ data, meta: { next: null } })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    delete process.env.EVENTS_IMPORT_PUBLISH
+    vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    findUnique.mockResolvedValue({ id: 'tahti-user' })
+    findMany.mockResolvedValue([])
+    updateMany.mockResolvedValue({ count: 0 })
+  })
+
+  it('publishes imported events', async () => {
+    const fetchJson = vi.fn().mockResolvedValue(page([event('new')]))
+    const result = await processImportHelsinkiMusicEventsJob(prisma, NOW, fetchJson, HELSINKI_ONLY)
+    expect(result.imported).toBe(1)
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ status: 'PUBLISHED', publishedAt: NOW, externalId: 'new' }),
+    })
+  })
+
+  it('publishes upcoming drafts left by earlier runs, not past or cancelled ones', async () => {
+    findMany.mockResolvedValue([
+      row('waiting', { status: 'DRAFT' }),
+      row('over', { status: 'DRAFT', startAt: new Date('2026-11-24T10:00:00Z') }),
+      row('live'),
+    ])
+    updateMany.mockResolvedValue({ count: 1 })
+    const fetchJson = vi
+      .fn()
+      .mockResolvedValue(page([event('waiting'), event('over'), event('live')]))
+    const result = await processImportHelsinkiMusicEventsJob(prisma, NOW, fetchJson, HELSINKI_ONLY)
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['row-waiting'] }, status: 'DRAFT' },
+      data: { status: 'PUBLISHED', publishedAt: NOW },
+    })
+    expect(result.published).toBe(1)
+  })
+
+  it('keeps imports as drafts when EVENTS_IMPORT_PUBLISH is off', async () => {
+    process.env.EVENTS_IMPORT_PUBLISH = 'off'
+    findMany.mockResolvedValue([row('waiting', { status: 'DRAFT' })])
+    const fetchJson = vi.fn().mockResolvedValue(page([event('new'), event('waiting')]))
+    const result = await processImportHelsinkiMusicEventsJob(prisma, NOW, fetchJson, HELSINKI_ONLY)
+    expect(updateMany).not.toHaveBeenCalled()
+    expect(result.published).toBe(0)
+    expect(create.mock.calls[0]![0].data).toMatchObject({ status: 'DRAFT', publishedAt: null })
+  })
+
+  it("reads Espoo's own API without a division and links to Espoo's event page", async () => {
+    const fetchJson = vi.fn().mockResolvedValue(
+      page([
+        event('espooevents:abc', {
+          info_url: null,
+          offers: null,
+          location: { name: { fi: 'Sellosali' }, address_locality: { fi: 'Espoon kaupunki' } },
+        }),
+      ]),
+    )
+    await processImportHelsinkiMusicEventsJob(prisma, NOW, fetchJson, ESPOO_ONLY)
+    const url = new URL(fetchJson.mock.calls[0]![0] as string)
+    expect(`${url.origin}${url.pathname}`).toBe(ESPOO_API_URL)
+    expect(url.searchParams.has('division')).toBe(false)
+    expect(create.mock.calls[0]![0].data).toMatchObject({
+      externalSource: ESPOO_EVENTS_SOURCE,
+      location: 'Espoo',
+      eventUrl: 'https://www.espoo.fi/fi/tapahtumat/espooevents%3Aabc',
+      description: expect.stringContaining('Espoon kaupungin tapahtumarajapinta'),
+    })
+  })
+
+  it("does not list Espoo's copy of a show Helsinki's API already gave", async () => {
+    const sources = linkedEventsSources({ LINKED_EVENTS_DIVISIONS: 'espoo' })
+    const fetchJson = vi.fn((url: string) =>
+      Promise.resolve(
+        url.startsWith(ESPOO_API_URL)
+          ? page([
+              event('espooevents:x', {
+                name: { fi: 'Tapiola Sinfonietta: Joulukonsertti!' },
+                location: { name: { fi: 'Tapiola-sali' } },
+              }),
+            ])
+          : page([
+              event('espoo_le:y', {
+                name: { fi: 'Tapiola Sinfonietta – joulukonsertti' },
+                location: { name: { fi: 'Tapiola-Sali' } },
+              }),
+            ]),
+      ),
+    )
+    const result = await processImportHelsinkiMusicEventsJob(prisma, NOW, fetchJson, sources)
+    expect(result.imported).toBe(1)
+    expect(result.collapsed).toBe(1)
+    expect(create.mock.calls[0]![0].data.externalId).toBe('espoo_le:y')
+  })
+})
+
+describe('isNotAShow', () => {
+  const keyword = (id: string) => ({ '@id': `https://api.hel.fi/linkedevents/v1/keyword/${id}/` })
+
+  it('drops exhibitions, courses and workshops tagged with music', () => {
+    expect(isNotAShow(event('a', { keywords: [keyword('yso:p1808'), keyword('yso:p5121')] }))).toBe(
+      true,
+    )
+    expect(isNotAShow(event('b', { keywords: [keyword('yso:p9270')] }))).toBe(true)
+    expect(isNotAShow(event('c', { keywords: [keyword('kulke:732')] }))).toBe(true)
+  })
+
+  it('drops anything running three days or more', () => {
+    expect(
+      isNotAShow(
+        event('d', { start_time: '2026-12-01T10:00:00Z', end_time: '2026-12-04T10:00:00Z' }),
+      ),
+    ).toBe(true)
+  })
+
+  it('keeps a concert, a late show and a two-night festival day', () => {
+    expect(isNotAShow(event('e', { keywords: [keyword('yso:p11185')] }))).toBe(false)
+    expect(
+      isNotAShow(
+        event('f', { start_time: '2026-12-05T20:00:00Z', end_time: '2026-12-06T02:00:00Z' }),
+      ),
+    ).toBe(false)
+    expect(toImportedEvent(event('g', { keywords: [keyword('yso:p5121')] }))).toBeNull()
   })
 })
