@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Tahti ry <https://tahti.live>
+#
+# Local logs instead of Loki, for when the Loki host (vimage6) is down.
+# The Loki Docker logging driver keeps retrying a dead endpoint, and on
+# 2026-12-04 that wedged the API container and `docker compose up` for over
+# an hour (api.tahti.live answered 502). scripts/deploy_prod.sh adds this file
+# when Loki does not answer, or when TAHTI_LOCAL_LOGS=1:
+#
+#   docker compose -f infra/docker-compose.stack.yml \
+#     -f infra/docker-compose.local-logs.yml --profile marketing \
+#     --env-file infra/stack.env up -d --remove-orphans
+#
+# A different driver replaces the Loki options entirely (compose merge rule).
+# Keep this list equal to the services using *loki-logging
+# (packages/shared/src/infra-local-logs.test.ts checks it).
+
+x-local-logging: &local-logging
+  driver: json-file
+  options:
+    max-size: 20m
+    max-file: '3'
+
+services:
+  postgres:
+    logging: *local-logging
+  pgbouncer:
+    logging: *local-logging
+  redis:
+    logging: *local-logging
+  minio:
+    logging: *local-logging
+  minio-init:
+    logging: *local-logging
+  chat:
+    logging: *local-logging
+  mailhog:
+    logging: *local-logging
+  dozzle:
+    logging: *local-logging
+  icecast:
+    logging: *local-logging
+  icecast-b:
+    logging: *local-logging
+  rtmp-ingest:
+    logging: *local-logging
+  rtmp-ingest-b:
+    logging: *local-logging
+  db-push:
+    logging: *local-logging
+  api:
+    logging: *local-logging
+  radio-discord-bot:
+    logging: *local-logging
+  worker:
+    logging: *local-logging
+  cron-runner:
+    logging: *local-logging
+  orchestrator:
+    logging: *local-logging
+  website:
+    logging: *local-logging

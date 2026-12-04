@@ -253,6 +253,7 @@ jobs:
       # named volumes (postgres, minio, redis) are preserved across deploys.
       - name: Deploy stack
         working-directory: tahti
+        timeout-minutes: 30
         run: |
           set -euo pipefail
           args=()
