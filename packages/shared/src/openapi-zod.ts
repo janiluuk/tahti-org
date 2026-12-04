@@ -56,7 +56,8 @@ function stripDateTimeFormats(node: unknown): void {
 
 /** zod-to-json-schema's openApi3 target can emit `{ nullable: true }` for
  * `z.null()` with no `type`, which Fastify AJV rejects ("nullable cannot be
- * used without type"). OpenAPI 3.1 / JSON Schema wants `{ type: 'null' }`. */
+ * used without type"). Prefer `{ enum: [null] }` — Fastify's AJV accepts that
+ * for a null-only field; `{ type: 'null' }` still 400s on inject payloads. */
 function normalizeBareNullable(node: unknown): void {
   if (!node || typeof node !== 'object') return
   if (Array.isArray(node)) {
@@ -65,8 +66,12 @@ function normalizeBareNullable(node: unknown): void {
   }
   const obj = node as Record<string, unknown>
   if (obj.nullable === true && obj.type === undefined) {
-    obj.type = 'null'
+    obj.enum = [null]
     delete obj.nullable
+  }
+  if (obj.type === 'null' && obj.enum === undefined) {
+    obj.enum = [null]
+    delete obj.type
   }
   for (const value of Object.values(obj)) normalizeBareNullable(value)
 }
