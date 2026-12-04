@@ -6,6 +6,7 @@ import {
   AuthRegisterResponseSchema,
   RegisterSchema,
   RESERVED_CHANNEL_SLUGS,
+  openApiBody,
   openApiResponses,
 } from '@tahti/shared'
 import { hashPassword } from '../../lib/password.js'
@@ -23,6 +24,7 @@ const registerRoute: FastifyPluginAsync = async (fastify) => {
     {
       schema: {
         tags: ['auth'],
+        body: openApiBody(RegisterSchema, 'Register'),
         response: openApiResponses([
           { status: 201, schema: AuthRegisterResponseSchema, name: 'AuthRegister' },
         ]),

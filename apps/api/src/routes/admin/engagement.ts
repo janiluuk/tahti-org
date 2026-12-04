@@ -9,6 +9,7 @@ import {
   EngagementAdjustmentResponseSchema,
   EngagementAdjustmentSchema,
   IdParamSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -84,6 +85,7 @@ const adminEngagementRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(EngagementAdjustmentSchema, 'EngagementAdjustment'),
         response: openApiResponses([
           {
             status: 200,

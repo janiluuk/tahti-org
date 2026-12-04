@@ -232,8 +232,11 @@ export const config = {
   /**
    * When set, PRIVATE live playlist URLs the API hands the owner are signed
    * (nginx `secure_link` md5+expires). Unset keeps hide-by-URL only.
+   * Getter so tests can flip `PRIVATE_HLS_SIGNING_SECRET` without reloading.
    */
-  privateHlsSigningSecret: process.env.PRIVATE_HLS_SIGNING_SECRET?.trim() || null,
+  get privateHlsSigningSecret(): string | null {
+    return process.env.PRIVATE_HLS_SIGNING_SECRET?.trim() || null
+  },
   /** `live-streams` status check: LIVE channels whose HLS output in MinIO stopped updating. */
   liveStreamsCheck: {
     bucket: process.env.HLS_MINIO_BUCKET ?? 'hls-live',

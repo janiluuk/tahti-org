@@ -7,6 +7,7 @@ import {
   ResetPasswordInfoSchema,
   ResetPasswordQuerySchema,
   ResetPasswordResponseSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   safeDisplayName,
@@ -69,6 +70,7 @@ const resetPasswordRoute: FastifyPluginAsync = async (fastify) => {
     {
       schema: {
         tags: ['auth'],
+        body: openApiBody(ResetPasswordBodySchema, 'ResetPasswordBody'),
         response: openApiResponses([
           { status: 200, schema: ResetPasswordResponseSchema, name: 'ResetPassword' },
         ]),

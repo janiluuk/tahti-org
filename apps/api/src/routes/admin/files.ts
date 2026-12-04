@@ -14,6 +14,7 @@ import {
   AdminFilesFacetsResponseSchema,
   AdminFilesListResponseSchema,
   soundPlaybackKey,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
@@ -287,6 +288,7 @@ const adminFilesRoutes: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['admin'],
         description: 'Bulk-patch metadata on selected sound files',
+        body: openApiBody(AdminFilesBulkPatchSchema, 'AdminFilesBulkPatchBody'),
         response: openApiResponse(AdminFilesBulkPatchResponseSchema, 'AdminFilesBulkPatch'),
       },
     },
@@ -335,6 +337,7 @@ const adminFilesRoutes: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['admin'],
         description: 'Delete selected sound files; reports the ids that could not be deleted',
+        body: openApiBody(AdminFilesBulkDeleteSchema, 'AdminFilesBulkDeleteBody'),
         response: openApiResponse(AdminFilesBulkDeleteResponseSchema, 'AdminFilesBulkDelete'),
       },
     },

@@ -15,6 +15,7 @@ import {
   PatchAnnouncementClipSchema,
   PrepareAnnouncementUploadResponseSchema,
   PrepareAnnouncementUploadSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -44,6 +45,7 @@ const adminAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(PrepareAnnouncementUploadSchema, 'PrepareAnnouncementUploadBody'),
         response: openApiResponse(
           PrepareAnnouncementUploadResponseSchema,
           'PrepareAnnouncementUpload',
@@ -75,6 +77,7 @@ const adminAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(CompleteAnnouncementUploadSchema, 'CompleteAnnouncementUpload'),
         response: openApiResponse(AnnouncementClipViewSchema, 'AnnouncementClip'),
       },
     },

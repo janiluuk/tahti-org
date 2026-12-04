@@ -81,6 +81,11 @@ chat.tahti.live {
 }
 
 # ── Public HLS streams — MinIO hls-live bucket (STREAM-001; synced from Liquidsoap volume) ─
+# PRIVATE enforce (option A): when ready, set PRIVATE_HLS_SIGNING_SECRET on the
+# API and uncomment forward_auth below. PUBLIC mounts stay open; PRIVATE needs
+# ?md5=&expires=. Also rewrite *.m3u8 bodies so relative segments keep the
+# query (see docs/technical/private-hls-signed-get-spike.md). Do not enable
+# without a Go-live PRIVATE preview check — unsigned GETs still succeed today.
 stream.tahti.live {
 	log {
 		output file /var/log/caddy/hls-access.log {
@@ -92,6 +97,9 @@ stream.tahti.live {
 	encode gzip
 	header Access-Control-Allow-Origin "*"
 	header Cache-Control "public, max-age=2, s-maxage=10"
+	# forward_auth api:3000 {
+	# 	uri /internal/hls-auth?secret={env.INTERNAL_SECRET}
+	# }
 	rewrite * /hls-live{uri}
 	reverse_proxy minio:9000
 }

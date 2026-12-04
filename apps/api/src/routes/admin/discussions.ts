@@ -7,6 +7,7 @@ import {
   DiscussionTopicViewSchema,
   IdParamSchema,
   UpdateDiscussionTopicSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -26,6 +27,7 @@ const adminDiscussionRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(CreateDiscussionTopicSchema, 'CreateDiscussionTopic'),
         response: openApiResponse(DiscussionTopicViewSchema, 'DiscussionTopic'),
       },
     },
@@ -61,6 +63,7 @@ const adminDiscussionRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(UpdateDiscussionTopicSchema, 'UpdateDiscussionTopic'),
         response: openApiResponse(DiscussionTopicViewSchema, 'DiscussionTopic'),
       },
     },

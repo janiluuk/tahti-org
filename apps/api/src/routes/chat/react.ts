@@ -8,6 +8,7 @@ import {
   ChatReactSchema,
   ChatTokenOnlyResponseSchema,
   SlugParamSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -45,6 +46,7 @@ const chatReactRoute: FastifyPluginAsync = async (fastify) => {
     {
       schema: {
         tags: ['chat'],
+        body: openApiBody(ChatReactSchema, 'ChatReact'),
         response: openApiResponse(ChatOkResponseSchema, 'ChatOk'),
       },
     },

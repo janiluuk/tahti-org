@@ -13,6 +13,7 @@ import {
   ArchiveAnnualReportSchema,
   CorrectAnnualReportSchema,
   PublishedAnnualReportListSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   yearFromPathParams,
@@ -254,6 +255,7 @@ const adminReportsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(AnnualReportFilingSchema, 'AnnualReportFiling'),
         response: openApiResponse(AdminAnnualReportRowSchema, 'AdminAnnualReportRow'),
       },
     },
@@ -307,6 +309,7 @@ const adminReportsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(CorrectAnnualReportSchema, 'CorrectAnnualReport'),
         response: openApiResponse(AdminAnnualReportRowSchema, 'AdminAnnualReportRow'),
       },
     },
@@ -403,6 +406,7 @@ const adminReportsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(ArchiveAnnualReportSchema, 'ArchiveAnnualReport'),
         response: openApiResponse(AdminAnnualReportRowSchema, 'AdminAnnualReportRow'),
       },
     },
@@ -451,6 +455,7 @@ const adminReportsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(AnnualReportLegalHoldSchema, 'AnnualReportLegalHold'),
         response: openApiResponse(AdminAnnualReportRowSchema, 'AdminAnnualReportRow'),
       },
     },

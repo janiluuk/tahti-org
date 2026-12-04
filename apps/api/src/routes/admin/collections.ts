@@ -2,7 +2,12 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { ReorderCollectionSchema, SlugParamSchema, parseRouteParams } from '@tahti/shared'
+import {
+  ReorderCollectionSchema,
+  SlugParamSchema,
+  openApiBody,
+  parseRouteParams,
+} from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 import { auditLog } from '../../lib/audit.js'
 import {
@@ -69,6 +74,7 @@ const adminCollectionRoutes: FastifyPluginAsync = async (fastify) => {
         tags: ['admin'],
         description:
           "Board reorder of any collection's tracks; itemIds lists every item, first track first",
+        body: openApiBody(ReorderCollectionSchema, 'ReorderCollection'),
       },
     },
     async (request, reply) => {

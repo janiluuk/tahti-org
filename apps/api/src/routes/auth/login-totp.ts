@@ -2,7 +2,12 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { AuthLoginResponseSchema, LoginTotpSchema, openApiResponse } from '@tahti/shared'
+import {
+  AuthLoginResponseSchema,
+  LoginTotpSchema,
+  openApiBody,
+  openApiResponse,
+} from '@tahti/shared'
 import { loginDeviceLabel, startLoginSession } from '../../lib/login-session.js'
 import { verifyTotpCode } from '../../lib/totp.js'
 import { decryptTotpSecret } from '../../lib/totp-secret-enc.js'
@@ -17,6 +22,7 @@ const loginTotpRoute: FastifyPluginAsync = async (fastify) => {
     {
       schema: {
         tags: ['auth'],
+        body: openApiBody(LoginTotpSchema, 'LoginTotp'),
         response: openApiResponse(AuthLoginResponseSchema, 'AuthLogin'),
       },
     },

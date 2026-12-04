@@ -50,15 +50,35 @@ signer; prefer MinIO presign for single-file downloads.
 - [x] Spike decision recorded in `docs/DECISIONS.md` (2026-12-04)
 - [x] API signer: `apps/api/src/lib/private-hls-signed-url.ts` (nginx
   `secure_link_md5` compatible `md5` + `expires`); owner channel payload
-  signs when `PRIVATE_HLS_SIGNING_SECRET` is set
-- [ ] Edge: nginx (or CDN) rejects unsigned PRIVATE paths; playlist rewriter
-  stamps segment URLs with the same window
+  and `/api/me/stream-settings` sign when `PRIVATE_HLS_SIGNING_SECRET` is set
+- [x] Edge auth endpoint: `GET /internal/hls-auth` (Caddy `forward_auth`);
+  PUBLIC open, PRIVATE requires valid `md5`+`expires` (playlist signature
+  also covers sibling segments). Commented sketch in `infra/Caddyfile`.
+- [ ] Edge: uncomment `forward_auth` on `stream.tahti.live` + playlist body
+  rewrite so relative segments keep `?md5=&expires=`
 - [ ] One PRIVATE show plays in Go live preview with a signed playlist and
   rejects an unsigned GET
 - [x] No change to PUBLIC stream URLs or cache keys (signing is owner-only,
   gated by env)
 
-## nginx sketch (not deployed)
+## Edge sketch (not deployed)
+
+Production serves HLS via **Caddy** → MinIO (`infra/Caddyfile`), not nginx.
+Use `forward_auth` against the API (private network or `?secret=`):
+
+```caddy
+stream.tahti.live {
+  forward_auth api:3000 {
+    uri /internal/hls-auth?secret={env.INTERNAL_SECRET}
+  }
+  # Still required before enforce: rewrite *.m3u8 so relative segment lines
+  # append the request's md5/expires query (verifyPrivateHlsMount accepts that).
+  rewrite * /hls-live{uri}
+  reverse_proxy minio:9000
+}
+```
+
+nginx equivalent (if a site ever fronts HLS that way):
 
 ```nginx
 # $secure_link_secret must match PRIVATE_HLS_SIGNING_SECRET
@@ -71,5 +91,5 @@ location /hls-live/ {
 }
 ```
 
-Until this location is live, setting `PRIVATE_HLS_SIGNING_SECRET` only changes
+Until `forward_auth` is live, setting `PRIVATE_HLS_SIGNING_SECRET` only changes
 the query string the API returns; unsigned GETs still succeed at the edge.

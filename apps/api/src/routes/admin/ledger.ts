@@ -9,6 +9,7 @@ import {
   LedgerEntryListSchema,
   LedgerExportQuerySchema,
   LedgerListQuerySchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
 } from '@tahti/shared'
@@ -29,6 +30,7 @@ const adminLedgerRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(CreateLedgerEntrySchema, 'CreateLedgerEntry'),
         response: openApiResponses([
           { status: 201, schema: LedgerEntryCreatedSchema, name: 'LedgerEntryCreated' },
         ]),

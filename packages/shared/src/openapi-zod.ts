@@ -40,6 +40,20 @@ function zodToOpenApiJson(schema: z.ZodTypeAny, name: string): Record<string, un
   return unwrapNamedJsonSchema(json, name)
 }
 
+/** Fastify AJV rejects date-only strings (`2026-01-01`) when `format: date-time`
+ * is set; Zod `coerce.date()` still accepts them. Drop the format on request
+ * bodies so docs stay typed as string and runtime Zod remains the authority. */
+function stripDateTimeFormats(node: unknown): void {
+  if (!node || typeof node !== 'object') return
+  if (Array.isArray(node)) {
+    for (const item of node) stripDateTimeFormats(item)
+    return
+  }
+  const obj = node as Record<string, unknown>
+  if (obj.format === 'date-time') delete obj.format
+  for (const value of Object.values(obj)) stripDateTimeFormats(value)
+}
+
 export function openApiResponse(
   schema: z.ZodTypeAny,
   name: string,
@@ -49,7 +63,9 @@ export function openApiResponse(
 
 /** Request body schema for Fastify route `schema.body`. */
 export function openApiBody(schema: z.ZodTypeAny, name: string): Record<string, unknown> {
-  return zodToOpenApiJson(schema, name)
+  const json = zodToOpenApiJson(schema, name)
+  stripDateTimeFormats(json)
+  return json
 }
 
 /** Multiple success status codes (e.g. 200 checkout URL vs 201 dev activation). */

@@ -8,6 +8,7 @@ import {
   AdminUserFilesResponseSchema,
   IdParamSchema,
   StorageQuotaViewSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -169,6 +170,7 @@ const adminStorageRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(AdminSetUserQuotaSchema, 'AdminSetUserQuota'),
         response: openApiResponse(StorageQuotaViewSchema, 'StorageQuotaView'),
       },
     },

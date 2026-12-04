@@ -16,8 +16,10 @@ import {
   hotRotatePreviousFields,
 } from '../../lib/ingest-credentials.js'
 import { requireAuth } from '../../plugins/auth.js'
+import { privateLiveBroadcastSelect } from '@tahti/db'
 import { config } from '../../config.js'
 import { liveHlsUrl } from '../../lib/stream-quality.js'
+import { signPrivateHlsUrl } from '../../lib/private-hls-signed-url.js'
 import { fetchMountSignalStatus } from '../../lib/icecast-status.js'
 import { channelIngestState } from '../../lib/broadcast-ingest.js'
 import {
@@ -49,6 +51,7 @@ const streamSettingsRoutes: FastifyPluginAsync = async (fastify) => {
           liveSourceMount: true,
           liveSourcePass: true,
           rtmpStreamKey: true,
+          broadcasts: privateLiveBroadcastSelect,
         },
       })
 
@@ -77,6 +80,11 @@ const streamSettingsRoutes: FastifyPluginAsync = async (fastify) => {
         }),
       ])
 
+      let hlsUrl = liveHlsUrl(config.hlsBaseUrl, channel.slug, 'STUDIO')
+      if (channel.broadcasts.length > 0 && config.privateHlsSigningSecret) {
+        hlsUrl = signPrivateHlsUrl(hlsUrl, config.privateHlsSigningSecret)
+      }
+
       return reply.send({
         rtmp: {
           server: rtmp.server,
@@ -93,7 +101,7 @@ const streamSettingsRoutes: FastifyPluginAsync = async (fastify) => {
             : {}),
         },
         // Artists always preview their own broadcast at full quality, regardless of tier.
-        hlsUrl: liveHlsUrl(config.hlsBaseUrl, channel.slug, 'STUDIO'),
+        hlsUrl,
       })
     },
   )

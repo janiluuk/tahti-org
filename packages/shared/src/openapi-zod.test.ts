@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest'
 import { z } from 'zod'
 import {
+  openApiBody,
   openApiNoContentResponse,
   openApiRedirectResponse,
   openApiResponse,
@@ -37,6 +38,18 @@ describe('openApiResponse', () => {
     const out = openApiResponse(z.object({ ok: z.boolean() }), 'OkBody')
     expect(out[200]).not.toHaveProperty('$ref')
     expect(JSON.stringify(out[200])).toContain('"ok"')
+  })
+})
+
+describe('openApiBody', () => {
+  it('drops date-time format so Fastify accepts date-only strings Zod coerces', () => {
+    const schema = z.object({ at: z.coerce.date() })
+    const body = openApiBody(schema, 'DatedBody')
+    expect(body).toMatchObject({
+      type: 'object',
+      properties: { at: { type: 'string' } },
+    })
+    expect(JSON.stringify(body)).not.toContain('date-time')
   })
 })
 

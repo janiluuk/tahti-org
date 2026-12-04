@@ -21,7 +21,9 @@ Org half of `tahti-player/docs/todo/next-40-batch-2026-12.md`. Branch `feat/next
 ## Left
 
 - [ ] `listen-event-retention-worker`: windows are settled in DECISIONS; the sweep needs a design pass because `Download` rows feed engagement units and grants.
-- [ ] `yaniho-remaining-title-clean-script`, `image-originals-multi-slot-cleanup`, `backdrop-unused-originals-sweep`: not started.
+- [x] `yaniho-remaining-title-clean-script`: `apps/api/scripts/yaniho-remaining-title-clean.ts` (dry-run default; prod run still open)
+- [x] `image-originals-multi-slot-cleanup`: worker `image-originals-cleanup` + `IMAGE_ORIGINALS_MULTI_SLOT` (default dry-run)
+- [x] `backdrop-unused-originals-sweep`: worker `backdrop-originals-sweep` + `BACKDROP_ORIGINALS_SWEEP` (default dry-run)
 - [x] `vitest-shared-testcontext`, `openapi-zod-one-route`, `openapi-zod-route-gap-audit`: shipped on `feat/next-30b-slices`.
 - [x] `redis-connection-singleton`, `member-number-allocation-centralise`, `party-chat-slow-mode-ship`: shipped on earlier next-30/40 work.
 - [x] `private-hls-signed-get-spike`: spike doc on `feat/next-30b-slices` (`docs/technical/private-hls-signed-get-spike.md`).
