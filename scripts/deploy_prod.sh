@@ -110,12 +110,35 @@ echo "==> Starting stack on ${HOST}"
 ssh_remote "cd '${REMOTE_PATH}' && \
   RELEASE_VERSION='${RELEASE_VERSION}' ${LOCK[*]} ${COMPOSE[*]} up -d --remove-orphans"
 
+# Recreate can leave critical services in Created if the session dies mid-start.
+echo "==> Checking critical containers are running..."
+ssh_remote "cd '${REMOTE_PATH}' && \
+  for svc in postgres redis minio pgbouncer api; do
+    cid=\$(${COMPOSE[*]} ps -aq \"\$svc\" 2>/dev/null | head -1)
+    status=\$(docker inspect \"\$cid\" --format '{{.State.Status}}' 2>/dev/null || echo missing)
+    if [[ \"\$status\" != running ]]; then
+      echo \"ERROR: \$svc status=\$status after compose up\" >&2
+      ${COMPOSE[*]} ps -a \"\$svc\" >&2 || true
+      exit 1
+    fi
+  done
+  echo '✓ critical containers running'"
+
 # ── Health ────────────────────────────────────────────────────────────────────
 echo "==> Waiting for API health..."
-ssh_remote "for i in \$(seq 1 30); do
-  curl -sf http://127.0.0.1:15011/health >/dev/null 2>&1 && echo '✓ API healthy' && break
+ssh_remote "ok=0
+for i in \$(seq 1 40); do
+  if curl -sf -m 3 http://127.0.0.1:15011/health >/dev/null 2>&1; then
+    echo '✓ API healthy'
+    ok=1
+    break
+  fi
   sleep 3
-done"
+done
+if [[ \"\$ok\" != 1 ]]; then
+  echo 'ERROR: API failed health check after deploy' >&2
+  exit 1
+fi"
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
