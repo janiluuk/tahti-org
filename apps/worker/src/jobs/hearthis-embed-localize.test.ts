@@ -39,6 +39,8 @@ describe('processHearthisEmbedLocalizationJob', () => {
       id: 'sound-1',
       source: 'HEARTHIS_EMBED',
       rawKey: null,
+      contentType: 'TRACK',
+      durationSec: 240,
       channel: { slug: 'artist-one' },
     })
     getTrackByUrl.mockResolvedValue({
@@ -73,6 +75,75 @@ describe('processHearthisEmbedLocalizationJob', () => {
       }),
     })
     expect(enqueueTranscodeSound).toHaveBeenCalledWith('sound-1')
+  })
+
+  it('keeps DJ_SET when localizing a long set', async () => {
+    prismaMock.sound.findUnique.mockResolvedValue({
+      id: 'sound-2',
+      source: 'HEARTHIS_EMBED',
+      rawKey: null,
+      contentType: 'DJ_SET',
+      durationSec: 4015,
+      channel: { slug: 'artist-one' },
+    })
+    getTrackByUrl.mockResolvedValue({
+      downloadable: '1',
+      download_url: 'https://hearthis.at/dl/set.mp3',
+      download_filename: 'set.mp3',
+      title: 'Set',
+    })
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      body: new ReadableStream(),
+      headers: new Headers({ 'content-type': 'audio/mpeg', 'content-length': '9999' }),
+    }) as unknown as typeof fetch
+
+    await processHearthisEmbedLocalizationJob(jobFor('sound-2', 'https://hearthis.at/someone/set/'))
+
+    globalThis.fetch = originalFetch
+
+    expect(prismaMock.sound.update).toHaveBeenCalledWith({
+      where: { id: 'sound-2' },
+      data: expect.objectContaining({
+        source: 'HEARTHIS',
+        contentType: 'DJ_SET',
+      }),
+    })
+  })
+
+  it('derives DJ_SET from duration when still tagged EMBED', async () => {
+    prismaMock.sound.findUnique.mockResolvedValue({
+      id: 'sound-3',
+      source: 'HEARTHIS_EMBED',
+      rawKey: null,
+      contentType: 'EMBED',
+      durationSec: 3600,
+      channel: { slug: 'artist-one' },
+    })
+    getTrackByUrl.mockResolvedValue({
+      downloadable: '1',
+      download_url: 'https://hearthis.at/dl/legacy.mp3',
+      download_filename: 'legacy.mp3',
+      title: 'Legacy',
+    })
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      body: new ReadableStream(),
+      headers: new Headers({ 'content-type': 'audio/mpeg', 'content-length': '5000' }),
+    }) as unknown as typeof fetch
+
+    await processHearthisEmbedLocalizationJob(
+      jobFor('sound-3', 'https://hearthis.at/someone/legacy/'),
+    )
+
+    globalThis.fetch = originalFetch
+
+    expect(prismaMock.sound.update).toHaveBeenCalledWith({
+      where: { id: 'sound-3' },
+      data: expect.objectContaining({ contentType: 'DJ_SET' }),
+    })
   })
 
   it('does nothing when the track is not downloadable', async () => {

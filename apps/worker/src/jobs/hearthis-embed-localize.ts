@@ -5,7 +5,7 @@ import type { Job } from 'bullmq'
 import { randomBytes } from 'node:crypto'
 import { Readable } from 'node:stream'
 import { prisma } from '@tahti/db'
-import { extensionFromDriveFile } from '@tahti/shared'
+import { contentTypeForHearthisEmbed, extensionFromDriveFile } from '@tahti/shared'
 import { createHearthisClient } from '@tahti/hearthis'
 import { uploadStream } from '../lib/minio.js'
 import { enqueueTranscodeSound } from '../lib/queue.js'
@@ -19,7 +19,14 @@ export async function processHearthisEmbedLocalizationJob(job: Job): Promise<voi
   }
   const sound = await prisma.sound.findUnique({
     where: { id: soundId },
-    select: { id: true, source: true, rawKey: true, channel: { select: { slug: true } } },
+    select: {
+      id: true,
+      source: true,
+      rawKey: true,
+      contentType: true,
+      durationSec: true,
+      channel: { select: { slug: true } },
+    },
   })
   if (!sound || sound.rawKey || sound.source !== 'HEARTHIS_EMBED') return
 
@@ -38,6 +45,13 @@ export async function processHearthisEmbedLocalizationJob(job: Job): Promise<voi
   const rawKey = `raw/${sound.channel.slug}/${randomBytes(8).toString('hex')}.${extension}`
   const stream = Readable.fromWeb(response.body as ReadableStream<Uint8Array>)
 
+  // Real audio now backs this row — drop embed fields, but keep DJ_SET when
+  // the import already tagged a long set (or re-derive from duration).
+  const contentType =
+    sound.contentType === 'DJ_SET' || sound.contentType === 'TRACK'
+      ? sound.contentType
+      : contentTypeForHearthisEmbed(sound.durationSec ?? 0)
+
   await uploadStream(rawKey, stream, mimeType, contentLength)
   await prisma.sound.update({
     where: { id: sound.id },
@@ -46,8 +60,7 @@ export async function processHearthisEmbedLocalizationJob(job: Job): Promise<voi
       fileSizeBytes: BigInt(contentLength ?? 0),
       source: 'HEARTHIS',
       status: 'PENDING',
-      // Real audio now backs this track — it's no longer an embed.
-      contentType: 'TRACK',
+      contentType,
       embedUri: null,
       embedProvider: null,
       embedSourceUrl: null,
