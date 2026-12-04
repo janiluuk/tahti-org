@@ -89,13 +89,22 @@ BUILD_ARGS=()
 [[ -n "$NO_CACHE" ]] && BUILD_ARGS+=(--no-cache)
 
 COMPOSE=(docker compose -f infra/docker-compose.stack.yml --profile marketing)
-# The Loki logging driver hangs containers (and `compose up`) when Loki is
-# unreachable, so fall back to local json-file logs instead of deploying into
-# a stall. TAHTI_LOCAL_LOGS=1 forces the fallback.
+# Default production to local json-file logs. The Loki Docker logging driver
+# has wedged `compose up` and left the whole stack in Created (api/stream
+# 502 via openresty) when vimage6 Loki is unreachable — 2026-12-04 and again
+# 2026-12-04 afternoon. Opt into Loki only when TAHTI_LOKI_LOGS=1 *and* Loki
+# answers; TAHTI_LOCAL_LOGS=1 still forces local logs.
 LOKI_READY_URL="${LOKI_READY_URL:-http://192.168.2.105:3100/ready}"
-if [[ "${TAHTI_LOCAL_LOGS:-}" == "1" ]] || \
-  ! ssh_remote "curl -sf -m 5 -o /dev/null '${LOKI_READY_URL}'"; then
-  echo "==> WARN: Loki not reachable at ${LOKI_READY_URL} — using local json-file logs"
+USE_LOCAL_LOGS=1
+if [[ "${TAHTI_LOCAL_LOGS:-}" == "1" ]]; then
+  USE_LOCAL_LOGS=1
+elif [[ "${TAHTI_LOKI_LOGS:-}" == "1" ]] && \
+  ssh_remote "curl -sf -m 5 -o /dev/null '${LOKI_READY_URL}'"; then
+  USE_LOCAL_LOGS=0
+  echo "==> Loki ready at ${LOKI_READY_URL} — using Loki logging driver (TAHTI_LOKI_LOGS=1)"
+fi
+if [[ "$USE_LOCAL_LOGS" == "1" ]]; then
+  echo "==> Using local json-file logs (set TAHTI_LOKI_LOGS=1 when Loki is healthy to opt in)"
   COMPOSE+=(-f infra/docker-compose.local-logs.yml)
 fi
 if ssh_remote "test -f '${REMOTE_PATH}/infra/stack.env'"; then
@@ -114,12 +123,36 @@ echo "==> Starting stack on ${HOST}"
 ssh_remote "cd '${REMOTE_PATH}' && \
   RELEASE_VERSION='${RELEASE_VERSION}' ${COMPOSE[*]} up -d --remove-orphans"
 
+# Recreate can leave critical services in Created if the SSH session dies
+# mid-start. Refuse a green deploy until they are running.
+echo "==> Checking critical containers are running..."
+ssh_remote "cd '${REMOTE_PATH}' && \
+  for svc in postgres redis minio pgbouncer api; do
+    cid=\$(${COMPOSE[*]} ps -aq \"\$svc\" 2>/dev/null | head -1)
+    status=\$(docker inspect \"\$cid\" --format '{{.State.Status}}' 2>/dev/null || echo missing)
+    if [[ \"\$status\" != running ]]; then
+      echo \"ERROR: \$svc status=\$status after compose up\" >&2
+      ${COMPOSE[*]} ps -a \"\$svc\" >&2 || true
+      exit 1
+    fi
+  done
+  echo '✓ critical containers running'"
+
 # ── Health ────────────────────────────────────────────────────────────────────
 echo "==> Waiting for API health..."
-ssh_remote "for i in \$(seq 1 30); do
-  curl -sf http://127.0.0.1:15011/health >/dev/null 2>&1 && echo '✓ API healthy' && break
+ssh_remote "ok=0
+for i in \$(seq 1 40); do
+  if curl -sf -m 3 http://127.0.0.1:15011/health >/dev/null 2>&1; then
+    echo '✓ API healthy'
+    ok=1
+    break
+  fi
   sleep 3
-done"
+done
+if [[ \"\$ok\" != 1 ]]; then
+  echo 'ERROR: API failed health check after deploy' >&2
+  exit 1
+fi"
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

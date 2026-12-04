@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Tahti ry <https://tahti.live>
 #
-# Local logs instead of Loki, for when the Loki host (vimage6) is down.
-# The Loki Docker logging driver keeps retrying a dead endpoint, and on
-# 2026-12-04 that wedged the API container and `docker compose up` for over
-# an hour (api.tahti.live answered 502). scripts/deploy_prod.sh adds this file
-# when Loki does not answer, or when TAHTI_LOCAL_LOGS=1:
+# Local json-file logs instead of the Loki Docker logging driver.
+# Production deploy defaults to this overlay: a dead Loki on vimage6 has
+# wedged `compose up` and left the stack in Created (api/stream 502 via
+# openresty) more than once. Opt into Loki with TAHTI_LOKI_LOGS=1 only when
+# http://192.168.2.105:3100/ready answers. scripts/ensure_prod_stack.sh also
+# always uses this file when recovering.
 #
 #   docker compose -f infra/docker-compose.stack.yml \
 #     -f infra/docker-compose.local-logs.yml --profile marketing \

@@ -26,9 +26,19 @@ describe('infra/docker-compose.local-logs.yml', () => {
     expect(local).toEqual(loki)
   })
 
-  it('is what the production deploy falls back to when Loki is down', () => {
+  it('is the production deploy default; Loki is opt-in when healthy', () => {
     const deploy = readFileSync(join(__dirname, '../../../scripts/deploy_prod.sh'), 'utf8')
     expect(deploy).toContain('-f infra/docker-compose.local-logs.yml')
     expect(deploy).toContain('TAHTI_LOCAL_LOGS')
+    expect(deploy).toContain('TAHTI_LOKI_LOGS')
+    expect(deploy).toContain('ERROR: API failed health check after deploy')
+    expect(deploy).toContain('critical containers running')
+  })
+
+  it('ships an ensure script that recovers Created/Exited stack with local logs', () => {
+    const ensure = readFileSync(join(__dirname, '../../../scripts/ensure_prod_stack.sh'), 'utf8')
+    expect(ensure).toContain('docker-compose.local-logs.yml')
+    expect(ensure).toContain('15011/health')
+    expect(ensure).toMatch(/postgres|redis|minio|api/)
   })
 })

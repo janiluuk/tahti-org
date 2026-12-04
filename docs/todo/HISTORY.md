@@ -1,3 +1,13 @@
+## 2026-12-04 — Prod stack 502: local logs default + ensure cron
+
+api.tahti.live / stream.tahti.live returned 502 (openresty) with the compose
+stack left in `Created` after a mid-flight recreate while Loki on vimage6 was
+unreachable. Brought the stack back with local-logs. Hardened:
+`deploy_prod.sh` defaults to `docker-compose.local-logs.yml` (Loki only via
+`TAHTI_LOKI_LOGS=1`), fails the deploy if critical containers are not running
+or `/health` fails; `scripts/ensure_prod_stack.sh` + `/etc/cron.d/tahti-stack-ensure`
+recovers Created/Exited every minute. See `ops/DEPLOY.md`.
+
 ## 2026-12-03 — Next 50 (org): appeals, retention, cookies, ops scripts
 
 With tahti-player `next-50-batch-2026-12.md` / `feat/next-50-slices`:
