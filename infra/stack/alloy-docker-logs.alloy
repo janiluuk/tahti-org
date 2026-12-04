@@ -1,0 +1,35 @@
+// Ships the tahti-stack containers' Docker logs to Loki with the labels the
+// old Loki Docker driver used (service=<container name>, job=tahti).
+
+discovery.docker "tahti" {
+  host = "unix:///var/run/docker.sock"
+
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=tahti-stack"]
+  }
+}
+
+discovery.relabel "tahti" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "service"
+  }
+}
+
+loki.source.docker "tahti" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.tahti.targets
+  relabel_rules = discovery.relabel.tahti.rules
+  labels        = { job = "tahti" }
+  forward_to    = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = sys.env("LOKI_PUSH_URL")
+  }
+}

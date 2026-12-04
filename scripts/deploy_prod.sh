@@ -88,16 +88,12 @@ echo "==> Building images on ${HOST}"
 BUILD_ARGS=()
 [[ -n "$NO_CACHE" ]] && BUILD_ARGS+=(--no-cache)
 
-COMPOSE=(docker compose -f infra/docker-compose.stack.yml --profile marketing)
-# The Loki logging driver hangs containers (and `compose up`) when Loki is
-# unreachable, so fall back to local json-file logs instead of deploying into
-# a stall. TAHTI_LOCAL_LOGS=1 forces the fallback.
-LOKI_READY_URL="${LOKI_READY_URL:-http://192.168.2.105:3100/ready}"
-if [[ "${TAHTI_LOCAL_LOGS:-}" == "1" ]] || \
-  ! ssh_remote "curl -sf -m 5 -o /dev/null '${LOKI_READY_URL}'"; then
-  echo "==> WARN: Loki not reachable at ${LOKI_READY_URL} — using local json-file logs"
-  COMPOSE+=(-f infra/docker-compose.local-logs.yml)
-fi
+# `logs` runs the Alloy log shipper. Services log locally (json-file), so
+# Loki being down never blocks a container or this deploy.
+COMPOSE=(docker compose -f infra/docker-compose.stack.yml --profile marketing --profile logs)
+# One compose run at a time on the host: a manual `up` racing a CI deploy left
+# every container in Created on 2026-12-04. Waits up to 10 minutes for the lock.
+LOCK=(flock -w 600 /srv/tahti/.compose.lock)
 if ssh_remote "test -f '${REMOTE_PATH}/infra/stack.env'"; then
   COMPOSE+=(--env-file infra/stack.env)
   echo "==> Using infra/stack.env for SMTP and production overrides"
@@ -107,12 +103,12 @@ else
 fi
 
 ssh_remote "cd '${REMOTE_PATH}' && \
-  RELEASE_VERSION='${RELEASE_VERSION}' ${COMPOSE[*]} build ${BUILD_ARGS[*]:-} website api worker orchestrator db-push radio-discord-bot"
+  RELEASE_VERSION='${RELEASE_VERSION}' ${LOCK[*]} ${COMPOSE[*]} build ${BUILD_ARGS[*]:-} website api worker orchestrator db-push radio-discord-bot"
 
 # ── Up ────────────────────────────────────────────────────────────────────────
 echo "==> Starting stack on ${HOST}"
 ssh_remote "cd '${REMOTE_PATH}' && \
-  RELEASE_VERSION='${RELEASE_VERSION}' ${COMPOSE[*]} up -d --remove-orphans"
+  RELEASE_VERSION='${RELEASE_VERSION}' ${LOCK[*]} ${COMPOSE[*]} up -d --remove-orphans"
 
 # ── Health ────────────────────────────────────────────────────────────────────
 echo "==> Waiting for API health..."

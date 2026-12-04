@@ -11,23 +11,19 @@
 
 name: tahti-stack
 
-# Ships every service's stdout/stderr to the Loki that's already running on
-# vimage6 (monitoring-loki, host-networked, port 3100 — confirmed live, not
-# something this change adds). vimage6 already has a Grafana Loki datasource
-# provisioned (uid: loki-main) pointed at it, so nothing needed on the
-# Grafana side. Requires the Loki Docker logging driver plugin installed on
-# THIS host (vimage) before `docker compose up` picks up the change, or
-# every service fails to start:
-#   docker plugin install grafana/loki-docker-driver:latest --alias loki --grant-all-permissions
+# Every service logs to rotated local json-file logs; the `alloy` service
+# ships them to the Loki on vimage6 (192.168.2.105:3100, Grafana datasource
+# uid loki-main) with the same labels the old Loki Docker driver used
+# (service=<container name>, job=tahti). The Docker Loki driver is gone on
+# purpose: when vimage6 was down on 2026-12-04 it wedged the API container,
+# `docker stop` and every deploy for hours (api.tahti.live 502). Alloy only
+# reads the local logs and retries on its own, so a dead Loki costs nothing
+# but missing graphs.
 x-loki-logging: &loki-logging
-  driver: loki
+  driver: json-file
   options:
-    loki-url: 'http://192.168.2.105:3100/loki/api/v1/push'
-    loki-external-labels: 'service={{.Name}},job=tahti'
-    loki-retries: '3'
-    loki-batch-size: '400'
-    mode: non-blocking
-    max-buffer-size: 4m
+    max-size: 20m
+    max-file: '5'
 
 x-app-env: &app-env
   NODE_ENV: production
@@ -598,6 +594,24 @@ services:
       api:
         condition: service_healthy
 
+  # Ships the stack's Docker logs to Loki (see the note at the top). Reads the
+  # Docker socket read-only; never sits in front of another service.
+  alloy:
+    restart: unless-stopped
+    logging: *loki-logging
+    image: grafana/alloy:v1.5.1
+    command:
+      - run
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    environment:
+      LOKI_PUSH_URL: ${LOKI_PUSH_URL:-http://192.168.2.105:3100/loki/api/v1/push}
+    volumes:
+      - ./stack/alloy-docker-logs.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - stack_alloy:/var/lib/alloy/data
+    profiles: ['logs']
+
   website:
     restart: unless-stopped
     logging: *loki-logging
@@ -609,6 +623,7 @@ services:
     profiles: ['marketing']
 
 volumes:
+  stack_alloy:
   stack_postgres:
   stack_redis:
   stack_minio:
