@@ -8,6 +8,7 @@ import {
   CreateArtworkPresetSchema,
   IdParamSchema,
   PatchArtworkPresetSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -49,6 +50,7 @@ const adminArtworkPresetRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(CreateArtworkPresetSchema, 'CreateArtworkPreset'),
         response: openApiResponse(ArtworkPresetSchema, 'ArtworkPreset'),
       },
     },
@@ -78,6 +80,7 @@ const adminArtworkPresetRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(PatchArtworkPresetSchema, 'PatchArtworkPreset'),
         response: openApiResponse(ArtworkPresetSchema, 'ArtworkPreset'),
       },
     },

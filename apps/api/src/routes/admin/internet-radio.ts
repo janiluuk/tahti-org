@@ -10,9 +10,12 @@ import {
   InternetRadioPresetListSchema,
   InternetRadioPresetSchema,
   UpsertInternetRadioPresetSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
+
+const PatchInternetRadioPresetSchema = UpsertInternetRadioPresetSchema.partial()
 import { auditLog } from '../../lib/audit.js'
 import { requireBoard } from '../../plugins/auth.js'
 
@@ -75,6 +78,7 @@ const adminInternetRadioRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(UpsertInternetRadioPresetSchema, 'UpsertInternetRadioPreset'),
         response: openApiResponse(InternetRadioPresetSchema, 'InternetRadioPreset'),
       },
     },
@@ -98,11 +102,18 @@ const adminInternetRadioRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.patch(
     '/api/admin/internet-radio-presets/:id',
-    { preHandler: requireBoard },
+    {
+      preHandler: requireBoard,
+      schema: {
+        tags: ['admin'],
+        body: openApiBody(PatchInternetRadioPresetSchema, 'PatchInternetRadioPreset'),
+        response: openApiResponse(InternetRadioPresetSchema, 'InternetRadioPreset'),
+      },
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
-      const parsed = UpsertInternetRadioPresetSchema.partial().safeParse(request.body)
+      const parsed = PatchInternetRadioPresetSchema.safeParse(request.body)
       if (!parsed.success) return zodError(reply, parsed.error)
 
       const existing = await fastify.prisma.internetRadioPreset.findUnique({

@@ -9,6 +9,7 @@ import type { FastifyPluginAsync } from 'fastify'
 import {
   SendTestNotificationResponseSchema,
   SendTestNotificationSchema,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
@@ -21,6 +22,7 @@ const adminNotificationsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(SendTestNotificationSchema, 'SendTestNotification'),
         response: openApiResponse(SendTestNotificationResponseSchema, 'AdminTestNotificationSent'),
       },
     },

@@ -23,7 +23,9 @@ export type ManualLedgerCategory = z.infer<typeof ManualLedgerCategorySchema>
 
 export const CreateLedgerEntrySchema = z.object({
   category: ManualLedgerCategorySchema,
-  amountCents: z.number().int().positive('amountCents must be a positive integer'),
+  // .min(1) rather than .positive() — zod-to-json-schema openApi3 emits
+  // boolean-style exclusiveMinimum, which Fastify rejects.
+  amountCents: z.number().int().min(1, 'amountCents must be a positive integer'),
   currency: z.string().length(3).optional(),
   description: z.string().trim().min(1, 'description is required').max(500),
   externalRef: z.string().trim().max(200).optional(),
