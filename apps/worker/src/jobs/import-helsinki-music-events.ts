@@ -212,6 +212,8 @@ export interface ImportHelsinkiEventsResult {
   removed: number
   /** Drafts from earlier runs that went live now that imports publish. */
   published: number
+  /** New listings linked to a verified venue in Tahti's directory. */
+  linkedToVenue: number
   sources: Record<string, { fetched: number; imported: number }>
   hostMissing: boolean
 }
@@ -263,6 +265,9 @@ interface KnownRow {
   endAt: Date | null
   place: string | null
   location: string | null
+  /** Set on a listing that was live; a draft that has one was hidden by the
+   * board and is never published again by the import. */
+  publishedAt?: Date | null
 }
 
 /** Applies upstream changes to rows imported earlier: moves a rescheduled show,
@@ -348,6 +353,25 @@ function looseText(value: string | null): string {
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
+}
+
+/** Venue in Tahti's directory for an imported place: same name (loosely)
+ * and the same town, so an imported gig shows on the venue's page. */
+export function venueMatcher(
+  venues: Array<{ id: string; name: string; city: string }>,
+): (place: string, location: string) => string | null {
+  const byName = new Map<string, Array<{ id: string; city: string }>>()
+  for (const venue of venues) {
+    const key = looseText(venue.name)
+    if (!key) continue
+    byName.set(key, [...(byName.get(key) ?? []), { id: venue.id, city: looseText(venue.city) }])
+  }
+  return (place, location) => {
+    const candidates = byName.get(looseText(place)) ?? []
+    const town = looseText(location)
+    const match = candidates.filter((venue) => !venue.city || !town || venue.city === town)
+    return match.length === 1 ? match[0]!.id : null
+  }
 }
 
 function runKey(title: string, place: string | null): string {
@@ -539,6 +563,7 @@ export async function processImportHelsinkiMusicEventsJob(
       cancelled: 0,
       removed: 0,
       published: 0,
+      linkedToVenue: 0,
       sources: sourceCounts,
       hostMissing: true,
     }
@@ -578,6 +603,7 @@ export async function processImportHelsinkiMusicEventsJob(
       endAt: true,
       place: true,
       location: true,
+      publishedAt: true,
     },
   })) as KnownRow[]
   const seen = new Set(rows.map((row) => row.externalId))
@@ -656,11 +682,12 @@ export async function processImportHelsinkiMusicEventsJob(
   let published = 0
   if (publish) {
     const waiting = rows.filter(
-      (row) => row.status === 'DRAFT' && row.startAt >= now && !closed.has(row.id),
+      (row) =>
+        row.status === 'DRAFT' && !row.publishedAt && row.startAt >= now && !closed.has(row.id),
     )
     if (waiting.length > 0) {
       const promoted = await prisma.artistEvent.updateMany({
-        where: { id: { in: waiting.map((row) => row.id) }, status: 'DRAFT' },
+        where: { id: { in: waiting.map((row) => row.id) }, status: 'DRAFT', publishedAt: null },
         data: { status: 'PUBLISHED', publishedAt: now },
       })
       published = promoted.count
@@ -668,10 +695,22 @@ export async function processImportHelsinkiMusicEventsJob(
   }
   const ranked = rankCandidates(runs.kept)
   const chosen = ranked.slice(0, perRun)
+  const venueFor = venueMatcher(
+    chosen.length > 0
+      ? await prisma.venue.findMany({
+          where: { verifiedAt: { not: null } },
+          select: { id: true, name: true, city: true },
+        })
+      : [],
+  )
+  let linkedToVenue = 0
   for (const candidate of chosen) {
+    const venueId = venueFor(candidate.fields.place, candidate.fields.location)
+    if (venueId) linkedToVenue++
     await prisma.artistEvent.create({
       data: {
         ...candidate.fields,
+        venueId,
         userId: host.id,
         timezone: 'Europe/Helsinki',
         status: publish ? 'PUBLISHED' : 'DRAFT',
@@ -691,6 +730,7 @@ export async function processImportHelsinkiMusicEventsJob(
       msg: `imported ${imported} ${publish ? 'published' : 'draft'} event(s), published ${published} earlier draft(s), updated ${counts.updated}, cancelled ${counts.cancelled}, removed ${counts.removed}`,
       imported,
       published,
+      linkedToVenue,
       skipped,
       collapsed: runs.collapsed,
       overCap,
@@ -705,6 +745,7 @@ export async function processImportHelsinkiMusicEventsJob(
     overCap,
     ...counts,
     published,
+    linkedToVenue,
     sources: sourceCounts,
     hostMissing: false,
   }

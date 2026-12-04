@@ -158,7 +158,7 @@ describe('toImportedEvent', () => {
   })
 })
 
-const NO_CHANGES = { updated: 0, cancelled: 0, removed: 0, published: 0 }
+const NO_CHANGES = { updated: 0, cancelled: 0, removed: 0, published: 0, linkedToVenue: 0 }
 
 function row(externalId: string, patch: Record<string, unknown> = {}) {
   return {
@@ -184,6 +184,7 @@ describe('processImportHelsinkiMusicEventsJob', () => {
   const remove = vi.fn()
   const prisma = {
     user: { findUnique },
+    venue: { findMany: vi.fn().mockResolvedValue([]) },
     artistEvent: { findMany, create, update, updateMany, delete: remove },
   } as never
 
@@ -469,6 +470,7 @@ describe('importing several sources (recorded 2026-12-02)', () => {
   const update = vi.fn()
   const prisma = {
     user: { findUnique },
+    venue: { findMany: vi.fn().mockResolvedValue([]) },
     artistEvent: { findMany, create, update, updateMany: vi.fn(), delete: vi.fn() },
   } as never
   const createdIds = () => create.mock.calls.map((call) => call[0].data.externalId as string)
@@ -593,8 +595,10 @@ describe('more events, live straight away (2026-12-04)', () => {
   const create = vi.fn()
   const update = vi.fn()
   const updateMany = vi.fn()
+  const venues = vi.fn()
   const prisma = {
     user: { findUnique },
+    venue: { findMany: venues },
     artistEvent: { findMany, create, update, updateMany, delete: vi.fn() },
   } as never
   const ESPOO_ONLY = linkedEventsSources({ LINKED_EVENTS_DIVISIONS: 'none' }).filter(
@@ -609,6 +613,7 @@ describe('more events, live straight away (2026-12-04)', () => {
     findUnique.mockResolvedValue({ id: 'tahti-user' })
     findMany.mockResolvedValue([])
     updateMany.mockResolvedValue({ count: 0 })
+    venues.mockResolvedValue([])
   })
 
   it('publishes imported events', async () => {
@@ -632,10 +637,54 @@ describe('more events, live straight away (2026-12-04)', () => {
       .mockResolvedValue(page([event('waiting'), event('over'), event('live')]))
     const result = await processImportHelsinkiMusicEventsJob(prisma, NOW, fetchJson, HELSINKI_ONLY)
     expect(updateMany).toHaveBeenCalledWith({
-      where: { id: { in: ['row-waiting'] }, status: 'DRAFT' },
+      where: { id: { in: ['row-waiting'] }, status: 'DRAFT', publishedAt: null },
       data: { status: 'PUBLISHED', publishedAt: NOW },
     })
     expect(result.published).toBe(1)
+  })
+
+  it('never republishes a listing the board hid', async () => {
+    findMany.mockResolvedValue([
+      row('hidden', { status: 'DRAFT', publishedAt: new Date('2026-11-20T10:00:00Z') }),
+    ])
+    const fetchJson = vi.fn().mockResolvedValue(page([event('hidden')]))
+    const result = await processImportHelsinkiMusicEventsJob(prisma, NOW, fetchJson, HELSINKI_ONLY)
+    expect(updateMany).not.toHaveBeenCalled()
+    expect(result.published).toBe(0)
+  })
+
+  it("links a listing to the venue in Tahti's directory with the same name and town", async () => {
+    venues.mockResolvedValue([
+      { id: 'venue-tavastia', name: 'Tavastia', city: 'Helsinki' },
+      { id: 'venue-sello', name: 'Sellosali', city: 'Espoo' },
+      { id: 'venue-tavastia-tampere', name: 'Tavastia', city: 'Tampere' },
+    ])
+    const fetchJson = vi
+      .fn()
+      .mockResolvedValue(
+        page([
+          event('a', {
+            location: { name: { fi: 'TAVASTIA' }, address_locality: { fi: 'Helsinki' } },
+          }),
+          event('b', {
+            location: { name: { fi: 'Sellosali' }, address_locality: { fi: 'Helsinki' } },
+          }),
+          event('c', {
+            location: { name: { fi: 'Musiikkitalo' }, address_locality: { fi: 'Helsinki' } },
+          }),
+        ]),
+      )
+    const result = await processImportHelsinkiMusicEventsJob(prisma, NOW, fetchJson, HELSINKI_ONLY)
+    const venueOf = (id: string) =>
+      create.mock.calls.find((call) => call[0].data.externalId === id)![0].data.venueId
+    expect(venueOf('a')).toBe('venue-tavastia')
+    expect(venueOf('b')).toBeNull()
+    expect(venueOf('c')).toBeNull()
+    expect(result.linkedToVenue).toBe(1)
+    expect(venues).toHaveBeenCalledWith({
+      where: { verifiedAt: { not: null } },
+      select: { id: true, name: true, city: true },
+    })
   })
 
   it('keeps imports as drafts when EVENTS_IMPORT_PUBLISH is off', async () => {
