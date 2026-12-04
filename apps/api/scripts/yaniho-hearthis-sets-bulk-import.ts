@@ -10,9 +10,10 @@
  *
  *   tsx apps/api/scripts/yaniho-hearthis-sets-bulk-import.ts
  *   tsx apps/api/scripts/yaniho-hearthis-sets-bulk-import.ts --apply
- *   tsx apps/api/scripts/yaniho-hearthis-sets-bulk-import.ts --username yaniho --set 378936-9675121 --collection sets --apply
+ *   tsx apps/api/scripts/yaniho-hearthis-sets-bulk-import.ts --from-json /tmp/tracks.json --apply
  */
 
+import { readFileSync } from 'node:fs'
 import { prisma, soundOwnerDefaults } from '@tahti/db'
 import { createHearthisClient, hearthisTrackArtworkUrl, type HearthisTrack } from '@tahti/hearthis'
 import { contentTypeForHearthisEmbed, mapGenre } from '@tahti/shared'
@@ -22,10 +23,12 @@ import { nextCollectionPosition } from '../src/routes/collections/helpers.js'
 const DEFAULT_USERNAME = 'yaniho'
 const DEFAULT_SET = '378936-9675121'
 const DEFAULT_COLLECTION = 'sets'
-const PAGE_SIZE = 100
+/** hearthis.at ignores page offsets for set tracks and returns the full list
+ * every time — one request with a high count is enough. */
+const SET_FETCH_COUNT = 500
 
 const USAGE =
-  'Usage: tsx yaniho-hearthis-sets-bulk-import.ts [--username u] [--set permalink] [--collection slug] [--apply]'
+  'Usage: tsx yaniho-hearthis-sets-bulk-import.ts [--username u] [--set permalink] [--collection slug] [--apply] [--from-json path]'
 
 function parseArgs(argv: string[]) {
   const args = {
@@ -33,6 +36,7 @@ function parseArgs(argv: string[]) {
     setPermalink: DEFAULT_SET,
     collectionSlug: DEFAULT_COLLECTION,
     apply: false,
+    fromJson: null as string | null,
   }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!
@@ -49,6 +53,10 @@ function parseArgs(argv: string[]) {
       const value = argv[++i]
       if (!value) throw new Error(`--collection needs a value\n${USAGE}`)
       args.collectionSlug = value
+    } else if (arg === '--from-json') {
+      const value = argv[++i]
+      if (!value) throw new Error(`--from-json needs a path\n${USAGE}`)
+      args.fromJson = value
     } else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}\n${USAGE}`)
     else throw new Error(`Unexpected argument ${arg}\n${USAGE}`)
   }
@@ -59,16 +67,13 @@ async function fetchAllSetTracks(
   hearthis: ReturnType<typeof createHearthisClient>,
   setPermalink: string,
 ): Promise<HearthisTrack[]> {
-  const all: HearthisTrack[] = []
-  let page = 1
-  for (;;) {
-    const batch = await hearthis.getSetTracks(setPermalink, { page, count: PAGE_SIZE })
-    if (batch.length === 0) break
-    all.push(...batch)
-    if (batch.length < PAGE_SIZE) break
-    page += 1
-  }
-  return all
+  const started = Date.now()
+  const batch = await hearthis.getSetTracks(setPermalink, {
+    page: 1,
+    count: SET_FETCH_COUNT,
+  })
+  console.log(`  fetched ${batch.length} tracks (${Date.now() - started}ms)`)
+  return batch
 }
 
 function alreadyImported(
@@ -120,8 +125,16 @@ async function main() {
   )
   const existingEmbedIds = new Set(existing.flatMap((row) => (row.embedUri ? [row.embedUri] : [])))
 
-  console.log(`Fetching hearthis set ${args.setPermalink}…`)
-  const tracks = await fetchAllSetTracks(hearthis, args.setPermalink)
+  let tracks: HearthisTrack[]
+  if (args.fromJson) {
+    console.log(`Loading tracks from ${args.fromJson}…`)
+    const raw = JSON.parse(readFileSync(args.fromJson, 'utf8')) as HearthisTrack[]
+    if (!Array.isArray(raw)) throw new Error(`--from-json must be a track array`)
+    tracks = raw
+  } else {
+    console.log(`Fetching hearthis set ${args.setPermalink}…`)
+    tracks = await fetchAllSetTracks(hearthis, args.setPermalink)
+  }
   const toImport = tracks.filter((track) => !alreadyImported(track, existingUrls, existingEmbedIds))
   const skipped = tracks.length - toImport.length
 
