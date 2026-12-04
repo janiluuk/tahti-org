@@ -51,6 +51,13 @@ describe('openApiBody', () => {
     })
     expect(JSON.stringify(body)).not.toContain('date-time')
   })
+
+  it('rewrites boolean exclusiveMinimum from .positive() for Fastify AJV', () => {
+    const body = openApiBody(z.object({ n: z.number().positive() }), 'PositiveBody')
+    const n = (body.properties as Record<string, Record<string, unknown>>).n
+    expect(typeof n.exclusiveMinimum).toBe('number')
+    expect(n.exclusiveMinimum).not.toBe(true)
+  })
 })
 
 describe('openApiResponses', () => {
