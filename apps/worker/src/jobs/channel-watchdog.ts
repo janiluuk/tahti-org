@@ -3,11 +3,11 @@
 
 import type { Job } from 'bullmq'
 import { playableRotationChannelWhere, type PrismaClient } from '@tahti/db'
-import { createClient } from 'redis'
 import { hlsSegmentAgeSecFromFs, hlsSegmentAgeSecFromMinio } from '../lib/hls-segment-age.js'
 import { broadcastSessionLogFields, TAHTI_RADIO_SLUG, TAHTI_SELECTS_SLUG } from '@tahti/shared'
 import { restartChannelLiquidsoap } from '../lib/orchestrator.js'
 import { shutDownDeadAirChannel, shutDownEmptyRotation } from '../lib/dead-air.js'
+import { getSharedRedis } from '../lib/redis.js'
 
 const STALE_SEC = parseInt(process.env.HLS_STALE_SECONDS ?? '20', 10)
 const HLS_ROOT = process.env.HLS_SEGMENT_ROOT ?? ''
@@ -29,30 +29,21 @@ const MISSING_SEGMENTS_GRACE_MS =
 
 const ALWAYS_ON_SLUGS = new Set([TAHTI_RADIO_SLUG, TAHTI_SELECTS_SLUG])
 
-function redisUrl(): string {
-  return process.env.REDIS_URL ?? 'redis://localhost:6379'
-}
-
 function isAlwaysOn(slug: string): boolean {
   return ALWAYS_ON_SLUGS.has(slug)
 }
 
 async function recordRestart(channelId: string): Promise<{ count: number; lastMs: number }> {
-  const client = createClient({ url: redisUrl() })
-  await client.connect()
-  try {
-    const key = `channel:watchdog:restarts:${channelId}`
-    const now = Date.now()
-    await client.zAdd(key, { score: now, value: String(now) })
-    await client.zRemRangeByScore(key, 0, now - RESTART_WINDOW_MS)
-    await client.expire(key, 900)
-    const count = await client.zCard(key)
-    const newest = await client.zRangeWithScores(key, -1, -1)
-    const lastMs = newest[0]?.score ?? now
-    return { count, lastMs }
-  } finally {
-    await client.quit().catch(() => undefined)
-  }
+  const client = await getSharedRedis()
+  const key = `channel:watchdog:restarts:${channelId}`
+  const now = Date.now()
+  await client.zAdd(key, { score: now, value: String(now) })
+  await client.zRemRangeByScore(key, 0, now - RESTART_WINDOW_MS)
+  await client.expire(key, 900)
+  const count = await client.zCard(key)
+  const newest = await client.zRangeWithScores(key, -1, -1)
+  const lastMs = newest[0]?.score ?? now
+  return { count, lastMs }
 }
 
 async function segmentAgeSec(channelId: string, slug: string): Promise<number | null> {

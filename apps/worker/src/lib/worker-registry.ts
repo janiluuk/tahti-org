@@ -15,8 +15,9 @@
 // WORKER_NAME set) would otherwise accumulate in Redis forever, so entries
 // stale past STALE_PRUNE_MS are reaped — see pruneStaleWorkers().
 
-import { createClient, type RedisClientType } from 'redis'
+import type { RedisClientType } from 'redis'
 import os from 'node:os'
+import { getSharedRedis } from './redis.js'
 
 const KNOWN_SET_KEY = 'workers:known'
 const HISTORY_LIMIT = 20
@@ -32,37 +33,17 @@ export interface WorkerJobEvent {
   errorMessage?: string
 }
 
-function redisUrl(): string {
-  return process.env.REDIS_URL ?? 'redis://localhost:6379'
-}
-
 export function resolveWorkerName(): string {
   return process.env.WORKER_NAME?.trim() || os.hostname()
 }
 
-let client: RedisClientType | null = null
-let connectPromise: Promise<RedisClientType | null> | null = null
-
 async function getClient(): Promise<RedisClientType | null> {
-  if (client?.isOpen) return client
-  if (!connectPromise) {
-    connectPromise = (async () => {
-      try {
-        const c = createClient({ url: redisUrl() })
-        c.on('error', (err) => {
-          console.error('[worker-registry] redis error:', err)
-        })
-        await c.connect()
-        client = c
-        return client
-      } catch (err) {
-        console.error('[worker-registry] redis connect failed:', err)
-        connectPromise = null
-        return null
-      }
-    })()
+  try {
+    return await getSharedRedis()
+  } catch (err) {
+    console.error('[worker-registry] redis connect failed:', err)
+    return null
   }
-  return connectPromise
 }
 
 function workerKey(name: string): string {

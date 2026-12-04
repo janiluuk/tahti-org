@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import { Queue } from 'bullmq'
-import { createClient } from 'redis'
 import { prisma } from '@tahti/db'
 import { JOB_RETENTION } from '../lib/job-retention.js'
+import { getSharedRedis, redisUrl } from '../lib/redis.js'
 import { soundProcessingErrorMessage } from '../lib/sound-processing-error.js'
 
-const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379'
+const REDIS_URL = redisUrl()
 
 const connection = {
   host: new URL(REDIS_URL).hostname,
@@ -63,9 +63,8 @@ export async function processSweepStuckSoundTranscodesJob(): Promise<{
   })
   const requeued: string[] = []
   const gaveUp: string[] = []
-  const redis = createClient({ url: REDIS_URL })
   try {
-    await redis.connect()
+    const redis = await getSharedRedis()
     const live = await queue.getJobs([...LIVE_JOB_STATES])
     const queuedIds = new Set(
       live
@@ -96,7 +95,6 @@ export async function processSweepStuckSoundTranscodesJob(): Promise<{
     }
   } finally {
     await queue.close()
-    if (redis.isOpen) await redis.quit()
   }
 
   if (requeued.length > 0 || gaveUp.length > 0) {

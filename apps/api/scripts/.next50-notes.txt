@@ -1,0 +1,13 @@
+Next-50 org slices (feat/next-50-slices) — notes
+
+compose-rate-limit-fail-closed: already set in infra/docker-compose.stack.yml
+  (RATE_LIMIT_REDIS_FAIL_OPEN default false) and docker-stack.yml.
+
+channel-fallback-pool-cap: already capped at take: 500 (FALLBACK_POOL_TAKE) in
+  apps/api/src/routes/internal/channel-fallback.ts.
+
+deforum-out-of-scripts: scripts/deforum-animate.py was not in this tree;
+  tools/experiments/README.md records the intended location.
+
+governance-signatories-api: added AssociationProfile.signatories (nullable
+  string) + DTO/route/migration — free-form PRH-style nimenkirjoittajat text.

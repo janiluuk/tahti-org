@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { PrismaClient } from '@tahti/db'
-import { createClient } from 'redis'
+import { getSharedRedis } from '../lib/redis.js'
 
 /** A host's player pushes the jam state on every play, pause, seek and track
  * change, so a jam with no push for this long has nobody running it: the
@@ -20,14 +20,9 @@ export interface JamExpireSummary {
 type JamPublisher = (sessionId: string, event: { type: 'ended' }) => Promise<void>
 
 async function publishWithRedis(sessionIds: string[]): Promise<void> {
-  const client = createClient({ url: process.env.REDIS_URL ?? 'redis://localhost:6379' })
-  await client.connect()
-  try {
-    for (const id of sessionIds) {
-      await client.publish(JAM_CHANNEL_PREFIX + id, JSON.stringify({ type: 'ended' }))
-    }
-  } finally {
-    await client.disconnect()
+  const client = await getSharedRedis()
+  for (const id of sessionIds) {
+    await client.publish(JAM_CHANNEL_PREFIX + id, JSON.stringify({ type: 'ended' }))
   }
 }
 

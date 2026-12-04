@@ -20,14 +20,9 @@ const { prismaMock, queueAdd, queueClose, queueGetJobs, redisIncr, redisExpire }
 )
 
 vi.mock('@tahti/db', () => ({ prisma: prismaMock }))
-vi.mock('redis', () => ({
-  createClient: vi.fn(() => ({
-    connect: vi.fn().mockResolvedValue(undefined),
-    quit: vi.fn().mockResolvedValue(undefined),
-    isOpen: true,
-    incr: redisIncr,
-    expire: redisExpire,
-  })),
+vi.mock('../lib/redis.js', () => ({
+  getSharedRedis: async () => ({ incr: redisIncr, expire: redisExpire }),
+  redisUrl: () => 'redis://localhost:6379',
 }))
 vi.mock('bullmq', () => ({
   Queue: vi.fn(() => ({

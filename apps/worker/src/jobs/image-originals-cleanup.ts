@@ -10,8 +10,18 @@ export const ORIGINALS_PREFIX = 'originals/'
 export const IMAGE_ORIGINAL_MIN_AGE_MS = 24 * 60 * 60 * 1000
 const LOOKUP_BATCH = 1000
 
+/** What the nightly job does about originals of images in folders that hold
+ * several images side by side (post images): `off` leaves them, `dry-run`
+ * only logs what it would drop, `apply` drops them. */
+export type MultiSlotMode = 'off' | 'dry-run' | 'apply'
+
+export function multiSlotModeFromEnv(value: string | undefined): MultiSlotMode {
+  return value === 'apply' || value === 'off' ? value : 'dry-run'
+}
+
 export interface ImageOriginalsCleanupDeps {
-  prisma: Pick<PrismaClient, 'imageOriginal'>
+  prisma: Pick<PrismaClient, 'imageOriginal' | 'artistPost'>
+  multiSlotMode: MultiSlotMode
   list: (prefix: string) => AsyncIterable<ListedObject>
   deleteObject: (key: string) => Promise<void>
   now: () => Date
@@ -19,6 +29,7 @@ export interface ImageOriginalsCleanupDeps {
 
 const defaultDeps: ImageOriginalsCleanupDeps = {
   prisma: defaultPrisma,
+  multiSlotMode: multiSlotModeFromEnv(process.env.IMAGE_ORIGINALS_MULTI_SLOT),
   list: listObjects,
   deleteObject,
   now: () => new Date(),
@@ -73,6 +84,39 @@ function supersededRowIds(rows: RowRef[], cutoff: Date): string[] {
     .map((row) => row.id)
 }
 
+const POST_IMAGE_KEY = /^posts\/[^/]+\/([^/]+)\/[^/]+$/
+
+/** Post images sit side by side, so a newer one does not replace an older
+ * one. A row's image is dead once its post is deleted or no longer lists the
+ * image. (Media-library uploads need no rule of their own: deleting one
+ * deletes its file, which the gone-image check already sees.) */
+async function unlistedPostImageRowIds(
+  rows: RowRef[],
+  cutoff: Date,
+  prisma: ImageOriginalsCleanupDeps['prisma'],
+): Promise<string[]> {
+  const candidates = rows.flatMap((row) => {
+    const postId = POST_IMAGE_KEY.exec(row.imageKey)?.[1]
+    return postId && row.createdAt < cutoff ? [{ row, postId }] : []
+  })
+  if (candidates.length === 0) return []
+  const imagesByPost = new Map<string, string[]>()
+  const postIds = [...new Set(candidates.map((c) => c.postId))]
+  for (let i = 0; i < postIds.length; i += LOOKUP_BATCH) {
+    const posts = await prisma.artistPost.findMany({
+      where: { id: { in: postIds.slice(i, i + LOOKUP_BATCH) } },
+      select: { id: true, images: true },
+    })
+    for (const post of posts) imagesByPost.set(post.id, post.images)
+  }
+  return candidates
+    .filter(({ row, postId }) => {
+      const images = imagesByPost.get(postId)
+      return !images || !images.some((url) => url.endsWith(`/${row.imageKey}`))
+    })
+    .map(({ row }) => row.id)
+}
+
 async function existingKeys(
   dirs: Iterable<string>,
   list: ImageOriginalsCleanupDeps['list'],
@@ -105,6 +149,24 @@ export async function processImageOriginalsCleanupJob(
     ...rows.filter((row) => !images.has(row.imageKey)).map((row) => row.id),
     ...supersededRowIds(allRows, cutoff),
   ])
+  if (deps.multiSlotMode !== 'off') {
+    const unlisted = (await unlistedPostImageRowIds(rows, cutoff, deps.prisma)).filter(
+      (id) => !dropIds.has(id),
+    )
+    if (deps.multiSlotMode === 'apply') {
+      for (const id of unlisted) dropIds.add(id)
+    }
+    if (unlisted.length > 0) {
+      console.log(
+        JSON.stringify({
+          component: 'image-originals-cleanup',
+          msg: `${unlisted.length} post image original(s) belong to deleted or unlisted images`,
+          mode: deps.multiSlotMode,
+          dropped: deps.multiSlotMode === 'apply',
+        }),
+      )
+    }
+  }
   const { count: rowsDeleted } = dropIds.size
     ? await deps.prisma.imageOriginal.deleteMany({ where: { id: { in: [...dropIds] } } })
     : { count: 0 }

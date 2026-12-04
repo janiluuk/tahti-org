@@ -14,10 +14,12 @@ import { processSeparateStemsJob } from './jobs/separate-stems.js'
 import { processSweepExpiredStemsJob } from './jobs/sweep-expired-stems.js'
 import { processTranscodeBackdropVideoJob } from './jobs/transcode-backdrop-video.js'
 import { processBackdropVideoBackfill } from './jobs/backdrop-video-backfill.js'
+import { processBackdropOriginalsSweep } from './jobs/backdrop-originals-sweep.js'
 import { processBackdropVideoCleanup } from './jobs/backdrop-video-cleanup.js'
 import { processLiveShowRecurrenceJob } from './jobs/live-show-recurrence.js'
 import { processEmbedCoverBackfillJob } from './jobs/embed-cover-backfill.js'
 import { processImageRenditionsBackfillJob } from './jobs/image-renditions-backfill.js'
+import { closeSharedRedis } from './lib/redis.js'
 import { processImageOriginalsCleanupJob } from './jobs/image-originals-cleanup.js'
 import { processCronRunRetentionJob } from './jobs/cron-run-retention.js'
 import { processAuthRowRetentionJob } from './jobs/auth-row-retention.js'
@@ -157,6 +159,7 @@ const worker = new Worker(
           'sweep-editor-peaks-backfill': () => processSweepEditorPeaksBackfillJob(job),
           'sweep-expired-stems': () => processSweepExpiredStemsJob(),
           'backdrop-video-cleanup': () => processBackdropVideoCleanup(),
+          'backdrop-originals-sweep': () => processBackdropOriginalsSweep(),
           'backdrop-video-backfill': () => processBackdropVideoBackfill(),
         })
       } else if (job.name === 'transcode-release-track') {
@@ -394,6 +397,7 @@ process.on('SIGTERM', async () => {
   clearInterval(heartbeatInterval)
   clearInterval(pruneStaleWorkersInterval)
   await worker.close()
+  await closeSharedRedis()
   await prisma.$disconnect()
   process.exit(0)
 })
