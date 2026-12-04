@@ -369,16 +369,20 @@ export async function listSpotifyUserPlaylists(
   const playlists: SpotifyPlaylistSummaryResult[] = []
   let path: string | null = `/me/playlists?limit=${Math.min(limit, 50)}&offset=0`
   while (path && playlists.length < limit) {
-    const data = await spotifyApiGet<{
-      items: RawSpotifyPlaylist[]
-      next: string | null
-    }>(accessToken, path)
+    const pagePath: string = path
+    const data: { items: RawSpotifyPlaylist[]; next: string | null } = await spotifyApiGet(
+      accessToken,
+      pagePath,
+    )
     for (const item of data.items) {
       if (!item?.id) continue
       playlists.push(mapSpotifyPlaylist(item))
       if (playlists.length >= limit) break
     }
-    if (!data.next || playlists.length >= limit) break
+    if (!data.next || playlists.length >= limit) {
+      path = null
+      break
+    }
     const nextUrl = new URL(data.next)
     path = `${nextUrl.pathname.replace(/^\/v1/, '')}${nextUrl.search}`
   }
