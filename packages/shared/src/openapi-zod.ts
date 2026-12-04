@@ -54,6 +54,23 @@ function stripDateTimeFormats(node: unknown): void {
   for (const value of Object.values(obj)) stripDateTimeFormats(value)
 }
 
+/** zod-to-json-schema's openApi3 target can emit `{ nullable: true }` for
+ * `z.null()` with no `type`, which Fastify AJV rejects ("nullable cannot be
+ * used without type"). OpenAPI 3.1 / JSON Schema wants `{ type: 'null' }`. */
+function normalizeBareNullable(node: unknown): void {
+  if (!node || typeof node !== 'object') return
+  if (Array.isArray(node)) {
+    for (const item of node) normalizeBareNullable(item)
+    return
+  }
+  const obj = node as Record<string, unknown>
+  if (obj.nullable === true && obj.type === undefined) {
+    obj.type = 'null'
+    delete obj.nullable
+  }
+  for (const value of Object.values(obj)) normalizeBareNullable(value)
+}
+
 /** zod-to-json-schema's openApi3 target still emits draft-04 boolean
  * `exclusiveMinimum` / `exclusiveMaximum` for `.positive()` / `.negative()`.
  * Fastify AJV (OpenAPI 3) requires those fields to be numbers. */
@@ -92,6 +109,7 @@ export function openApiBody(schema: z.ZodTypeAny, name: string): Record<string, 
   const json = zodToOpenApiJson(schema, name)
   stripDateTimeFormats(json)
   normalizeExclusiveBounds(json)
+  normalizeBareNullable(json)
   return json
 }
 
