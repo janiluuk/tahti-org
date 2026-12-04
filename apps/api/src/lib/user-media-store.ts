@@ -50,9 +50,7 @@ export async function headUserMediaObject(
   key: string,
 ): Promise<{ sizeBytes: number; etag: string | null } | null> {
   try {
-    const res = await s3.send(
-      new HeadObjectCommand({ Bucket: config.minio.bucket, Key: key }),
-    )
+    const res = await s3.send(new HeadObjectCommand({ Bucket: config.minio.bucket, Key: key }))
     return {
       sizeBytes: res.ContentLength ?? 0,
       etag: normalizeEtag(res.ETag),

@@ -8,11 +8,7 @@ import {
   type StoredMediaObject,
 } from './user-media-store.js'
 
-const obj = (
-  key: string,
-  etag: string | null,
-  modified: string,
-): StoredMediaObject => ({
+const obj = (key: string, etag: string | null, modified: string): StoredMediaObject => ({
   key,
   etag,
   sizeBytes: 10,
