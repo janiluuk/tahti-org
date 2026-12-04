@@ -117,7 +117,7 @@ describe('pattern fraud appeals', () => {
     const filed = await notices(board.id, 'PATTERN_FRAUD_APPEAL_FILED')
     expect(filed).toHaveLength(1)
     expect(filed[0]).toMatchObject({
-      url: '/admin/moderation?queue=appeals',
+      url: '/admin/moderation/appeals',
       title: `Appeal against a download flag: @${(await prisma.channel.findUniqueOrThrow({ where: { id: channelId } })).slug}`,
     })
     expect(await notices(artistId, 'PATTERN_FRAUD_APPEAL_FILED')).toHaveLength(0)

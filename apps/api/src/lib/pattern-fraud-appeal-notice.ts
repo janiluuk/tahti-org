@@ -9,7 +9,7 @@ import {
 } from '@tahti/db'
 import { availableUserWhere } from './listed-artist.js'
 
-const APPEALS_URL = '/admin/moderation?queue=appeals'
+const APPEALS_URL = '/admin/moderation/appeals'
 const MY_APPEALS_URL = '/studio/appeals'
 
 /** Tells every available board member that an artist appealed a
