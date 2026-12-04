@@ -3,6 +3,7 @@
 
 import { z } from 'zod'
 import type { FastifyPluginAsync } from 'fastify'
+import { openApiBody } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 
 // Blank clears the field; anything else must be an http(s) URL.
@@ -59,7 +60,13 @@ const adminNewsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/api/admin/news',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: {
+        tags: ['admin'],
+        body: openApiBody(CreateNewsPostSchema, 'CreateNewsPost'),
+      },
+    },
     async (request, reply) => {
       const parsed = CreateNewsPostSchema.safeParse(request.body)
       if (!parsed.success) {
@@ -85,7 +92,13 @@ const adminNewsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.patch(
     '/api/admin/news/:id',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: {
+        tags: ['admin'],
+        body: openApiBody(UpdateNewsPostSchema, 'UpdateNewsPost'),
+      },
+    },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       const parsed = UpdateNewsPostSchema.safeParse(request.body)

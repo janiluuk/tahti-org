@@ -6,6 +6,7 @@ import {
   AdminDiscordBotRestartResponseSchema,
   AdminDiscordBotSettingsSchema,
   UpdateDiscordBotSettingsSchema,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
@@ -45,22 +46,7 @@ const adminDiscordBotRoutes: FastifyPluginAsync = async (fastify) => {
         summary: 'Save Discord bot Client ID and token',
         description:
           'Save Discord application ID and optional bot token. Omit token to keep the current secret.',
-        body: {
-          type: 'object',
-          required: ['clientId'],
-          properties: {
-            clientId: {
-              type: 'string',
-              pattern: '^\\d{17,20}$',
-              description: 'Discord application / client ID (snowflake)',
-            },
-            token: {
-              type: 'string',
-              minLength: 20,
-              description: 'Bot token. Omit to keep the currently stored secret.',
-            },
-          },
-        },
+        body: openApiBody(UpdateDiscordBotSettingsSchema, 'UpdateDiscordBotSettings'),
         response: openApiResponse(AdminDiscordBotSettingsSchema, 'AdminDiscordBotSettings'),
       },
     },

@@ -13,6 +13,7 @@ import {
   CsvExportBodySchema,
   IdParamSchema,
   AccountDeletionResultSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -302,6 +303,7 @@ const adminUsersRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(AdminUserPatchSchema, 'AdminUserPatch'),
         response: openApiResponse(AdminUserDetailSchema, 'AdminUserDetail'),
       },
     },
@@ -381,6 +383,7 @@ const adminUsersRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(AdminUserSuspendSchema, 'AdminUserSuspend'),
         response: openApiResponses([{ status: 200, schema: AdminUserDetailSchema, name: 'Ok' }]),
       },
     },
