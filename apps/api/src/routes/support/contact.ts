@@ -3,7 +3,12 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import { notifyBoardOfSupportTicket } from '@tahti/db'
-import { SupportContactResponseSchema, SupportContactSchema, openApiResponse } from '@tahti/shared'
+import {
+  SupportContactResponseSchema,
+  SupportContactSchema,
+  openApiBody,
+  openApiResponse,
+} from '@tahti/shared'
 
 // M21-F: public support contact form (rate-limited 3/hour per IP)
 const supportContactRoutes: FastifyPluginAsync = async (fastify) => {
@@ -13,6 +18,7 @@ const supportContactRoutes: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['support'],
         description: 'Submit a support request (auth optional)',
+        body: openApiBody(SupportContactSchema, 'SupportContactBody'),
         response: openApiResponse(SupportContactResponseSchema, 'SupportContactResponse'),
       },
     },

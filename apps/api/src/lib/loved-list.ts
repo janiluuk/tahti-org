@@ -2,9 +2,13 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import { Prisma, type PrismaClient } from '@tahti/db'
-import type { LovedListEntry } from '@tahti/shared'
+import { PUBLIC_RANKING_EXCLUDED_USERNAMES, type LovedListEntry } from '@tahti/shared'
 import { getCachedJson } from './json-cache.js'
 import { trackArtistName } from './safe-names.js'
+
+const rankingExcludedUsernamesSql = Prisma.join(
+  PUBLIC_RANKING_EXCLUDED_USERNAMES.map((username) => Prisma.sql`${username}`),
+)
 
 const CACHE_TTL_SEC = 600
 
@@ -33,6 +37,7 @@ export async function buildLovedList(
       JOIN "core"."User" u ON u."id" = c."userId"
       WHERE s."isPublic" AND s."status" = 'READY' AND s."topListsEligible"
         AND u."deletedAt" IS NULL AND u."suspendedAt" IS NULL
+        AND u."username" NOT IN (${rankingExcludedUsernamesSql})
         ${contentTypeFilter}
         ${genreFilter}
       GROUP BY l."soundId"
