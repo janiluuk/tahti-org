@@ -38,6 +38,8 @@ export const TopListsByDimensionResponseSchema = z.object({
   dimension: TopListDimensionSchema,
   sort: TopListSortSchema,
   buckets: z.array(TopListBucketSchema),
+  /** Board view only: accounts kept off every public chart and Selects. */
+  excludedUsernames: z.array(z.string()).optional(),
 })
 
 export const TopListRanksResponseSchema = z.object({

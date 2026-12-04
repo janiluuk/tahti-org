@@ -3,6 +3,7 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import {
+  PUBLIC_RANKING_EXCLUDED_USERNAMES,
   TopListDimensionSchema,
   TopListPeriodSchema,
   TopListSortSchema,
@@ -43,6 +44,7 @@ const adminTopListsRoutes: FastifyPluginAsync = async (fastify) => {
         dimension: dimension.data,
         sort: sort.data,
         buckets,
+        excludedUsernames: [...PUBLIC_RANKING_EXCLUDED_USERNAMES],
       })
     },
   )
