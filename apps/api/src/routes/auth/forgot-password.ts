@@ -2,7 +2,12 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { AuthMessageResponseSchema, ForgotPasswordSchema, openApiResponse } from '@tahti/shared'
+import {
+  AuthMessageResponseSchema,
+  ForgotPasswordSchema,
+  openApiBody,
+  openApiResponse,
+} from '@tahti/shared'
 import { passwordResetExpiresAt, generateVerificationToken } from '../../lib/token.js'
 import { sendPasswordResetEmail } from '../../lib/email.js'
 import { verifyHcaptcha } from '../../lib/hcaptcha.js'
@@ -16,6 +21,7 @@ const forgotPasswordRoute: FastifyPluginAsync = async (fastify) => {
     {
       schema: {
         tags: ['auth'],
+        body: openApiBody(ForgotPasswordSchema, 'ForgotPassword'),
         response: openApiResponse(AuthMessageResponseSchema, 'AuthMessage'),
       },
     },

@@ -4,8 +4,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   privateHlsPathFromUrl,
+  privateHlsSlugFromPath,
   signPrivateHlsPath,
   signPrivateHlsUrl,
+  verifyPrivateHlsMount,
   verifyPrivateHlsPath,
 } from './private-hls-signed-url.js'
 
@@ -44,5 +46,18 @@ describe('private HLS signed URL', () => {
     expect(url.searchParams.get('expires')).toBe(String(NOW + 600))
     expect(url.searchParams.get('md5')).toBe(signPrivateHlsPath(path, SECRET, NOW + 600))
     expect(privateHlsPathFromUrl(signed)).toBe(path)
+  })
+
+  it('accepts a playlist signature on a sibling segment path', () => {
+    const expires = NOW + 900
+    const md5 = signPrivateHlsPath(PATH, SECRET, expires)
+    expect(verifyPrivateHlsMount('/yaniho/seg-001.ts', SECRET, md5, expires, NOW)).toBe(true)
+    expect(verifyPrivateHlsMount('/other/seg-001.ts', SECRET, md5, expires, NOW)).toBe(false)
+  })
+
+  it('reads the channel slug from stream and MinIO-style paths', () => {
+    expect(privateHlsSlugFromPath('/yaniho/master.m3u8')).toBe('yaniho')
+    expect(privateHlsSlugFromPath('/hls-live/yaniho/master.m3u8')).toBe('yaniho')
+    expect(privateHlsSlugFromPath('/')).toBeNull()
   })
 })

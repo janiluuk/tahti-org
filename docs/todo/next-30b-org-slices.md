@@ -20,6 +20,6 @@ Org half of `tahti-player/docs/todo/next-30b-batch-2026-12.md`.
 ## Left
 
 - [ ] `openapi-public-spec-gap-triage` — ~280 source gaps remain (mostly admin); triage intentional vs fix
-- [ ] `private-hls-secure-link-prototype` — option A from the spike
+- [ ] `private-hls-secure-link-prototype` — signer + stream-settings + `/internal/hls-auth` + Caddy sketch; left: enable forward_auth + m3u8 rewrite + Go live check
 - [ ] `csrf-report-mode-prod-enable` — ops
 - [ ] `listen-event-retention-design` / MinIO prod asserts — see player map

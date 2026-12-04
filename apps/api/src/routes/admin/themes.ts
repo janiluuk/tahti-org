@@ -9,6 +9,7 @@ import {
   IdParamSchema,
   RejectThemeSchema,
   ThemeViewSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -109,6 +110,7 @@ const adminThemesRoutes: FastifyPluginAsync = async (fastify) => {
         summary: 'Reject a theme under review',
         description:
           'Sets visibility REJECTED with a moderation note. JSON body is validated in the handler, not by Fastify AJV.',
+        body: openApiBody(RejectThemeSchema, 'RejectTheme'),
         response: openApiResponse(ThemeViewSchema, 'ThemeView'),
       },
     },

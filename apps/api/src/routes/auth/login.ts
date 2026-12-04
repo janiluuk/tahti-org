@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { AuthLoginResponseSchema, LoginSchema, openApiResponse } from '@tahti/shared'
+import { AuthLoginResponseSchema, LoginSchema, openApiBody, openApiResponse } from '@tahti/shared'
 import { verifyPassword } from '../../lib/password.js'
 import {
   createTotpChallenge,
@@ -17,6 +17,7 @@ const loginRoute: FastifyPluginAsync = async (fastify) => {
     {
       schema: {
         tags: ['auth'],
+        body: openApiBody(LoginSchema, 'Login'),
         response: openApiResponse(AuthLoginResponseSchema, 'AuthLogin'),
       },
     },

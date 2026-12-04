@@ -2,7 +2,12 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { AuthMessageResponseSchema, ResendVerificationSchema, openApiResponse } from '@tahti/shared'
+import {
+  AuthMessageResponseSchema,
+  ResendVerificationSchema,
+  openApiBody,
+  openApiResponse,
+} from '@tahti/shared'
 import { generateVerificationToken, verificationExpiresAt } from '../../lib/token.js'
 import { sendVerificationEmail } from '../../lib/email.js'
 import { verifyHcaptcha } from '../../lib/hcaptcha.js'
@@ -15,6 +20,7 @@ const resendVerificationRoute: FastifyPluginAsync = async (fastify) => {
     {
       schema: {
         tags: ['auth'],
+        body: openApiBody(ResendVerificationSchema, 'ResendVerification'),
         response: openApiResponse(AuthMessageResponseSchema, 'AuthMessage'),
       },
     },

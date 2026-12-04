@@ -42,6 +42,46 @@ export function verifyPrivateHlsPath(
   return expected === md5
 }
 
+const PLAYLIST_BASENAMES = ['master.m3u8', 'master-free.m3u8', 'index.m3u8'] as const
+
+/**
+ * Accept a signature for the request path itself, or for a playlist in the
+ * same directory. Lets the edge stamp `?md5=&expires=` onto segment lines of
+ * a rewritten playlist without minting a unique digest per `.ts` / `.m4s`.
+ */
+export function verifyPrivateHlsMount(
+  requestPath: string,
+  secret: string,
+  md5: string,
+  expiresAtSec: number,
+  nowSec: number = Math.floor(Date.now() / 1000),
+): boolean {
+  const uri = requestPath.startsWith('/') ? requestPath : `/${requestPath}`
+  if (verifyPrivateHlsPath(uri, secret, md5, expiresAtSec, nowSec)) {
+    return true
+  }
+  const slash = uri.lastIndexOf('/')
+  if (slash <= 0) return false
+  const dir = uri.slice(0, slash)
+  for (const name of PLAYLIST_BASENAMES) {
+    if (verifyPrivateHlsPath(`${dir}/${name}`, secret, md5, expiresAtSec, nowSec)) {
+      return true
+    }
+  }
+  return false
+}
+
+/** First path segment after an optional `/hls-live` prefix (channel slug). */
+export function privateHlsSlugFromPath(requestPath: string): string | null {
+  const uri = requestPath.startsWith('/') ? requestPath : `/${requestPath}`
+  const parts = uri.split('/').filter(Boolean)
+  if (parts.length === 0) return null
+  if (parts[0] === 'hls-live') {
+    return parts[1] ?? null
+  }
+  return parts[0] ?? null
+}
+
 export function signPrivateHlsUrl(
   playlistUrl: string,
   secret: string,

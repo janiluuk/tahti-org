@@ -11,6 +11,7 @@ import {
   AdminSupportTicketNoteBodySchema,
   AdminSupportTicketPatchSchema,
   TicketIdParamSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -147,6 +148,7 @@ const adminSupportRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(AdminSupportTicketCreateSchema, 'AdminSupportTicketCreate'),
         response: openApiResponses([
           { status: 201, schema: AdminSupportTicketDetailSchema, name: 'AdminSupportTicketDetail' },
         ]),
@@ -240,6 +242,7 @@ const adminSupportRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(AdminSupportTicketPatchSchema, 'AdminSupportTicketPatch'),
         response: openApiResponse(AdminSupportTicketDetailSchema, 'AdminSupportTicketDetail'),
       },
     },
@@ -315,6 +318,7 @@ const adminSupportRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(AdminSupportTicketNoteBodySchema, 'AdminSupportTicketNoteBody'),
         response: openApiResponse(AdminSupportTicketDetailSchema, 'AdminSupportTicketDetail'),
       },
     },

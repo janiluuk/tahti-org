@@ -10,6 +10,7 @@ import {
   correctionResolvedCopy,
   resolveEmailLocale,
   ResolveGovernanceCorrectionSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -75,6 +76,7 @@ const adminGovernanceCorrectionRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(ResolveGovernanceCorrectionSchema, 'ResolveGovernanceCorrection'),
         response: openApiResponse(AdminGovernanceCorrectionItemSchema, 'AdminGovernanceCorrection'),
       },
     },

@@ -27,6 +27,7 @@ import {
   RejectAddonSchema,
   SetAddonDefaultConfigSchema,
   SetAddonEnabledByDefaultSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -115,6 +116,7 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(RegisterAddonSchema, 'RegisterAddon'),
         response: openApiResponse(AddonAdminItemSchema, 'AddonAdminItem'),
       },
     },
@@ -151,6 +153,7 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(PatchAddonSchema, 'PatchAddon'),
         response: openApiResponse(AddonAdminItemSchema, 'AddonAdminItem'),
       },
     },
@@ -194,6 +197,7 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(PrepareAddonUploadSchema, 'PrepareAddonUploadBody'),
         response: openApiResponse(PrepareAddonUploadResponseSchema, 'PrepareAddonUpload'),
       },
     },
@@ -237,6 +241,7 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(PublishAddonVersionSchema, 'PublishAddonVersion'),
         response: openApiResponse(AddonAdminItemSchema, 'AddonAdminItem'),
       },
     },
@@ -417,6 +422,7 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(SetAddonDefaultConfigSchema, 'SetAddonDefaultConfig'),
         response: openApiResponse(AddonAdminItemSchema, 'AddonAdminItem'),
       },
     },
@@ -452,6 +458,7 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(SetAddonEnabledByDefaultSchema, 'SetAddonEnabledByDefault'),
         response: openApiResponse(AddonAdminItemSchema, 'AddonAdminItem'),
       },
     },
@@ -503,6 +510,7 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireBoard,
       schema: {
         tags: ['admin'],
+        body: openApiBody(CreateAdminAddonInstallSchema, 'CreateAdminAddonInstall'),
         response: openApiResponse(AddonInstallViewSchema, 'AdminAddonInstallView'),
       },
     },

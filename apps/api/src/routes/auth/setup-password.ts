@@ -7,6 +7,7 @@ import {
   SetupPasswordInfoSchema,
   SetupPasswordQuerySchema,
   SetupPasswordResponseSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
 } from '@tahti/shared'
@@ -70,6 +71,7 @@ const setupPasswordRoute: FastifyPluginAsync = async (fastify) => {
     {
       schema: {
         tags: ['auth'],
+        body: openApiBody(SetupPasswordBodySchema, 'SetupPasswordBody'),
         response: openApiResponses([
           { status: 200, schema: SetupPasswordResponseSchema, name: 'SetupPassword' },
         ]),
