@@ -3,7 +3,12 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import { notifyBoardOfSupportTicket } from '@tahti/db'
-import { BetaApplyResponseSchema, BetaApplySchema, openApiResponse } from '@tahti/shared'
+import {
+  BetaApplyResponseSchema,
+  BetaApplySchema,
+  openApiBody,
+  openApiResponse,
+} from '@tahti/shared'
 import { sendBetaApplicationEmail } from '../../lib/email.js'
 import { applyPublicFormCors } from '../../lib/public-cors.js'
 
@@ -22,6 +27,7 @@ const betaApplyRoutes: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['support'],
         description: 'Submit a private beta application (public, rate-limited)',
+        body: openApiBody(BetaApplySchema, 'BetaApply'),
         response: openApiResponse(BetaApplyResponseSchema, 'BetaApplyResponse'),
       },
     },

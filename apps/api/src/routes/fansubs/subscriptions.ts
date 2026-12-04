@@ -11,6 +11,7 @@ import {
   BillingPortalUrlResponseSchema,
   IdParamSchema,
   UsernameParamSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -43,6 +44,7 @@ const fanSubscriptionRoutes: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['fansubs'],
         description: 'M19: start fan subscription (Stripe Checkout or dev activate)',
+        body: openApiBody(FanSubCheckoutSchema, 'FanSubCheckout'),
         response: openApiResponses([
           { status: 200, schema: FanSubCheckoutUrlResponseSchema, name: 'FanSubCheckoutUrl' },
           { status: 201, schema: FanSubActivatedResponseSchema, name: 'FanSubActivated' },

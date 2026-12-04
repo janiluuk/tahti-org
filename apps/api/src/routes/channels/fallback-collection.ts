@@ -7,6 +7,7 @@ import {
   ChannelFallbackCollectionsResponseSchema,
   ChannelTransportOkResponseSchema,
   SlugParamSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -79,6 +80,7 @@ const channelFallbackCollectionRoutes: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['channel'],
         description: 'Manage tab: switch (or clear) the channel fallback rotation source',
+        body: openApiBody(SetFallbackCollectionBodySchema, 'SetFallbackCollectionBody'),
         response: openApiResponse(ChannelTransportOkResponseSchema, 'ChannelTransportOk'),
       },
     },
