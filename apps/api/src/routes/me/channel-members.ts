@@ -15,6 +15,7 @@ import {
   ImageUploadPrepareSchema,
   ReorderChannelMembersSchema,
   UpdateChannelMemberSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -71,6 +72,7 @@ const meChannelMemberRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['channel'],
+        body: openApiBody(CreateChannelMemberSchema, 'CreateChannelMember'),
         response: openApiResponses([
           { status: 201, schema: ChannelMemberSchema, name: 'ChannelMember' },
         ]),
@@ -104,6 +106,7 @@ const meChannelMemberRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['channel'],
+        body: openApiBody(UpdateChannelMemberSchema, 'UpdateChannelMember'),
         response: openApiResponse(ChannelMemberSchema, 'ChannelMember'),
       },
     },
@@ -145,7 +148,13 @@ const meChannelMemberRoutes: FastifyPluginAsync = async (fastify) => {
   // PUT /api/me/channel/members/reorder
   fastify.put(
     '/api/me/channel/members/reorder',
-    { preHandler: requireAuth, schema: { tags: ['channel'] } },
+    {
+      preHandler: requireAuth,
+      schema: {
+        tags: ['channel'],
+        body: openApiBody(ReorderChannelMembersSchema, 'ReorderChannelMembers'),
+      },
+    },
     async (request, reply) => {
       const parsed = ReorderChannelMembersSchema.safeParse(request.body)
       if (!parsed.success) {
@@ -178,6 +187,7 @@ const meChannelMemberRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['channel'],
+        body: openApiBody(ImageUploadPrepareSchema, 'ChannelMemberPicturePrepareBody'),
         response: openApiResponse(ImageUploadPrepareResponseSchema, 'ChannelMemberPicturePrepare'),
       },
     },
@@ -207,6 +217,7 @@ const meChannelMemberRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['channel'],
+        body: openApiBody(ImageUploadCompleteSchema, 'ChannelMemberPictureCompleteBody'),
         response: openApiResponse(
           ImageUploadCompleteResponseSchema,
           'ChannelMemberPictureComplete',
@@ -244,6 +255,7 @@ const meChannelMemberRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['channel'],
+        body: openApiBody(ImageFromUrlSchema, 'ChannelMemberPictureFromUrlBody'),
         response: openApiResponse(ImageUploadCompleteResponseSchema, 'ChannelMemberPictureFromUrl'),
       },
     },

@@ -15,6 +15,7 @@ import {
   AddonInstallListSchema,
   AddonInstallViewSchema,
   PatchAddonInstallSchema,
+  openApiBody,
   openApiNoContentResponse,
   openApiResponse,
   openApiResponses,
@@ -74,6 +75,7 @@ const meAddonsRoutes: FastifyPluginAsync = async (fastify) => {
         summary: 'Install a listener add-on',
         description:
           'Installs an APPROVED LISTENER widget. Answers 201. JSON body is validated in the handler, not by Fastify AJV.',
+        body: openApiBody(CreateAddonInstallSchema, 'CreateAddonInstall'),
         response: openApiResponses([
           { status: 201, schema: AddonInstallViewSchema, name: 'AddonInstallView' },
         ]),
@@ -123,6 +125,7 @@ const meAddonsRoutes: FastifyPluginAsync = async (fastify) => {
         summary: 'Patch a listener add-on install',
         description:
           "Updates config/position for one of the caller's listener installs. JSON body is validated in the handler, not by Fastify AJV.",
+        body: openApiBody(PatchAddonInstallSchema, 'PatchAddonInstall'),
         response: openApiResponse(AddonInstallViewSchema, 'AddonInstallView'),
       },
     },
@@ -201,6 +204,7 @@ const meAddonsRoutes: FastifyPluginAsync = async (fastify) => {
         summary: 'Install an artist add-on on the channel',
         description:
           'Installs an APPROVED ARTIST widget. Answers 201. JSON body is validated in the handler, not by Fastify AJV.',
+        body: openApiBody(CreateAddonInstallSchema, 'CreateChannelAddonInstall'),
         response: openApiResponses([
           { status: 201, schema: AddonInstallViewSchema, name: 'AddonChannelInstallView' },
         ]),
@@ -248,6 +252,7 @@ const meAddonsRoutes: FastifyPluginAsync = async (fastify) => {
         summary: 'Patch a channel add-on install',
         description:
           "Updates config/position for one artist-scope install on the caller's channel. JSON body is validated in the handler, not by Fastify AJV.",
+        body: openApiBody(PatchAddonInstallSchema, 'PatchChannelAddonInstall'),
         response: openApiResponse(AddonInstallViewSchema, 'AddonChannelInstallView'),
       },
     },

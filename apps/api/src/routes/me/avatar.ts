@@ -17,6 +17,7 @@ import {
   LogoUploadCompleteResponseSchema,
   LogoUploadCompleteSchema,
   LogoUploadPrepareSchema,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
@@ -71,6 +72,7 @@ const meAvatarRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['channel'],
+        body: openApiBody(AvatarUploadPrepareSchema, 'AvatarUploadPrepareBody'),
         response: openApiResponse(AvatarUploadPrepareResponseSchema, 'AvatarUploadPrepare'),
       },
     },
@@ -96,6 +98,7 @@ const meAvatarRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['channel'],
+        body: openApiBody(AvatarUploadCompleteSchema, 'AvatarUploadCompleteBody'),
         response: openApiResponse(AvatarUploadCompleteResponseSchema, 'AvatarUploadComplete'),
       },
     },
@@ -148,6 +151,7 @@ const meAvatarRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['channel'],
+        body: openApiBody(ImageFromUrlSchema, 'AvatarFromUrlBody'),
         response: openApiResponse(AvatarUploadCompleteResponseSchema, 'AvatarUploadFromUrl'),
       },
     },
@@ -178,6 +182,7 @@ const meAvatarRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['channel'],
+        body: openApiBody(BackdropUploadPrepareSchema, 'BackdropUploadPrepareBody'),
         response: openApiResponse(ImageUploadPrepareResponseSchema, 'BackdropUploadPrepare'),
       },
     },
@@ -203,6 +208,7 @@ const meAvatarRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['channel'],
+        body: openApiBody(BackdropUploadCompleteSchema, 'BackdropUploadCompleteBody'),
         response: openApiResponse(BackdropUploadCompleteResponseSchema, 'BackdropUploadComplete'),
       },
     },
@@ -241,6 +247,7 @@ const meAvatarRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['channel'],
+        body: openApiBody(LogoUploadPrepareSchema, 'LogoUploadPrepareBody'),
         response: openApiResponse(ImageUploadPrepareResponseSchema, 'LogoUploadPrepare'),
       },
     },
@@ -266,6 +273,7 @@ const meAvatarRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       schema: {
         tags: ['channel'],
+        body: openApiBody(LogoUploadCompleteSchema, 'LogoUploadCompleteBody'),
         response: openApiResponse(LogoUploadCompleteResponseSchema, 'LogoUploadComplete'),
       },
     },
