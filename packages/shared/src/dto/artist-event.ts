@@ -158,6 +158,9 @@ export const ArtistEventSchema = z.object({
   status: ArtistEventStatusSchema,
   publishedAt: z.string().datetime().nullable(),
   participants: z.array(ArtistEventParticipantSchema),
+  /** Outside directory a listing was imported from (e.g. "linkedevents-helsinki");
+   * null for an event an artist posted. */
+  importedFrom: z.string().nullable().optional(),
 })
 
 export type ArtistEventView = z.infer<typeof ArtistEventSchema>
@@ -172,11 +175,17 @@ export const ChannelEventsQuerySchema = z.object({
 
 export type ChannelEventsQuery = z.infer<typeof ChannelEventsQuerySchema>
 
+/** Which events a public list shows: everything, events artists posted, or
+ * listings imported from the cities' event calendars. */
+export const EventHostedFilterSchema = z.enum(['all', 'artists', 'listings']).default('all')
+export type EventHostedFilter = z.infer<typeof EventHostedFilterSchema>
+
 export const EventCalendarQuerySchema = z
   .object({
     from: z.string().datetime(),
     to: z.string().datetime(),
     artist: z.string().trim().min(1).max(64).optional(),
+    hosted: EventHostedFilterSchema,
   })
   .refine((q) => new Date(q.to) > new Date(q.from), { message: 'to must be after from' })
   .refine((q) => new Date(q.to).getTime() - new Date(q.from).getTime() <= 92 * 86_400_000, {
@@ -185,6 +194,7 @@ export const EventCalendarQuerySchema = z
 
 export const UpcomingEventsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(12),
+  hosted: EventHostedFilterSchema,
 })
 
 export const UpcomingEventSchema = ArtistEventSchema.extend({
