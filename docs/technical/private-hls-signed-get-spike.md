@@ -1,8 +1,8 @@
 # Private HLS signed GET — spike
 
-**Status:** spike (no code change)  
-**Related:** `docs/todo/go-live-api.md` (PRIVATE broadcast is still hide-by-URL),
-player Next 30 `private-hls-signed-get-spike`.
+**Status:** prototype in progress (option A)  
+**Related:** `docs/todo/go-live-api.md`, player Next 30d
+`private-hls-secure-link-prototype`, `docs/DECISIONS.md` 2026-12-04.
 
 ## Today
 
@@ -47,7 +47,29 @@ signer; prefer MinIO presign for single-file downloads.
 
 ## Done when (implementation follow-up)
 
-- Spike decision recorded in `docs/DECISIONS.md`
-- Prototype: one PRIVATE show rejects unsigned GETs and plays with a signed
-  playlist in the Go live preview player
-- No change to PUBLIC stream URLs or cache keys
+- [x] Spike decision recorded in `docs/DECISIONS.md` (2026-12-04)
+- [x] API signer: `apps/api/src/lib/private-hls-signed-url.ts` (nginx
+  `secure_link_md5` compatible `md5` + `expires`); owner channel payload
+  signs when `PRIVATE_HLS_SIGNING_SECRET` is set
+- [ ] Edge: nginx (or CDN) rejects unsigned PRIVATE paths; playlist rewriter
+  stamps segment URLs with the same window
+- [ ] One PRIVATE show plays in Go live preview with a signed playlist and
+  rejects an unsigned GET
+- [x] No change to PUBLIC stream URLs or cache keys (signing is owner-only,
+  gated by env)
+
+## nginx sketch (not deployed)
+
+```nginx
+# $secure_link_secret must match PRIVATE_HLS_SIGNING_SECRET
+location /hls-live/ {
+  secure_link $arg_md5,$arg_expires;
+  secure_link_md5 "$secure_link_expires$uri $secure_link_secret";
+  if ($secure_link = "") { return 403; }
+  if ($secure_link = "0") { return 410; }
+  # … proxy / alias to the live bucket …
+}
+```
+
+Until this location is live, setting `PRIVATE_HLS_SIGNING_SECRET` only changes
+the query string the API returns; unsigned GETs still succeed at the edge.

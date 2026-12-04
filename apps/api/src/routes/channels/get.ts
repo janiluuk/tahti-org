@@ -10,6 +10,7 @@ import {
 } from '@tahti/shared'
 import { config } from '../../config.js'
 import { fetchMountSignalStatus } from '../../lib/icecast-status.js'
+import { signPrivateHlsUrl } from '../../lib/private-hls-signed-url.js'
 import { liveHlsUrl } from '../../lib/stream-quality.js'
 import { resolveColorScheme } from '@tahti/shared'
 import { getCachedJson } from '../../lib/json-cache.js'
@@ -46,6 +47,17 @@ const channelGetRoute: FastifyPluginAsync = async (fastify) => {
       const { ownerId, privateLive, ...view } = result
       if (privateLive && request.sessionUser?.id !== ownerId) {
         return reply.send(hidePrivateLive(view))
+      }
+      if (
+        privateLive &&
+        view.hlsUrl &&
+        config.privateHlsSigningSecret &&
+        request.sessionUser?.id === ownerId
+      ) {
+        return reply.send({
+          ...view,
+          hlsUrl: signPrivateHlsUrl(view.hlsUrl, config.privateHlsSigningSecret),
+        })
       }
       return reply.send(view)
     },
