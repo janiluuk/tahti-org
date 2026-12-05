@@ -7,11 +7,13 @@ import {
   MusicbrainzConnectStatusSchema,
   MusicbrainzDefaultSchema,
   openApiRedirectResponse,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { config } from '../../config.js'
 import { encryptStreamKey } from '../../lib/stream-key-enc.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const OAUTH_STATE_MAX_AGE_SEC = 600
 const MUSICBRAINZ_AUTHORIZE_URL = 'https://musicbrainz.org/oauth2/authorize'
@@ -238,8 +240,10 @@ const musicbrainzRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/musicbrainz/default',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(MusicbrainzDefaultSchema, 'MusicbrainzDefault'),
         tags: ['integrations'],
         summary: 'Set the remembered "register on MusicBrainz" choice',
         description:

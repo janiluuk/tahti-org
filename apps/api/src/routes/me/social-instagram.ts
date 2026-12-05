@@ -8,6 +8,7 @@ import {
   SocialOkSchema,
   SocialSettingsViewSchema,
   openApiRedirectResponse,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
@@ -20,6 +21,7 @@ import {
   exchangeInstagramCode,
   fetchInstagramAccount,
 } from '../../lib/instagram-oauth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const OAUTH_STATE_TTL_SEC = 600
 
@@ -119,8 +121,10 @@ const socialInstagramRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/social/instagram',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(InstagramSocialPatchSchema, 'InstagramSocialPatch'),
         tags: ['releases'],
         summary: 'Update Instagram auto-post settings',
         description:

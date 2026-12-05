@@ -5,9 +5,11 @@ import type { FastifyPluginAsync } from 'fastify'
 import {
   TopListsOptOutPatchSchema,
   TopListsOptOutResponseSchema,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const meTopListsSettings: FastifyPluginAsync = async (fastify) => {
   // GET /api/me/top-lists-opt-out — default applied to new tracks
@@ -30,8 +32,12 @@ const meTopListsSettings: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/top-lists-opt-out',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
-      schema: { response: openApiResponse(TopListsOptOutResponseSchema, 'TopListsOptOut') },
+      schema: {
+        body: openApiBody(TopListsOptOutPatchSchema, 'TopListsOptOutPatch'),
+        response: openApiResponse(TopListsOptOutResponseSchema, 'TopListsOptOut'),
+      },
     },
     async (request, reply) => {
       const parsed = TopListsOptOutPatchSchema.safeParse(request.body)

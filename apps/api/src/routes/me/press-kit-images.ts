@@ -13,6 +13,7 @@ import {
   PressKitImagePatchSchema,
   PressKitImagePrepareResponseSchema,
   PressKitImagePrepareSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -20,6 +21,7 @@ import { requireAuth } from '../../plugins/auth.js'
 import { presignedPutUrl } from '../../lib/minio.js'
 import { publicMediaUrl } from '../../lib/public-media-url.js'
 import { processStoredImage } from '../../lib/image-renditions.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const PRESIGN_TTL_SEC = 900
 const MAX_IMAGES = 30
@@ -78,8 +80,10 @@ const mePressKitImages: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/press-kit/images/prepare',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(PressKitImagePrepareSchema, 'PressKitImagePrepare'),
         response: openApiResponse(PressKitImagePrepareResponseSchema, 'PressKitImagePrepare'),
       },
     },
@@ -108,8 +112,12 @@ const mePressKitImages: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/press-kit/images/complete',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
-      schema: { response: openApiResponse(PressKitImageItemSchema, 'PressKitImageItem') },
+      schema: {
+        body: openApiBody(PressKitImageCompleteSchema, 'PressKitImageComplete'),
+        response: openApiResponse(PressKitImageItemSchema, 'PressKitImageItem'),
+      },
     },
     async (request, reply) => {
       const parsed = PressKitImageCompleteSchema.safeParse(request.body)
@@ -149,8 +157,12 @@ const mePressKitImages: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/press-kit/images/:id',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
-      schema: { response: openApiResponse(PressKitImageItemSchema, 'PressKitImageItem') },
+      schema: {
+        body: openApiBody(PressKitImagePatchSchema, 'PressKitImagePatch'),
+        response: openApiResponse(PressKitImageItemSchema, 'PressKitImageItem'),
+      },
     },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
@@ -220,8 +232,10 @@ const mePressKitImages: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/press-kit/gallery-settings',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(PressKitGallerySettingsPatchSchema, 'PressKitGallerySettingsPatch'),
         response: openApiResponse(PressKitGallerySettingsResponseSchema, 'PressKitGallerySettings'),
       },
     },

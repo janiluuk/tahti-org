@@ -13,6 +13,7 @@ import {
   RtmpTargetListSchema,
   RtmpTargetTestResultSchema,
   RtmpTargetViewSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -20,6 +21,7 @@ import {
 import { requireAuth, requireBoard } from '../../plugins/auth.js'
 import { encryptStreamKey, decryptStreamKey } from '../../lib/stream-key-enc.js'
 import { auditLog } from '../../lib/audit.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const RTMP_TEST_TIMEOUT_MS = 5000
 
@@ -130,8 +132,10 @@ const rtmpTargetRoutes: FastifyPluginAsync<{ scope?: 'radio' }> = async (fastify
   fastify.post(
     basePath,
     {
+      ...handlerValidatedBody,
       preHandler: authorize,
       schema: {
+        body: openApiBody(CreateRtmpTargetSchema, 'CreateRtmpTarget'),
         tags: [radioScope ? 'admin' : 'channel'],
         response: openApiResponses([
           { status: 201, schema: RtmpTargetViewSchema, name: 'RtmpTarget' },
@@ -200,9 +204,11 @@ const rtmpTargetRoutes: FastifyPluginAsync<{ scope?: 'radio' }> = async (fastify
   fastify.patch(
     `${basePath}/:id`,
     {
+      ...handlerValidatedBody,
       preHandler: authorize,
       schema: {
         tags: [radioScope ? 'admin' : 'channel'],
+        body: openApiBody(PatchRtmpTargetSchema, 'PatchRtmpTarget'),
         response: openApiResponse(ChatOkResponseSchema, 'ChatOk'),
       },
     },

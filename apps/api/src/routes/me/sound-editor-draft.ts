@@ -13,6 +13,7 @@ import {
   SoundEditListDraftPatchSchema,
   SoundEditListDraftResponseSchema,
   IdParamSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -21,6 +22,7 @@ import { resolveSoundEditorSource } from '../../lib/sound-editor-source.js'
 import { enqueueBackfillEditorPeaks } from '../../lib/queue.js'
 import { presignedGetUrl } from '../../lib/minio.js'
 import { ownedItem } from './sound-editor-helpers.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const meSoundEditorDraftRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -85,8 +87,10 @@ const meSoundEditorDraftRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/sound/:id/editor/draft',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(SoundEditListDraftPatchSchema, 'SoundEditListDraftPatch'),
         tags: ['channel'],
         description: 'Pro editor v3: autosave EditList draft',
         response: openApiResponse(SoundEditListDraftPatchResponseSchema, 'SoundEditListDraftPatch'),

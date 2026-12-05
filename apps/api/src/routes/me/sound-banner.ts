@@ -10,6 +10,7 @@ import {
   ImageUploadCompleteResponseSchema,
   ImageUploadPrepareSchema,
   ImageUploadPrepareResponseSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -18,6 +19,7 @@ import { presignedPutUrl } from '../../lib/minio.js'
 import { publicMediaUrl } from '../../lib/public-media-url.js'
 import { extFromMime, fetchImageFromUrl } from '../../lib/fetch-image-url.js'
 import { processStoredImage, storeFetchedImage } from '../../lib/image-renditions.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const PRESIGN_TTL_SEC = 900
 
@@ -32,8 +34,10 @@ const soundBannerRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/sound/:id/banner/prepare',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ImageUploadPrepareSchema, 'ImageUploadPrepare'),
         tags: ['channel'],
         response: openApiResponse(ImageUploadPrepareResponseSchema, 'SoundBannerPrepare'),
       },
@@ -63,8 +67,10 @@ const soundBannerRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/sound/:id/banner/complete',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ImageUploadCompleteSchema, 'ImageUploadComplete'),
         tags: ['channel'],
         response: openApiResponse(ImageUploadCompleteResponseSchema, 'SoundBannerComplete'),
       },
@@ -99,8 +105,10 @@ const soundBannerRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/sound/:id/banner/from-url',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ImageFromUrlSchema, 'ImageFromUrl'),
         tags: ['channel'],
         response: openApiResponse(ImageUploadCompleteResponseSchema, 'SoundBannerFromUrl'),
       },

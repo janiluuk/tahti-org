@@ -6,9 +6,11 @@ import {
   RADIO_SUBMISSION_MAX_TRACKS,
   RadioSubmissionListSchema,
   SubmitRadioTracksSchema,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const meRadioSubmissionRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /api/me/radio-submissions — own recent submissions
@@ -67,8 +69,10 @@ const meRadioSubmissionRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/radio-submissions',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(SubmitRadioTracksSchema, 'SubmitRadioTracks'),
         tags: ['channel'],
         description: 'Submit up to 5 READY sound tracks for Tahti Radio board audit',
       },

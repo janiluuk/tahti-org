@@ -64,6 +64,7 @@ import type { TracklistEntry } from '@tahti/shared'
 import { SOUND_LIST_ORDER_BY } from './sound-helpers.js'
 import { loadSoundEngagementCounts } from '../../lib/sound-engagement-counts.js'
 import { queueBackgroundVideoCopies } from '../../lib/background-video.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const ImportEmbedBodySchema = z.object({
   trackUrl: z
@@ -1114,36 +1115,46 @@ const meSoundCrudRoutes: FastifyPluginAsync = async (fastify) => {
   )
 
   // PUT /api/me/sound/reorder — persist manual order for the public "Tracks" tab
-  fastify.put('/api/me/sound/reorder', { preHandler: requireAuth }, async (request, reply) => {
-    const user = request.sessionUser!
-    const parsed = ReorderSoundsSchema.safeParse(request.body)
-    if (!parsed.success) {
-      return reply.status(400).send({ error: parsed.error.issues[0]?.message ?? 'Invalid body' })
-    }
-    const { ids } = parsed.data
+  fastify.put(
+    '/api/me/sound/reorder',
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(ReorderSoundsSchema, 'ReorderSounds'),
+      },
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const parsed = ReorderSoundsSchema.safeParse(request.body)
+      if (!parsed.success) {
+        return reply.status(400).send({ error: parsed.error.issues[0]?.message ?? 'Invalid body' })
+      }
+      const { ids } = parsed.data
 
-    const channel = await fastify.prisma.channel.findUnique({
-      where: { userId: user.id },
-      select: { id: true },
-    })
-    if (!channel) return reply.status(403).send({ error: 'You need a channel to do this' })
+      const channel = await fastify.prisma.channel.findUnique({
+        where: { userId: user.id },
+        select: { id: true },
+      })
+      if (!channel) return reply.status(403).send({ error: 'You need a channel to do this' })
 
-    const owned = await fastify.prisma.sound.findMany({
-      where: { id: { in: ids }, channelId: channel.id },
-      select: { id: true },
-    })
-    const ownedIds = new Set(owned.map((i) => i.id))
+      const owned = await fastify.prisma.sound.findMany({
+        where: { id: { in: ids }, channelId: channel.id },
+        select: { id: true },
+      })
+      const ownedIds = new Set(owned.map((i) => i.id))
 
-    await fastify.prisma.$transaction(
-      ids
-        .filter((id) => ownedIds.has(id))
-        .map((id, order) =>
-          fastify.prisma.sound.update({ where: { id }, data: { trackOrder: order } }),
-        ),
-    )
+      await fastify.prisma.$transaction(
+        ids
+          .filter((id) => ownedIds.has(id))
+          .map((id, order) =>
+            fastify.prisma.sound.update({ where: { id }, data: { trackOrder: order } }),
+          ),
+      )
 
-    return reply.status(204).send()
-  })
+      return reply.status(204).send()
+    },
+  )
 }
 
 export default meSoundCrudRoutes

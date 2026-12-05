@@ -8,10 +8,12 @@ import {
   getSpotifyArtist,
   parseSpotifyArtistId,
   openApiNoContentResponse,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { getSpotifyAppToken, spotifyConfigured } from '../../lib/spotify-session.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 /**
  * Write path for User.spotifyArtistId — the read path (GET /api/v1/imports/spotify/me-tracks)
@@ -62,8 +64,10 @@ const spotifyProfileRoute: FastifyPluginAsync = async (fastify) => {
   fastify.put(
     '/api/me/spotify-profile',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(SpotifyLinkProfileRequestSchema, 'SpotifyLinkProfileRequest'),
         tags: ['imports'],
         summary: 'Link a Spotify artist profile',
         description:

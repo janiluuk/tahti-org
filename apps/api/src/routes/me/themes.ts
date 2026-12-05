@@ -10,12 +10,14 @@ import {
   ThemeListSchema,
   ThemeViewSchema,
   openApiNoContentResponse,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { notifyUserThemeUnderReview } from '@tahti/db'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 function zodError(
   reply: { status: (n: number) => { send: (b: unknown) => unknown } },
@@ -63,8 +65,10 @@ const meThemesRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/themes',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(CreateThemeSchema, 'CreateTheme'),
         tags: ['themes'],
         summary: 'Create a private theme',
         description:
@@ -91,8 +95,10 @@ const meThemesRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/themes/:id',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(PatchThemeSchema, 'PatchTheme'),
         tags: ['themes'],
         summary: 'Patch a private theme',
         description:

@@ -5,9 +5,11 @@ import type { FastifyPluginAsync } from 'fastify'
 import {
   NotificationPreferencesSchema,
   PatchNotificationPreferencesSchema,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const SELECT = {
   notifyMoneyMovesEmail: true,
@@ -42,8 +44,10 @@ const meNotificationPreferencesRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/notification-preferences',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(PatchNotificationPreferencesSchema, 'PatchNotificationPreferences'),
         tags: ['settings'],
         response: openApiResponse(NotificationPreferencesSchema, 'NotificationPreferences'),
       },

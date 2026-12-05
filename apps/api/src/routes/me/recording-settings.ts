@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { AutoRecordEnabledPatchSchema, openApiResponse } from '@tahti/shared'
+import { AutoRecordEnabledPatchSchema, openApiBody, openApiResponse } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 // M35: per-channel opt-out of auto-recording a finished broadcast to the sound.
 const meRecordingSettings: FastifyPluginAsync = async (fastify) => {
@@ -26,8 +27,12 @@ const meRecordingSettings: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/channel/recording',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
-      schema: { response: openApiResponse(AutoRecordEnabledPatchSchema, 'AutoRecordEnabled') },
+      schema: {
+        body: openApiBody(AutoRecordEnabledPatchSchema, 'AutoRecordEnabledPatch'),
+        response: openApiResponse(AutoRecordEnabledPatchSchema, 'AutoRecordEnabled'),
+      },
     },
     async (request, reply) => {
       const parsed = AutoRecordEnabledPatchSchema.safeParse(request.body)

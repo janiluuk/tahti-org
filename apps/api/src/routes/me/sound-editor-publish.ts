@@ -6,6 +6,7 @@ import {
   SoundEditorPublishResponseSchema,
   SoundEditorPublishSchema,
   IdParamSchema,
+  openApiBody,
   openApiResponses,
   parseRouteParams,
 } from '@tahti/shared'
@@ -15,14 +16,17 @@ import { auditLog } from '../../lib/audit.js'
 import { resolveSoundEditorSource } from '../../lib/sound-editor-source.js'
 import { mediaQueue } from '../../lib/queue.js'
 import { ownedItem } from './sound-editor-helpers.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const meSoundEditorPublishRoutes: FastifyPluginAsync = async (fastify) => {
   // PLAT-069: bounce a READY sound (or specific version) into a release track
   fastify.post(
     '/api/me/sound/:id/editor/publish-to-release',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(SoundEditorPublishSchema, 'SoundEditorPublish'),
         tags: ['channel'],
         description: 'Publish an sound recording (or one of its versions) as a release track',
         response: openApiResponses([

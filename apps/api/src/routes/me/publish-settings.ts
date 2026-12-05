@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { AutoPublishBroadcastPatchSchema, openApiResponse } from '@tahti/shared'
+import { AutoPublishBroadcastPatchSchema, openApiBody, openApiResponse } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 // Persistent per-channel default for a new broadcast's autoPublish value — see
 // recording-settings.ts for the paired "store past broadcasts" toggle.
@@ -30,14 +31,11 @@ const mePublishSettings: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/channel/publish-defaults',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
         tags: ['channel'],
-        body: {
-          type: 'object',
-          properties: { autoPublishBroadcast: { type: 'boolean' } },
-          required: ['autoPublishBroadcast'],
-        },
+        body: openApiBody(AutoPublishBroadcastPatchSchema, 'AutoPublishBroadcastPatch'),
         response: openApiResponse(AutoPublishBroadcastPatchSchema, 'AutoPublishBroadcast'),
       },
     },

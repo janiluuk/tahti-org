@@ -13,6 +13,7 @@ import {
   RadioSlotBookingListSchema,
   RadioSlotBookingItemSchema,
   UpdateRadioSlotBookingSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -20,6 +21,7 @@ import { requireAuth } from '../../plugins/auth.js'
 import { auditLog } from '../../lib/audit.js'
 import { userName } from '../../lib/safe-names.js'
 import { availableUserWhere } from '../../lib/listed-artist.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const MS_PER_HOUR = 60 * 60 * 1000
 
@@ -117,8 +119,12 @@ const meRadioSlotBookings: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/radio-slot-bookings',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
-      schema: { response: openApiResponse(RadioSlotBookingItemSchema, 'RadioSlotBookingItem') },
+      schema: {
+        body: openApiBody(CreateRadioSlotBookingSchema, 'CreateRadioSlotBooking'),
+        response: openApiResponse(RadioSlotBookingItemSchema, 'RadioSlotBookingItem'),
+      },
     },
     async (request, reply) => {
       const parsed = CreateRadioSlotBookingSchema.safeParse(request.body)
@@ -242,8 +248,12 @@ const meRadioSlotBookings: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/radio-slot-bookings/:id',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
-      schema: { response: openApiResponse(RadioSlotBookingItemSchema, 'RadioSlotBookingItem') },
+      schema: {
+        body: openApiBody(UpdateRadioSlotBookingSchema, 'UpdateRadioSlotBooking'),
+        response: openApiResponse(RadioSlotBookingItemSchema, 'RadioSlotBookingItem'),
+      },
     },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)

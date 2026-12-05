@@ -1,3 +1,10 @@
+## 2026-12-05 — Remaining 50 Studio OpenAPI request bodies
+
+`openApiBody` + `handlerValidatedBody` on the last 50 `/api/me` writes
+(moderators through TOTP), including the publish-defaults route whose
+hand-written JSON body is now the Zod schema. Static gap audit: 83 → 33,
+all of them `admin/` or `internal/`. Studio request bodies are covered.
+
 ## 2026-12-05 — 50 Studio OpenAPI request bodies
 
 `openApiBody` + `handlerValidatedBody` on 50 `/api/me` writes

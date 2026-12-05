@@ -5,11 +5,13 @@ import type { FastifyPluginAsync } from 'fastify'
 import {
   CreatePatternFraudAppealSchema,
   PatternFraudAppealListSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
 } from '@tahti/shared'
 import { notifyBoardOfPatternFraudAppeal } from '../../lib/pattern-fraud-appeal-notice.js'
 import { requireArtist } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const MY_APPEALS_LIMIT = 50
 
@@ -52,8 +54,10 @@ const myPatternFraudAppealsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/pattern-fraud-appeals',
     {
+      ...handlerValidatedBody,
       preHandler: requireArtist,
       schema: {
+        body: openApiBody(CreatePatternFraudAppealSchema, 'CreatePatternFraudAppeal'),
         tags: ['studio'],
         description: 'File an appeal for a PATTERN_FRAUD_FLAGGED notice on the artist channel',
         response: openApiResponses([

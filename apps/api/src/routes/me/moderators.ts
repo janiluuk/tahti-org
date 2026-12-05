@@ -16,6 +16,7 @@ import {
   ModeratedChannelListSchema,
   SlugParamSchema,
   UserIdParamSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -26,6 +27,7 @@ import { resolveChannelForModeration } from '../../lib/channel-access.js'
 import { ensureChannelOwnerModerator } from '../../lib/channel-owner-moderator.js'
 import { userName } from '../../lib/safe-names.js'
 import { isBlockedEitherWay } from '../../lib/user-blocks.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 function zodError(
   reply: { status: (n: number) => { send: (b: unknown) => unknown } },
@@ -77,8 +79,10 @@ const meModerators: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/channel/moderators',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(AddModeratorSchema, 'AddModerator'),
         response: openApiResponses([
           { status: 201, schema: ChannelModeratorViewSchema, name: 'ChannelModeratorView' },
         ]),
@@ -247,8 +251,10 @@ const meModerators: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/moderate/:slug/chat/ban',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ChatBanSchema, 'ChatBan'),
         response: openApiResponses([
           { status: 201, schema: ChatOkResponseSchema, name: 'ChatOkResponse' },
         ]),

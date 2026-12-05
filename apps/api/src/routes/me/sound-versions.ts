@@ -13,6 +13,7 @@ import {
   SoundVersionPrepareSchema,
   SoundVersionViewSchema,
   IdParamSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -22,6 +23,7 @@ import { presignedPutUrl, presignedGetUrl } from '../../lib/minio.js'
 import { enqueueVersionTranscode, getMediaJob } from '../../lib/queue.js'
 import { ensureInitialVersion, syncActiveVersionToItem, restrictionErrorMessage } from '@tahti/db'
 import { serializeSoundVersion } from '../../lib/sound-versions.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const PRESIGN_TTL_SEC = 900
 
@@ -238,8 +240,10 @@ const meSoundVersionRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/sound/:id/versions/prepare',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(SoundVersionPrepareSchema, 'SoundVersionPrepare'),
         response: openApiResponse(SoundVersionPrepareResponseSchema, 'SoundVersionPrepareResponse'),
       },
     },
@@ -272,8 +276,10 @@ const meSoundVersionRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/sound/:id/versions/complete',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(SoundVersionCompleteSchema, 'SoundVersionComplete'),
         response: openApiResponses([
           { status: 201, schema: SoundVersionCreatedSchema, name: 'SoundVersionCreated' },
         ]),
