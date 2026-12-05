@@ -6,18 +6,22 @@ import {
   BroadcastFingerprintSegmentBodySchema,
   BroadcastIdParamSchema,
   ChatOkResponseSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
 import { config } from '../../config.js'
 import { appendBroadcastFingerprintSegment } from '../../lib/broadcast-fingerprint.js'
 import { enrichFingerprintSegmentFromAcrcloud } from '../../lib/fingerprint-segment-enrich.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const broadcastFingerprintInternalRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/internal/broadcast/:broadcastId/fingerprint-segment',
     {
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(BroadcastFingerprintSegmentBodySchema, 'BroadcastFingerprintSegmentBody'),
         tags: ['internal'],
         description: 'STREAM-008: ingest sidecar posts chromaprint segments during live broadcast',
         response: openApiResponse(ChatOkResponseSchema, 'ChatOkResponse'),

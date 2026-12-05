@@ -11,6 +11,7 @@ import {
   ReleaseTrackVersionParamsSchema,
   ReleaseTrackVersionPrepareResponseSchema,
   ReleaseTrackVersionPrepareSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -24,6 +25,7 @@ import { requireAuth } from '../../plugins/auth.js'
 import { presignedPutUrl } from '../../lib/minio.js'
 import { enqueueReleaseTrackVersionTranscode } from '../../lib/queue.js'
 import { serializeReleaseTrackVersion } from '../../lib/release-track-versions.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const PRESIGN_TTL_SEC = 900
 const ACCEPTED_FORMATS = ['audio/wav', 'audio/flac', 'audio/mpeg', 'audio/aac', 'audio/x-aiff']
@@ -79,8 +81,10 @@ const releaseTrackVersionRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/releases/:releaseId/tracks/:trackId/versions/prepare',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ReleaseTrackVersionPrepareSchema, 'ReleaseTrackVersionPrepare'),
         response: openApiResponse(
           ReleaseTrackVersionPrepareResponseSchema,
           'ReleaseTrackVersionPrepareResponse',
@@ -122,8 +126,10 @@ const releaseTrackVersionRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/releases/:releaseId/tracks/:trackId/versions/complete',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ReleaseTrackVersionCompleteSchema, 'ReleaseTrackVersionComplete'),
         response: openApiResponses([
           {
             status: 201,

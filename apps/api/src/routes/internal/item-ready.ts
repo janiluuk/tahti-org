@@ -2,13 +2,25 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { ChatOkResponseSchema, ItemReadyWebhookSchema, openApiResponse } from '@tahti/shared'
+import {
+  ChatOkResponseSchema,
+  ItemReadyWebhookSchema,
+  openApiBody,
+  openApiResponse,
+} from '@tahti/shared'
 import { config } from '../../config.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const itemReadyRoute: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/internal/webhooks/item-ready',
-    { schema: { response: openApiResponse(ChatOkResponseSchema, 'ChatOkResponse') } },
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(ItemReadyWebhookSchema, 'ItemReadyWebhook'),
+        response: openApiResponse(ChatOkResponseSchema, 'ChatOkResponse'),
+      },
+    },
     async (request, reply) => {
       const authHeader = request.headers['authorization']
       if (authHeader !== `Bearer ${config.internalSecret}`) {
