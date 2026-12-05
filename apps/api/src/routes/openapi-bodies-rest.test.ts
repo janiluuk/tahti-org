@@ -70,7 +70,7 @@ describe('non-Studio OpenAPI request bodies', () => {
     const sources = new Map(
       FILES.map((file) => [
         file,
-        readFileSync(resolve(import.meta.dirname, '../../../../..', file), 'utf8'),
+        readFileSync(resolve(import.meta.dirname, '../../../..', file), 'utf8'),
       ]),
     )
     const missing = findUndocumentedZodBodies(sources).filter((row) =>
