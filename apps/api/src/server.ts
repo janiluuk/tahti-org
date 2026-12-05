@@ -14,6 +14,7 @@ import csrfPlugin from './plugins/csrf.js'
 import { registerAllRoutes } from './register-routes/index.js'
 import rateLimitPlugin from './plugins/rate-limit.js'
 import requestLogPlugin from './plugins/request-log.js'
+import publicCachePlugin from './plugins/public-cache.js'
 import corsPlugin from './plugins/cors.js'
 import { apiLoggerConfig } from './lib/logger.js'
 import { config } from './config.js'
@@ -361,6 +362,7 @@ export async function buildApp(opts: BuildOptions = {}) {
   await fastify.register(authPlugin)
   await fastify.register(csrfPlugin)
   await fastify.register(rateLimitPlugin)
+  await fastify.register(publicCachePlugin)
 
   // Add Source-Code header for AGPL §13 compliance
   fastify.addHook('onSend', async (_request, reply) => {
