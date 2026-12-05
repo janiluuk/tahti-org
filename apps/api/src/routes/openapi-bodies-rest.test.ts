@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { findUndocumentedZodBodies } from '../../lib/openapi-route-gaps.js'
+import { findUndocumentedZodBodies } from '../lib/openapi-route-gaps.js'
 
 const SCHEMAS = [
   'PatchAddonInstallSchema',
