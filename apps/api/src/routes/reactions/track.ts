@@ -8,6 +8,7 @@ import {
   TrackPlaybackDetailsSchema,
   TrackReactionCreateSchema,
   TrackReactionItemSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -17,6 +18,7 @@ import { config } from '../../config.js'
 import { resolveChannelUrl } from '../../lib/channel-url.js'
 import { trackArtistName, userName } from '../../lib/safe-names.js'
 import { isBlockedEitherWay } from '../../lib/user-blocks.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 interface TracklistEntry {
   startSec: number
@@ -158,8 +160,10 @@ const trackReactionsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/reactions/track/:id',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(TrackReactionCreateSchema, 'TrackReactionCreate'),
         tags: ['engagement'],
         summary: 'Drop a reaction on a track',
         description:

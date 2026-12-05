@@ -33,7 +33,7 @@ tokens, stream keys, or signed upload URLs in logs or client telemetry.
 | Browse live/replaying channels | `GET /api/v1/channels`, `GET /api/v1/channels/directory`          |
 | Search                         | `GET /api/v1/search`, `GET /api/v1/search/tracks`                 |
 | Latest/new discovery           | `GET /api/discover/latest-tracks`, `GET /api/discover/new-to-you` |
-| Top lists                      | `GET /api/top-lists`, `GET /api/top-lists/ranks`                  |
+| Top lists                      | `GET /api/top-lists`, `GET /api/top-lists/loved`                  |
 | Platform/news                  | `GET /api/v1/stats`, `GET /api/v1/news`                           |
 | Latest release feed            | `GET /api/releases/latest`                                        |
 

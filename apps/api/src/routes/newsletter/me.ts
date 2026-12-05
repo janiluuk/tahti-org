@@ -14,6 +14,7 @@ import {
   NewsletterSendSchema,
   NewsletterSubscriberStatsSchema,
   UsernameParamSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -21,6 +22,7 @@ import { requireAuth } from '../../plugins/auth.js'
 import { mediaQueue } from '../../lib/queue.js'
 import { recordMentions } from '../../lib/mentions.js'
 import { artistOffersFanNewsletter, fanOnlyNewsletterSubscriberIds } from '../../lib/fan-perks.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 function zodError(
   reply: { status: (n: number) => { send: (b: unknown) => unknown } },
@@ -72,8 +74,10 @@ const newsletterMeRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/newsletter/drafts',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(NewsletterDraftSchema, 'NewsletterDraft'),
         tags: ['newsletter'],
         response: openApiResponse(NewsletterDraftViewSchema, 'NewsletterDraft'),
       },
