@@ -11,6 +11,7 @@ import {
   ReleaseTrackStemPrepareResponseSchema,
   ReleaseTrackStemPrepareSchema,
   ReleaseTrackStemViewSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -19,6 +20,7 @@ import { restrictionErrorMessage } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
 import { serializeReleaseTrackStem } from '../../lib/release-track-stems.js'
 import { presignedPutUrl } from '../../lib/minio.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const PRESIGN_TTL_SEC = 900
 const ACCEPTED_FORMATS = ['audio/wav', 'audio/flac', 'audio/mpeg', 'audio/aac', 'audio/x-aiff']
@@ -78,8 +80,10 @@ const releaseTrackStemRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/releases/:releaseId/tracks/:trackId/stems/prepare',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ReleaseTrackStemPrepareSchema, 'ReleaseTrackStemPrepare'),
         response: openApiResponse(
           ReleaseTrackStemPrepareResponseSchema,
           'ReleaseTrackStemPrepareResponse',
@@ -125,8 +129,10 @@ const releaseTrackStemRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/releases/:releaseId/tracks/:trackId/stems/complete',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ReleaseTrackStemCompleteSchema, 'ReleaseTrackStemComplete'),
         response: openApiResponses([
           {
             status: 201,

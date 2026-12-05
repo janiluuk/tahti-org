@@ -10,6 +10,7 @@ import {
   ReleaseArtworkCompleteResponseSchema,
   ReleaseArtworkPrepareSchema,
   ReleaseArtworkPrepareResponseSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -19,6 +20,7 @@ import { resolveReleaseArtworkUrl } from '../../lib/release-artwork.js'
 import { extractPalette } from '../../lib/palette-extract.js'
 import { extFromMime, fetchImageFromUrl } from '../../lib/fetch-image-url.js'
 import { processStoredImage, storeFetchedImage } from '../../lib/image-renditions.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const PRESIGN_TTL_SEC = 900
 const releaseArtworkRoutes: FastifyPluginAsync = async (fastify) => {
@@ -65,8 +67,10 @@ const releaseArtworkRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/releases/:id/artwork/prepare',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ReleaseArtworkPrepareSchema, 'ReleaseArtworkPrepare'),
         tags: ['releases'],
         response: openApiResponse(ReleaseArtworkPrepareResponseSchema, 'ReleaseArtworkPrepare'),
       },
@@ -96,8 +100,10 @@ const releaseArtworkRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/releases/:id/artwork/complete',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ReleaseArtworkCompleteSchema, 'ReleaseArtworkComplete'),
         tags: ['releases'],
         response: openApiResponse(ReleaseArtworkCompleteResponseSchema, 'ReleaseArtworkComplete'),
       },
@@ -131,8 +137,10 @@ const releaseArtworkRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/releases/:id/artwork/from-url',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ImageFromUrlSchema, 'ImageFromUrl'),
         tags: ['releases'],
         response: openApiResponse(ReleaseArtworkCompleteResponseSchema, 'ReleaseArtworkFromUrl'),
       },

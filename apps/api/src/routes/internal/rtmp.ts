@@ -13,6 +13,7 @@ import {
   IngestOkTextSchema,
   RtmpPublishAllowTextSchema,
   RtmpWebhookBodySchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
 } from '@tahti/shared'
@@ -24,14 +25,17 @@ import {
   resumeReconnectingSession,
 } from '../../lib/broadcast-ingest.js'
 import { applyShowDraftOnConnect } from '../../lib/broadcast-show-info.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 // nginx-rtmp sends form-encoded bodies to on_publish / on_done / on_update
 const rtmpRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/internal/rtmp/on_publish',
     {
+      ...handlerValidatedBody,
       config: { rawBody: true },
       schema: {
+        body: openApiBody(RtmpWebhookBodySchema, 'RtmpWebhookBody'),
         tags: ['internal'],
         response: openApiResponses([
           { status: 200, schema: RtmpPublishAllowTextSchema, name: 'RtmpPublishAllowText' },
