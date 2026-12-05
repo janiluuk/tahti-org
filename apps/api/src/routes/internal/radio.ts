@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { RadioFeaturedPatchSchema } from '@tahti/shared'
+import { RadioFeaturedPatchSchema, openApiBody } from '@tahti/shared'
 import { config } from '../../config.js'
 import { listRadioEligibleChannels, recordRadioFeature } from '../../lib/radio-feature.js'
 import { userName } from '../../lib/safe-names.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const HLS_BASE = config.hlsBaseUrl
 
@@ -44,7 +45,9 @@ const internalRadioRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/v1/internal/radio/featured',
     {
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(RadioFeaturedPatchSchema, 'RadioFeaturedPatch'),
         tags: ['internal'],
         description: 'M16: mark channel as featured on Tahti Radio',
       },
