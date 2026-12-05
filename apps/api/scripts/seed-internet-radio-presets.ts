@@ -17,7 +17,7 @@ const PRESETS = [
     genre: 'Pop / Hits',
     description: 'Finnish youth-focused pop and hits station.',
     iconUrl: 'https://tahti.live/radio-logos/ylex.png',
-    programmingUrl: 'https://areena.yle.fi/audio/ohjelmat/yle-x',
+    programmingUrl: 'https://areena.yle.fi/podcastit/ohjelmat/57-JAprnp7W2',
     streamUrl: 'https://icecast.live.yle.fi/radio/YleX/icecast.audio',
     enabled: true,
   },

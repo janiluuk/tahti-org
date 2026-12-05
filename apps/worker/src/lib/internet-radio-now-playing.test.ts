@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { fetchNowPlaying, parserForUrl } from './internet-radio-now-playing.js'
 import { NOW_PLAYING_USER_AGENT } from '@tahti/shared'
 
@@ -50,7 +50,9 @@ const RADIO_HELSINKI_FEED = JSON.stringify({
 function respondByUrl(bodies: { feed?: string | null; page?: string | null }) {
   return vi.fn((url: string) => {
     const body =
-      url.includes('/wp-content/djonline.js') || url.includes('listenapi.planetradio.co.uk')
+      url.includes('/wp-content/djonline.js') ||
+      url.includes('listenapi.planetradio.co.uk') ||
+      url.includes('areena.api.yle.fi')
         ? bodies.feed
         : bodies.page
     return Promise.resolve(
@@ -75,6 +77,29 @@ const BAUER_FEED = JSON.stringify({
   ArtistName: 'Queen',
 })
 
+function flightPage(payload: string): string {
+  return `<html><body><script>self.__next_f.push([1,${JSON.stringify(payload)}])</script></body></html>`
+}
+
+// Trimmed from www.supla.fi/radiorock on 2026-12-05: the `radio_overview` item
+// the page server-renders (schedule + playlist, newest song first), after an
+// unrelated carousel with a playlist of its own that must not be read.
+const NELONEN_RADIO_PAYLOAD = `69:[null,["$","$L7d",null,{"component":{"id":"3012","type":"container","items":[{"id":"7","type":"carousel","playlist":[{"title":"Decoy - Not This One","start_time":"2026-12-05T01:59:00Z"}]},{"id":"52","type":"radio_overview","title":"Radio Rock","description":"Radio Rock on omapäinen.","schedule":[{"title":"Jussi 69:n lauantaibrunssi","description":"Klo 12 kaikki on mahdollista.","media":{"image":{"url":"https://img.nm-ovp.nelonenmedia.fi/a.jpg"}},"start_time":"2026-12-05T10:00:00Z","end_time":"2026-12-05T13:00:00Z"},{"title":"Rakkaudesta lajiin","description":"Rockia [ja tarinoita].","start_time":"2026-12-05T13:00:00Z","end_time":"2026-12-05T15:00:00Z"}],"playlist":[{"title":"Papa Roach - Blood Brothers","start_time":"2026-12-05T01:45:47Z","media":null},{"title":"Foo Fighters - Walk","start_time":"2026-12-05T01:39:10Z","media":null},{"title":"The Gaslight Anthem - \\"45\\"","start_time":"2026-12-05T01:22:45Z","media":null}],"legend":[]}]}}]]`
+
+const NELONEN_RADIO_PAGE = flightPage(NELONEN_RADIO_PAYLOAD)
+
+// Trimmed from areena.api.yle.fi/v1/songs/current.json?serviceId=… on 2026-12-05.
+const YLE_SONG_FEED = JSON.stringify({
+  apiVersion: '1.3.12564',
+  data: {
+    title: 'Wild ones (feat. Sia)',
+    performer: 'FLO RIDA',
+    playCount: 0,
+    startTime: '2026-12-05T17:56:29Z',
+    endTime: '2026-12-05T17:59:40Z',
+  },
+})
+
 describe('parserForUrl', () => {
   it('matches radiohelsinki.fi', () => {
     expect(parserForUrl('https://www.radiohelsinki.fi/ohjelmakartta/')).not.toBeNull()
@@ -85,8 +110,17 @@ describe('parserForUrl', () => {
     expect(parserForUrl('https://rayo.fi/nrj')).not.toBeNull()
   })
 
+  it('matches the Nelonen Media radio pages', () => {
+    expect(parserForUrl('https://www.radiorock.fi/')).not.toBeNull()
+    expect(parserForUrl('https://www.supla.fi/suomipop')).not.toBeNull()
+  })
+
+  it('matches YleX on Areena', () => {
+    expect(parserForUrl('https://areena.yle.fi/podcastit/ohjelmat/57-JAprnp7W2')).not.toBeNull()
+  })
+
   it('returns null for an unsupported host', () => {
-    expect(parserForUrl('https://www.radiorock.fi/')).toBeNull()
+    expect(parserForUrl('https://www.example.com/radio')).toBeNull()
   })
 
   it('returns null for an invalid URL', () => {
@@ -224,7 +258,7 @@ describe('fetchNowPlaying', () => {
   it('returns null for a host with no parser, without fetching', async () => {
     const fetchMock = vi.fn()
     const result = await fetchNowPlaying(
-      'https://www.radiorock.fi/',
+      'https://www.example.com/radio',
       fetchMock as unknown as typeof fetch,
     )
     expect(result).toBeNull()
@@ -247,5 +281,162 @@ describe('fetchNowPlaying', () => {
       fetchMock as unknown as typeof fetch,
     )
     expect(result).toBeNull()
+  })
+})
+
+describe('fetchNowPlaying: Nelonen Media radio pages', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('reads the current show and newest song from the Radio Rock page', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-05T11:30:00Z') })
+    const fetchMock = respondByUrl({ page: NELONEN_RADIO_PAGE })
+    const result = await fetchNowPlaying(
+      'https://www.radiorock.fi/',
+      fetchMock as unknown as typeof fetch,
+    )
+    expect(result).toEqual({
+      title: 'Jussi 69:n lauantaibrunssi',
+      artist: 'Papa Roach — Blood Brothers',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://www.radiorock.fi/')
+  })
+
+  it('reads the Suomipop page the same way', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-05T13:30:00Z') })
+    const fetchMock = respondByUrl({ page: NELONEN_RADIO_PAGE })
+    const result = await fetchNowPlaying(
+      'https://www.supla.fi/suomipop',
+      fetchMock as unknown as typeof fetch,
+    )
+    expect(result).toEqual({
+      title: 'Rakkaudesta lajiin',
+      artist: 'Papa Roach — Blood Brothers',
+    })
+  })
+
+  it('gives only the song when no show covers the time', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-05T02:00:00Z') })
+    const fetchMock = respondByUrl({ page: NELONEN_RADIO_PAGE })
+    const result = await fetchNowPlaying(
+      'https://www.radiorock.fi/',
+      fetchMock as unknown as typeof fetch,
+    )
+    expect(result).toEqual({ title: null, artist: 'Papa Roach — Blood Brothers' })
+  })
+
+  it('takes the newest song even when the playlist is not ordered', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-05T02:00:00Z') })
+    const payload = NELONEN_RADIO_PAYLOAD.replace(
+      '"playlist":[{"title":"Papa Roach - Blood Brothers","start_time":"2026-12-05T01:45:47Z","media":null},{"title":"Foo Fighters - Walk","start_time":"2026-12-05T01:39:10Z","media":null}',
+      '"playlist":[{"title":"Foo Fighters - Walk","start_time":"2026-12-05T01:39:10Z","media":null},{"title":"Papa Roach - Blood Brothers","start_time":"2026-12-05T01:45:47Z","media":null}',
+    )
+    const fetchMock = respondByUrl({ page: flightPage(payload) })
+    const result = await fetchNowPlaying(
+      'https://www.radiorock.fi/',
+      fetchMock as unknown as typeof fetch,
+    )
+    expect(result?.artist).toBe('Papa Roach — Blood Brothers')
+  })
+
+  it('reads the show when the playlist is empty', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-05T11:30:00Z') })
+    const payload = NELONEN_RADIO_PAYLOAD.replace(
+      /"playlist":\[\{"title":"Papa.*?\}\],"legend"/,
+      '"playlist":[],"legend"',
+    )
+    const fetchMock = respondByUrl({ page: flightPage(payload) })
+    const result = await fetchNowPlaying(
+      'https://www.radiorock.fi/',
+      fetchMock as unknown as typeof fetch,
+    )
+    expect(result).toEqual({ title: 'Jussi 69:n lauantaibrunssi', artist: null })
+  })
+
+  it('answers nothing for a page without a radio overview', async () => {
+    const fetchMock = respondByUrl({
+      page: flightPage(
+        '1:[["$","div",null,{"playlist":[{"title":"A - B","start_time":"2026-12-05T01:00:00Z"}]}]]',
+      ),
+    })
+    expect(
+      await fetchNowPlaying(
+        'https://www.supla.fi/some-series',
+        fetchMock as unknown as typeof fetch,
+      ),
+    ).toBeNull()
+  })
+
+  it('answers nothing when the page has no flight payload', async () => {
+    const fetchMock = respondByUrl({ page: '<html><body>consent wall</body></html>' })
+    expect(
+      await fetchNowPlaying('https://www.radiorock.fi/', fetchMock as unknown as typeof fetch),
+    ).toBeNull()
+  })
+})
+
+describe('fetchNowPlaying: YleX', () => {
+  const YLEX_PAGE = 'https://areena.yle.fi/podcastit/ohjelmat/57-JAprnp7W2'
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('reads the current song from the Areena song feed', async () => {
+    vi.stubEnv('YLE_AREENA_APP_ID', 'tahti-id')
+    vi.stubEnv('YLE_AREENA_APP_KEY', 'tahti-key')
+    const fetchMock = respondByUrl({ feed: YLE_SONG_FEED })
+    const result = await fetchNowPlaying(YLEX_PAGE, fetchMock as unknown as typeof fetch)
+    expect(result).toEqual({ title: 'Wild ones (feat. Sia)', artist: 'FLO RIDA' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      'https://areena.api.yle.fi/v1/songs/current.json?serviceId=ylex&app_id=tahti-id&app_key=tahti-key',
+    )
+  })
+
+  it('also resolves YleX from the old Areena URL and yle.fi/ylex', async () => {
+    vi.stubEnv('YLE_AREENA_APP_ID', 'id')
+    vi.stubEnv('YLE_AREENA_APP_KEY', 'key')
+    for (const url of ['https://areena.yle.fi/audio/ohjelmat/yle-x', 'https://yle.fi/ylex/']) {
+      const fetchMock = respondByUrl({ feed: YLE_SONG_FEED })
+      const result = await fetchNowPlaying(url, fetchMock as unknown as typeof fetch)
+      expect(result?.title).toBe('Wild ones (feat. Sia)')
+    }
+  })
+
+  it('answers nothing between songs, when the feed carries no data', async () => {
+    vi.stubEnv('YLE_AREENA_APP_ID', 'id')
+    vi.stubEnv('YLE_AREENA_APP_KEY', 'key')
+    const fetchMock = respondByUrl({ feed: JSON.stringify({ apiVersion: '1.3.12564' }) })
+    expect(await fetchNowPlaying(YLEX_PAGE, fetchMock as unknown as typeof fetch)).toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not fetch anything without Yle credentials', async () => {
+    const fetchMock = vi.fn()
+    expect(await fetchNowPlaying(YLEX_PAGE, fetchMock as unknown as typeof fetch)).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('does not guess a service for an unknown Areena page', async () => {
+    vi.stubEnv('YLE_AREENA_APP_ID', 'id')
+    vi.stubEnv('YLE_AREENA_APP_KEY', 'key')
+    const fetchMock = vi.fn()
+    expect(
+      await fetchNowPlaying(
+        'https://areena.yle.fi/podcastit/ohjelmat/other',
+        fetchMock as unknown as typeof fetch,
+      ),
+    ).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('answers nothing for a malformed feed', async () => {
+    vi.stubEnv('YLE_AREENA_APP_ID', 'id')
+    vi.stubEnv('YLE_AREENA_APP_KEY', 'key')
+    const fetchMock = respondByUrl({ feed: '<html>403</html>' })
+    expect(await fetchNowPlaying(YLEX_PAGE, fetchMock as unknown as typeof fetch)).toBeNull()
   })
 })
