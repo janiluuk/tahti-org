@@ -15,6 +15,7 @@ import {
   titleFromDriveFileName,
   PROVIDER_NOT_CONNECTED,
   openApiRedirectResponse,
+  openApiBody,
   openApiResponse,
   openApiResponses,
 } from '@tahti/shared'
@@ -30,6 +31,7 @@ import {
 } from '../../lib/google-drive-session.js'
 import { enqueueCloudImportGoogleDrive } from '../../lib/queue.js'
 import { auditLog } from '../../lib/audit.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const OAUTH_STATE_MAX_AGE_SEC = 600
 
@@ -210,8 +212,10 @@ const googleDriveRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/google-drive/import',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(GoogleDriveImportRequestSchema, 'GoogleDriveImportRequest'),
         tags: ['imports'],
         summary: 'Queue Google Drive files for import',
         description:

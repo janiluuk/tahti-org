@@ -15,12 +15,14 @@ import {
   IntegrationSlugParamSchema,
   findIntegrationProvider,
   openApiNoContentResponse,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
 import { removeUserIntegrationCredential, upsertUserIntegrationCredential } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
 import { getIntegrationInstaller } from '../../lib/integration-installers.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 function zodError(
   reply: { status: (n: number) => { send: (b: unknown) => unknown } },
@@ -83,8 +85,10 @@ const meIntegrationsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/integrations/:slug/install',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(InstallIntegrationSchema, 'InstallIntegration'),
         tags: ['integrations'],
         summary: 'Install or update API-key integration credentials',
         description:

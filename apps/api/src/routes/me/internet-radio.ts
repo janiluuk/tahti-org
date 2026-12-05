@@ -12,10 +12,12 @@ import {
   InternetRadioStationListSchema,
   InternetRadioStationSchema,
   PatchInternetRadioStationSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const STATION_SELECT = {
   id: true,
@@ -62,8 +64,10 @@ const meInternetRadioRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/internet-radio',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(AddInternetRadioStationSchema, 'AddInternetRadioStation'),
         tags: ['internet-radio'],
         response: openApiResponse(InternetRadioStationSchema, 'InternetRadioStation'),
       },
@@ -121,7 +125,13 @@ const meInternetRadioRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.patch(
     '/api/me/internet-radio/:id',
-    { preHandler: requireAuth },
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(PatchInternetRadioStationSchema, 'PatchInternetRadioStation'),
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

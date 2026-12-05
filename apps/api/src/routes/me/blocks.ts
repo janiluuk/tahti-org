@@ -7,12 +7,14 @@ import {
   BlockedUserListSchema,
   BlockedUserSchema,
   UsernameParamSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { userName } from '../../lib/safe-names.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const MAX_BLOCKS = 500
 
@@ -52,8 +54,10 @@ const meBlocksRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/blocks',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(BlockUserSchema, 'BlockUser'),
         tags: ['settings'],
         response: openApiResponses([
           { status: 201, schema: BlockedUserSchema, name: 'BlockedUser' },

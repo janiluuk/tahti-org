@@ -8,11 +8,13 @@ import {
   CreateArtistEmbedSchema,
   UpdateArtistEmbedSchema,
   IdParamSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const MAX_EMBEDS = 20
 
@@ -71,8 +73,10 @@ const meEmbedRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/embeds',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(CreateArtistEmbedSchema, 'CreateArtistEmbed'),
         tags: ['channel'],
         response: openApiResponses([
           { status: 201, schema: ArtistEmbedSchema, name: 'ArtistEmbed' },
@@ -119,8 +123,10 @@ const meEmbedRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/embeds/:id',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(UpdateArtistEmbedSchema, 'UpdateArtistEmbed'),
         tags: ['channel'],
         response: openApiResponse(ArtistEmbedSchema, 'ArtistEmbed'),
       },

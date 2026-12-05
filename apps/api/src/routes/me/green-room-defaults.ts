@@ -5,9 +5,11 @@ import type { FastifyPluginAsync } from 'fastify'
 import {
   GreenRoomDefaultsSchema,
   PatchGreenRoomDefaultsSchema,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const meGreenRoomDefaultsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -39,8 +41,10 @@ const meGreenRoomDefaultsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/channel/green-room-defaults',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(PatchGreenRoomDefaultsSchema, 'PatchGreenRoomDefaults'),
         tags: ['channel'],
         response: openApiResponse(GreenRoomDefaultsSchema, 'GreenRoomDefaults'),
       },

@@ -8,6 +8,7 @@ import {
   GreenRoomSessionViewSchema,
   PatchGreenRoomSessionSchema,
   UserIdParamSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -21,6 +22,7 @@ import {
 } from '../../lib/green-room.js'
 import { userName } from '../../lib/safe-names.js'
 import { notifyGreenRoomGuest } from '../../lib/green-room-invite-notice.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const meGreenRoomRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -79,8 +81,10 @@ const meGreenRoomRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/channel/green-room',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(PatchGreenRoomSessionSchema, 'PatchGreenRoomSession'),
         tags: ['channel'],
         response: openApiResponse(GreenRoomSessionViewSchema, 'GreenRoomSession'),
       },
@@ -192,8 +196,10 @@ const meGreenRoomRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/channel/green-room/invites',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(AddGreenRoomInviteSchema, 'AddGreenRoomInvite'),
         tags: ['channel'],
         response: openApiResponses([
           { status: 201, schema: GreenRoomInviteViewSchema, name: 'GreenRoomInvite' },

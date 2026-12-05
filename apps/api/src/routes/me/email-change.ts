@@ -6,6 +6,7 @@ import {
   AuthMessageResponseSchema,
   ChangeEmailSchema,
   ConfirmEmailChangeSchema,
+  openApiBody,
   openApiResponse,
   safeDisplayName,
   securityNotice,
@@ -16,6 +17,7 @@ import { generateVerificationToken, verificationExpiresAt } from '../../lib/toke
 import { sendEmailChangeLink } from '../../lib/email.js'
 import { config } from '../../config.js'
 import { sendSecurityNotice } from '../../lib/security-email.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const meEmailChangeRoutes: FastifyPluginAsync = async (fastify) => {
   // POST /api/me/email — start moving the account to another address. Needs
@@ -24,8 +26,10 @@ const meEmailChangeRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/email',
     {
+      ...handlerValidatedBody,
       preHandler: requireSession,
       schema: {
+        body: openApiBody(ChangeEmailSchema, 'ChangeEmail'),
         tags: ['auth'],
         response: openApiResponse(AuthMessageResponseSchema, 'AuthMessage'),
       },
@@ -125,7 +129,9 @@ const meEmailChangeRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/auth/email-change/confirm',
     {
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(ConfirmEmailChangeSchema, 'ConfirmEmailChange'),
         tags: ['auth'],
         response: openApiResponse(AuthMessageResponseSchema, 'AuthMessage'),
       },

@@ -11,12 +11,14 @@ import {
   ChatSettingsResponseSchema,
   FingerprintHashParamSchema,
   IdParamSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { recordMentions } from '../../lib/mentions.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 function zodError(
   reply: { status: (n: number) => { send: (b: unknown) => unknown } },
@@ -48,8 +50,12 @@ const meChat: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/chat/settings',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
-      schema: { response: openApiResponse(ChatSettingsResponseSchema, 'ChatSettings') },
+      schema: {
+        body: openApiBody(ChatSettingsPatchSchema, 'ChatSettingsPatch'),
+        response: openApiResponse(ChatSettingsResponseSchema, 'ChatSettings'),
+      },
     },
     async (request, reply) => {
       const user = request.sessionUser!
@@ -76,8 +82,10 @@ const meChat: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/chat/announcements',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ChatAnnouncementSchema, 'ChatAnnouncement'),
         response: openApiResponses([
           { status: 201, schema: ChatAnnouncementViewSchema, name: 'ChatAnnouncementView' },
         ]),
@@ -153,8 +161,10 @@ const meChat: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/chat/ban',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ChatBanSchema, 'ChatBan'),
         response: openApiResponses([
           { status: 201, schema: ChatOkResponseSchema, name: 'ChatOkResponse' },
         ]),

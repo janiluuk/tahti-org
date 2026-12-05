@@ -11,6 +11,7 @@ import {
   UserMediaFileSchema,
   UserMediaPurgeResultSchema,
   UserMediaUnusedSchema,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
@@ -26,6 +27,7 @@ import {
   type StoredMediaObject,
 } from '../../lib/user-media-store.js'
 import { deleteImageRenditions, processStoredImage } from '../../lib/image-renditions.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const PRESIGN_TTL_SEC = 900
 
@@ -102,8 +104,10 @@ const meMediaRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/media/prepare',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ImageUploadPrepareSchema, 'ImageUploadPrepare'),
         tags: ['channel'],
         response: openApiResponse(ImageUploadPrepareResponseSchema, 'UserMediaPrepare'),
       },
@@ -127,8 +131,10 @@ const meMediaRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/media/complete',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(UserMediaCompleteSchema, 'UserMediaComplete'),
         tags: ['channel'],
         response: openApiResponse(UserMediaFileSchema, 'UserMediaComplete'),
       },

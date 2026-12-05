@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { ChannelStreamOverlayPatchSchema } from '@tahti/shared'
+import { ChannelStreamOverlayPatchSchema, openApiBody } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const meChannelStreamOverlayRoutes: FastifyPluginAsync = async (fastify) => {
   // Multistream video overlay — title/subtitle/cover baked into the RTMP
@@ -34,7 +35,13 @@ const meChannelStreamOverlayRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.patch(
     '/api/me/channel/stream-overlay',
-    { preHandler: requireAuth },
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(ChannelStreamOverlayPatchSchema, 'ChannelStreamOverlayPatch'),
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const parsed = ChannelStreamOverlayPatchSchema.safeParse(request.body)

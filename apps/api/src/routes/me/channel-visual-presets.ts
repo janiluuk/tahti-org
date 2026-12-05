@@ -7,10 +7,12 @@ import {
   ChannelVisualPresetResponseSchema,
   ChannelVisualPresetSaveSchema,
   IdParamSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 function toDto(row: {
   id: string
@@ -70,8 +72,10 @@ const meChannelVisualPresetsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/channel/visual-presets',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ChannelVisualPresetSaveSchema, 'ChannelVisualPresetSave'),
         tags: ['channel'],
         response: openApiResponse(ChannelVisualPresetResponseSchema, 'ChannelVisualPreset'),
       },

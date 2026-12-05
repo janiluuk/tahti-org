@@ -8,6 +8,7 @@ import {
   ArtistEventSchema,
   CreateArtistEventSchema,
   IdParamSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -23,6 +24,7 @@ import {
 import { queueEventSocialPosts } from '../../lib/event-social-post.js'
 import { UNKNOWN_VENUE_BODY, canAttachVenue } from '../../lib/sound-venue.js'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 async function notifyNewEvent(
   fastify: Parameters<FastifyPluginAsync>[0],
@@ -79,8 +81,10 @@ const meEventRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/events',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(CreateArtistEventSchema, 'CreateArtistEvent'),
         tags: ['channel'],
         response: openApiResponses([
           { status: 201, schema: ArtistEventSchema, name: 'ArtistEvent' },
@@ -136,8 +140,10 @@ const meEventRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/events/:id',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(UpdateArtistEventSchema, 'UpdateArtistEvent'),
         tags: ['channel'],
         response: openApiResponse(ArtistEventSchema, 'ArtistEvent'),
       },

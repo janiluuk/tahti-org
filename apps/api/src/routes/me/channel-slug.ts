@@ -9,6 +9,7 @@ import {
   ChannelSlugUpdateResponseSchema,
   ChannelSlugUpdateSchema,
   RESERVED_CHANNEL_SLUGS,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
@@ -17,6 +18,7 @@ import {
   hotRotatePreviousFields,
   clearHotRotatePreviousFields,
 } from '../../lib/ingest-credentials.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const RESERVED_SET = new Set<string>(RESERVED_CHANNEL_SLUGS)
 const SLUG_REDIRECT_GRACE_MS = 90 * 24 * 60 * 60 * 1000
@@ -87,8 +89,10 @@ const channelSlugRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/channel/slug',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ChannelSlugUpdateSchema, 'ChannelSlugUpdate'),
         tags: ['channel'],
         response: openApiResponse(ChannelSlugUpdateResponseSchema, 'ChannelSlugUpdate'),
       },

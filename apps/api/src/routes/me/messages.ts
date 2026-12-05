@@ -13,6 +13,7 @@ import {
   StartConversationResponseSchema,
   StartConversationSchema,
   UserSearchResponseSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -29,6 +30,7 @@ import {
 } from '../../lib/messaging.js'
 import { availableUserWhere } from '../../lib/listed-artist.js'
 import { withSafeName } from '../../lib/safe-names.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const meMessagesRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /api/users/search?q= — for @-mention / "message this user" autocomplete
@@ -129,8 +131,10 @@ const meMessagesRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/messages/conversations',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(StartConversationSchema, 'StartConversation'),
         tags: ['channel'],
         response: openApiResponse(StartConversationResponseSchema, 'StartConversation'),
       },
@@ -203,8 +207,10 @@ const meMessagesRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/messages/conversations/:id/messages',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(SendMessageSchema, 'SendMessage'),
         tags: ['channel'],
         response: openApiResponses([{ status: 201, schema: MessageSchema, name: 'Message' }]),
       },

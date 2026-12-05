@@ -18,6 +18,7 @@ import {
   isValidRecurrenceRule,
   liveShowEpisodeTitle,
   nextRecurrenceOccurrences,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
   scheduledShowEndAt,
@@ -30,6 +31,7 @@ import {
   syncNextBroadcast as syncNextBroadcastDb,
 } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 type LiveShowSeriesDbRow = {
   id: string
@@ -229,55 +231,65 @@ const channelScheduleRoutes: FastifyPluginAsync = async (fastify) => {
     },
   )
 
-  fastify.patch('/api/me/channel/schedule', { preHandler: requireAuth }, async (request, reply) => {
-    const user = request.sessionUser!
-    const parsed = ChannelSchedulePatchSchema.safeParse(request.body)
-    if (!parsed.success) return zodError(reply, parsed.error)
+  fastify.patch(
+    '/api/me/channel/schedule',
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(ChannelSchedulePatchSchema, 'ChannelSchedulePatch'),
+      },
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const parsed = ChannelSchedulePatchSchema.safeParse(request.body)
+      if (!parsed.success) return zodError(reply, parsed.error)
 
-    const channel = await fastify.prisma.channel.findUnique({
-      where: { userId: user.id },
-      select: { id: true },
-    })
-    if (!channel) return reply.status(404).send({ error: 'No channel' })
+      const channel = await fastify.prisma.channel.findUnique({
+        where: { userId: user.id },
+        select: { id: true },
+      })
+      if (!channel) return reply.status(404).send({ error: 'No channel' })
 
-    const data: {
-      nextBroadcastAt?: Date | null
-      nextBroadcastNote?: string | null
-      nextBroadcastShowId?: string | null
-      nextBroadcastDurationHours?: number | null
-    } = {}
-    if (parsed.data.nextBroadcastAt !== undefined) {
-      data.nextBroadcastAt = parsed.data.nextBroadcastAt
-        ? new Date(parsed.data.nextBroadcastAt)
-        : null
-    }
-    if (parsed.data.nextBroadcastNote !== undefined) {
-      data.nextBroadcastNote = parsed.data.nextBroadcastNote?.trim() || null
-    }
-    if (parsed.data.nextBroadcastShowId !== undefined) {
-      if (parsed.data.nextBroadcastShowId) {
-        const series = await fastify.prisma.liveShowSeries.findFirst({
-          where: { id: parsed.data.nextBroadcastShowId, channelId: channel.id },
-          select: { id: true },
-        })
-        if (!series) return reply.status(404).send({ error: 'Show not found' })
+      const data: {
+        nextBroadcastAt?: Date | null
+        nextBroadcastNote?: string | null
+        nextBroadcastShowId?: string | null
+        nextBroadcastDurationHours?: number | null
+      } = {}
+      if (parsed.data.nextBroadcastAt !== undefined) {
+        data.nextBroadcastAt = parsed.data.nextBroadcastAt
+          ? new Date(parsed.data.nextBroadcastAt)
+          : null
       }
-      data.nextBroadcastShowId = parsed.data.nextBroadcastShowId
-    }
-    if (parsed.data.nextBroadcastDurationHours !== undefined) {
-      data.nextBroadcastDurationHours = parsed.data.nextBroadcastDurationHours
-    }
-    if (Object.keys(data).length === 0) {
-      return reply.status(400).send({ error: 'No schedule fields to update' })
-    }
+      if (parsed.data.nextBroadcastNote !== undefined) {
+        data.nextBroadcastNote = parsed.data.nextBroadcastNote?.trim() || null
+      }
+      if (parsed.data.nextBroadcastShowId !== undefined) {
+        if (parsed.data.nextBroadcastShowId) {
+          const series = await fastify.prisma.liveShowSeries.findFirst({
+            where: { id: parsed.data.nextBroadcastShowId, channelId: channel.id },
+            select: { id: true },
+          })
+          if (!series) return reply.status(404).send({ error: 'Show not found' })
+        }
+        data.nextBroadcastShowId = parsed.data.nextBroadcastShowId
+      }
+      if (parsed.data.nextBroadcastDurationHours !== undefined) {
+        data.nextBroadcastDurationHours = parsed.data.nextBroadcastDurationHours
+      }
+      if (Object.keys(data).length === 0) {
+        return reply.status(400).send({ error: 'No schedule fields to update' })
+      }
 
-    const updated = await fastify.prisma.channel.update({
-      where: { id: channel.id },
-      data,
-      select: SCHEDULE_SELECT,
-    })
-    return reply.send(scheduleView(updated))
-  })
+      const updated = await fastify.prisma.channel.update({
+        where: { id: channel.id },
+        data,
+        select: SCHEDULE_SELECT,
+      })
+      return reply.send(scheduleView(updated))
+    },
+  )
 
   fastify.get(
     '/api/me/channel/show-series',
@@ -330,7 +342,13 @@ const channelScheduleRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/api/me/channel/show-series',
-    { preHandler: requireAuth },
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(CreateLiveShowSeriesSchema, 'CreateLiveShowSeries'),
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const parsed = CreateLiveShowSeriesSchema.safeParse(request.body)
       if (!parsed.success) return zodError(reply, parsed.error)
@@ -367,7 +385,13 @@ const channelScheduleRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.patch(
     '/api/me/channel/show-series/:seriesId',
-    { preHandler: requireAuth },
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(PatchLiveShowSeriesSchema, 'PatchLiveShowSeries'),
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const parsed = PatchLiveShowSeriesSchema.safeParse(request.body)
       if (!parsed.success) return zodError(reply, parsed.error)
@@ -410,7 +434,13 @@ const channelScheduleRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/api/me/channel/show-series/:seriesId/episodes',
-    { preHandler: requireAuth },
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(ScheduleLiveShowSchema, 'ScheduleLiveShow'),
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const parsed = ScheduleLiveShowSchema.safeParse(request.body)
       if (!parsed.success) return zodError(reply, parsed.error)
@@ -578,8 +608,12 @@ const channelScheduleRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/channel/show-series/:seriesId/live-show-episodes',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
-      schema: { response: openApiResponse(LiveShowEpisodeViewSchema, 'LiveShowEpisodeView') },
+      schema: {
+        body: openApiBody(CreateLiveShowEpisodeSchema, 'CreateLiveShowEpisode'),
+        response: openApiResponse(LiveShowEpisodeViewSchema, 'LiveShowEpisodeView'),
+      },
     },
     async (request, reply) => {
       const parsed = CreateLiveShowEpisodeSchema.safeParse(request.body)
@@ -653,8 +687,12 @@ const channelScheduleRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/channel/live-show-episodes/:id',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
-      schema: { response: openApiResponse(LiveShowEpisodeViewSchema, 'LiveShowEpisodeView') },
+      schema: {
+        body: openApiBody(PatchLiveShowEpisodeSchema, 'PatchLiveShowEpisode'),
+        response: openApiResponse(LiveShowEpisodeViewSchema, 'LiveShowEpisodeView'),
+      },
     },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
