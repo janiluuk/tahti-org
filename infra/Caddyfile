@@ -109,7 +109,12 @@ cdn.tahti.live {
 	reverse_proxy minio:9000
 	header Access-Control-Allow-Origin "*"
 	header Cross-Origin-Resource-Policy "cross-origin"
-	header Cache-Control "public, max-age=86400"
+	# Hashed image keys (originals carry a nanoid, renditions are <key>.wNNN.webp)
+	# never change in place. Everything else (waveforms, ...) keeps one day.
+	# Production edge is openresty on vimage: keep ops/cdn-cache-control.md in step.
+	@immutable_images path_regexp \.(png|jpe?g|webp)$
+	header @immutable_images Cache-Control "public, max-age=31536000, immutable"
+	header ?Cache-Control "public, max-age=86400"
 }
 
 # ── Icecast ingest ────────────────────────────────────────────────────────────
