@@ -21,6 +21,7 @@ export const IMAGE_PREFIXES = [
   'media/',
   'posts/',
   'press-kit/',
+  'public-collection-covers/',
   'releases/',
   'sound/',
 ] as const

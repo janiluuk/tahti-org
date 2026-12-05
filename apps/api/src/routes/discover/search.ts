@@ -117,6 +117,7 @@ export async function performSearch(
             name: true,
             coverUrl: true,
             coverKey: true,
+            isPublic: true,
             user: { select: { username: true, displayName: true } },
           },
         }),
