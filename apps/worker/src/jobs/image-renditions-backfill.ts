@@ -4,6 +4,7 @@
 import {
   MAX_IMAGE_BYTES,
   RENDITION_WIDTHS,
+  type RenditionWidth,
   inspectImage,
   isRenditionKey,
   renderRenditions,
@@ -37,20 +38,31 @@ export interface BackfillDeps {
 
 const storage: BackfillDeps = { list: listObjects, read: getObjectBytes, write: putObjectBytes }
 
-/** Images whose largest rendition is missing. A rendition sits next to its
- * original, so one listing of the prefix answers this without HEAD calls. */
+export interface MissingRenditions {
+  object: ListedObject
+  widths: RenditionWidth[]
+}
+
+/** Images missing at least one rendition, with the widths to make. A rendition
+ * sits next to its original, so one listing of the prefix answers this
+ * without HEAD calls. A width added to the set later is filled in the same
+ * way, without re-rendering the widths an image already has. */
 export async function imagesMissingRenditions(
   prefix: string,
   list: BackfillDeps['list'],
-): Promise<ListedObject[]> {
+): Promise<MissingRenditions[]> {
   const keys = new Set<string>()
   const originals: ListedObject[] = []
   for await (const object of list(prefix)) {
     keys.add(object.key)
     if (IMAGE_EXTENSION.test(object.key) && !isRenditionKey(object.key)) originals.push(object)
   }
-  const largest = RENDITION_WIDTHS[RENDITION_WIDTHS.length - 1]!
-  return originals.filter((object) => !keys.has(renditionKey(object.key, largest)))
+  const missing: MissingRenditions[] = []
+  for (const object of originals) {
+    const widths = RENDITION_WIDTHS.filter((width) => !keys.has(renditionKey(object.key, width)))
+    if (widths.length > 0) missing.push({ object, widths })
+  }
+  return missing
 }
 
 /** Nightly: writes renditions for images stored before uploads made them,
@@ -64,7 +76,7 @@ export async function processImageRenditionsBackfillJob(deps: BackfillDeps = sto
   let skipped = 0
   let remaining = 0
   for (const prefix of IMAGE_PREFIXES) {
-    for (const object of await imagesMissingRenditions(prefix, deps.list)) {
+    for (const { object, widths } of await imagesMissingRenditions(prefix, deps.list)) {
       if (rendered + skipped >= PER_RUN) {
         remaining += 1
         continue
@@ -80,7 +92,10 @@ export async function processImageRenditionsBackfillJob(deps: BackfillDeps = sto
         continue
       }
       try {
-        for (const { width, body } of await renderRenditions(bytes, { animated: check.animated })) {
+        for (const { width, body } of await renderRenditions(bytes, {
+          animated: check.animated,
+          widths,
+        })) {
           await deps.write(renditionKey(object.key, width), body, 'image/webp')
         }
         rendered += 1
