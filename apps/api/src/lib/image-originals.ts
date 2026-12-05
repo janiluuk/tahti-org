@@ -15,6 +15,7 @@ const OWNED_IMAGE_PREFIXES = [
   'collections',
   'media',
   'posts',
+  'public-collection-covers',
   'releases',
   'sound',
 ]

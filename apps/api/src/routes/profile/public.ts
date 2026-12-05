@@ -285,6 +285,7 @@ async function buildPublicProfile(fastify: FastifyInstance, username: string) {
           description: true,
           coverUrl: true,
           coverKey: true,
+          isPublic: true,
           isFeatured: true,
           paletteJson: true,
           colorSchemeJson: true,

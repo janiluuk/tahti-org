@@ -1,4 +1,4 @@
-version: "3.9"
+version: '3.9'
 
 # Local dev — stateful infra only.
 # Run API / web / workers with `pnpm dev` on the host (port 3000+).
@@ -15,16 +15,15 @@ version: "3.9"
 #   make dev && make dev-init-buckets
 
 services:
-
   # ── Marketing website ──────────────────────────────────────────────────────
   website:
     build:
       context: ../website
       dockerfile: Dockerfile
     ports:
-      - "${WEBSITE_PORT:-8080}:80"
+      - '${WEBSITE_PORT:-8080}:80'
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost/health"]
+      test: ['CMD', 'wget', '-qO-', 'http://localhost/health']
       interval: 10s
       timeout: 3s
       retries: 3
@@ -38,11 +37,11 @@ services:
       POSTGRES_PASSWORD: tahti_dev
       POSTGRES_DB: tahti
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - '${POSTGRES_PORT:-5432}:5432'
     volumes:
       - dev_postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U tahti -d tahti"]
+      test: ['CMD-SHELL', 'pg_isready -U tahti -d tahti']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -51,13 +50,13 @@ services:
   # ── Redis ──────────────────────────────────────────────────────────────────
   redis:
     image: redis:7-alpine
-    command: ["redis-server", "--appendonly", "yes", "--loglevel", "warning"]
+    command: ['redis-server', '--appendonly', 'yes', '--loglevel', 'warning']
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - '${REDIS_PORT:-6379}:6379'
     volumes:
       - dev_redis:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ['CMD', 'redis-cli', 'ping']
       interval: 10s
       timeout: 3s
       retries: 3
@@ -71,12 +70,12 @@ services:
       MINIO_ROOT_USER: tahti
       MINIO_ROOT_PASSWORD: tahti_dev_secret
     ports:
-      - "${MINIO_PORT:-9000}:9000"
-      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+      - '${MINIO_PORT:-9000}:9000'
+      - '${MINIO_CONSOLE_PORT:-9001}:9001'
     volumes:
       - dev_minio:/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ['CMD', 'mc', 'ready', 'local']
       interval: 10s
       timeout: 5s
       retries: 3
@@ -92,6 +91,9 @@ services:
     # aren't gated by the collection's isPublic flag, so a blanket grant would leak
     # private ("Private Vault") collection cover images. Covers are served via
     # presigned URLs instead (resolveCollectionCoverUrl in apps/api).
+    # tahti/public-collection-covers only ever receives covers of public collections
+    # (MINIO_PUBLIC_COLLECTION_COVERS=1), so it is anonymous-read and those covers
+    # are plain, cacheable URLs.
     # tahti/sound holds only sound banner images (audio is under raw/ / stream keys);
     # bannerUrl is a stable publicMediaUrl, so this prefix must be anonymous-read
     # like avatars — otherwise queue/list artwork 403s.
@@ -111,12 +113,13 @@ services:
         mc anonymous set download local/tahti/avatars &&
         mc anonymous set download local/tahti/press-kit &&
         mc anonymous set download local/tahti/posts &&
+        mc anonymous set download local/tahti/public-collection-covers &&
         mc anonymous set download local/tahti/archive &&
         mc anonymous set download local/tahti/sound &&
         (mc cors set local/tahti /minio-cors-tahti.xml || echo 'WARN: MinIO CORS not applied (CE may lack PutBucketCors)') &&
         echo 'MinIO buckets ready'
       "
-    restart: "no"
+    restart: 'no'
 
   # ── Centrifugo — WebSocket hub for live chat ──────────────────────────────
   chat:
@@ -134,9 +137,9 @@ services:
       --history_size=100
       --history_ttl=86400s
     ports:
-      - "${CHAT_PORT:-8000}:8000"
+      - '${CHAT_PORT:-8000}:8000'
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8000/health"]
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:8000/health']
       interval: 10s
       timeout: 3s
       retries: 3
@@ -150,30 +153,30 @@ services:
       ICECAST_ADMIN_USERNAME: admin
       ICECAST_PASSWORD: dev_listener
     ports:
-      - "${ICECAST_PORT:-8100}:8000"
+      - '${ICECAST_PORT:-8100}:8000'
 
   # ── nginx-RTMP — ingress for OBS / Streamlabs ─────────────────────────────
   rtmp-ingest:
     image: tiangolo/nginx-rtmp:latest
     ports:
-      - "${RTMP_PORT:-1935}:1935"
+      - '${RTMP_PORT:-1935}:1935'
 
   # ── MailHog — catches all outgoing email in dev ───────────────────────────
   mailhog:
     image: mailhog/mailhog:latest
     ports:
-      - "${MAILHOG_SMTP_PORT:-1025}:1025"   # SMTP
-      - "${MAILHOG_UI_PORT:-8025}:8025"     # Web UI
+      - '${MAILHOG_SMTP_PORT:-1025}:1025' # SMTP
+      - '${MAILHOG_UI_PORT:-8025}:8025' # Web UI
 
   # ── Prometheus — metrics collection ───────────────────────────────────────
   prometheus:
     image: prom/prometheus:latest
     command:
-      - "--config.file=/etc/prometheus/prometheus.yml"
-      - "--storage.tsdb.retention.time=7d"
-      - "--web.enable-lifecycle"
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.retention.time=7d'
+      - '--web.enable-lifecycle'
     ports:
-      - "${PROMETHEUS_PORT:-9090}:9090"
+      - '${PROMETHEUS_PORT:-9090}:9090'
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - dev_prometheus:/prometheus
