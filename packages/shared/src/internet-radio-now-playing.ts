@@ -140,10 +140,141 @@ const parseBauerFeed: Parser = (body) => {
   return title || artist ? { title: title ?? null, artist: artist ?? null } : null
 }
 
+/** The Next.js app-router pages of supla.fi (and radiorock.fi, which serves
+ * the same app) stream their server state as `self.__next_f.push([1,"…"])`
+ * chunks. The chunks are string literals of one JSON-ish document; decoding
+ * and joining them is what React does, and leaves the station's own
+ * `radio_overview` item readable. */
+function nextFlightPayload(html: string): string {
+  const chunks: string[] = []
+  for (const match of html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)) {
+    try {
+      chunks.push(JSON.parse(match[1] as string) as string)
+    } catch {
+      return ''
+    }
+  }
+  return chunks.join('')
+}
+
+/** The JSON array that starts at `key` (`"playlist":`), found by bracket
+ * matching that respects string literals; null if it is missing or cut off. */
+function jsonArrayAfter(source: string, key: string, from: number): unknown[] | null {
+  const keyAt = source.indexOf(key, from)
+  if (keyAt < 0) return null
+  const start = keyAt + key.length
+  if (source[start] !== '[') return null
+  let depth = 0
+  let inString = false
+  for (let i = start; i < source.length; i++) {
+    const ch = source[i]
+    if (inString) {
+      if (ch === '\\') i++
+      else if (ch === '"') inString = false
+    } else if (ch === '"') inString = true
+    else if (ch === '[') depth++
+    else if (ch === ']' && --depth === 0) {
+      try {
+        const parsed: unknown = JSON.parse(source.slice(start, i + 1))
+        return Array.isArray(parsed) ? parsed : null
+      } catch {
+        return null
+      }
+    }
+  }
+  return null
+}
+
+interface NelonenScheduleEntry {
+  title?: unknown
+  start_time?: unknown
+  end_time?: unknown
+}
+
+interface NelonenPlaylistEntry {
+  title?: unknown
+  start_time?: unknown
+}
+
+function timeOf(value: unknown): number {
+  return typeof value === 'string' ? Date.parse(value) : Number.NaN
+}
+
+/** Nelonen Media's Supla radio page (Radio Rock, Radio Suomipop) renders the
+ * station's `radio_overview` into its server payload: `schedule` (today's
+ * shows, with start and end) and `playlist` (played songs, newest first, as
+ * "Artist - Title"). The show is the one whose slot covers now; the song is
+ * the newest playlist entry. The component API the payload came from answers
+ * with empty lists when called directly, so the page is the source. */
+const parseNelonenRadio: Parser = (html) => {
+  const payload = nextFlightPayload(html)
+  const overview = payload.indexOf('"type":"radio_overview"')
+  if (overview < 0) return null
+  const now = Date.now()
+  const schedule = (jsonArrayAfter(payload, '"schedule":', overview) ??
+    []) as NelonenScheduleEntry[]
+  const playlist = (jsonArrayAfter(payload, '"playlist":', overview) ??
+    []) as NelonenPlaylistEntry[]
+  const show = schedule.find((entry) => {
+    return timeOf(entry?.start_time) <= now && now < timeOf(entry?.end_time)
+  })
+  const song = playlist
+    .filter((entry) => trimmedString(entry?.title))
+    .sort((a, b) => timeOf(b?.start_time) - timeOf(a?.start_time) || 0)[0]
+  const title = trimmedString(show?.title)
+  const artist = trimmedString(song?.title)?.replace(' - ', ' — ')
+  return title || artist ? { title: title ?? null, artist: artist ?? null } : null
+}
+
+/** areena.api.yle.fi — the same API Areena's radio page polls every minute
+ * for "Nyt soi" (`/v1/songs/current.json?serviceId=…`). Yle requires an
+ * app_id/app_key on it; they are read from the environment (a registered
+ * Yle developer key), never shipped in the source. Without them YleX gets no
+ * now-playing. */
+const YLE_SERVICE_IDS_BY_PAGE: Record<string, string> = {
+  'areena.yle.fi/podcastit/ohjelmat/57-japrnp7w2': 'ylex',
+  'areena.yle.fi/podcastit/ohjelmat/yle-x': 'ylex',
+  'areena.yle.fi/audio/ohjelmat/yle-x': 'ylex',
+  'yle.fi/ylex': 'ylex',
+}
+
+function envValue(name: string): string | undefined {
+  const value = typeof process === 'undefined' ? undefined : process.env[name]
+  return value?.trim() || undefined
+}
+
+function yleFeedUrl(pageUrl: URL): string | null {
+  const appId = envValue('YLE_AREENA_APP_ID')
+  const appKey = envValue('YLE_AREENA_APP_KEY')
+  const page = `${pageUrl.hostname}${pageUrl.pathname}`.replace(/\/+$/, '').toLowerCase()
+  const serviceId = YLE_SERVICE_IDS_BY_PAGE[page]
+  if (!appId || !appKey || !serviceId) return null
+  const query = new URLSearchParams({ serviceId, app_id: appId, app_key: appKey })
+  return `https://areena.api.yle.fi/v1/songs/current.json?${query.toString()}`
+}
+
+interface YleSongFeed {
+  data?: { title?: unknown; performer?: unknown } | null
+}
+
+/** `data` is absent between songs (talk, news, the quiet hours). */
+const parseYleFeed: Parser = (body) => {
+  let feed: YleSongFeed
+  try {
+    feed = JSON.parse(body) as YleSongFeed
+  } catch {
+    return null
+  }
+  const title = trimmedString(feed?.data?.title)
+  const artist = trimmedString(feed?.data?.performer)
+  return title || artist ? { title: title ?? null, artist: artist ?? null } : null
+}
+
 /** How to read one site: its programme page, and optionally a live feed
- * that is tried first because the page itself is cached or stale. */
+ * that is tried first because the page itself is cached or stale. A source
+ * without `parse` has nothing readable on the page and is feed-only. */
 export interface NowPlayingSource {
-  parse: Parser
+  parse?: Parser
   liveFeed?: { url: (pageUrl: URL, now: number) => string | null; parse: Parser }
 }
 
@@ -157,7 +288,19 @@ const bauerRadioplaySource: NowPlayingSource = {
   liveFeed: { url: bauerFeedUrl, parse: parseBauerFeed },
 }
 
+const nelonenRadioSource: NowPlayingSource = { parse: parseNelonenRadio }
+
+const yleSource: NowPlayingSource = {
+  liveFeed: { url: (pageUrl) => yleFeedUrl(pageUrl), parse: parseYleFeed },
+}
+
 const SOURCES_BY_HOST: Record<string, NowPlayingSource> = {
+  'www.radiorock.fi': nelonenRadioSource,
+  'radiorock.fi': nelonenRadioSource,
+  'www.supla.fi': nelonenRadioSource,
+  'supla.fi': nelonenRadioSource,
+  'areena.yle.fi': yleSource,
+  'yle.fi': yleSource,
   'www.radiohelsinki.fi': radioHelsinkiSource,
   'radiohelsinki.fi': radioHelsinkiSource,
   'www.radioplay.fi': bauerRadioplaySource,
@@ -166,10 +309,6 @@ const SOURCES_BY_HOST: Record<string, NowPlayingSource> = {
   'rayo.fi': bauerRadioplaySource,
 }
 
-/** Null means "no parser for this host" — a real, expected, non-error
- * outcome (most of BACKGROUND_VISUAL_PRESETS-style reserved slots here
- * too: Yle Areena needs an API key, Nelonen Media's now-playing widget is
- * client-fetched with nothing in the initial HTML — not attempted). */
 /** Sent with every programme page fetch, so a station can see who is
  * asking and where to complain. */
 export const NOW_PLAYING_USER_AGENT = 'TahtiBot/1.0 (+https://tahti.live; now-playing)'
@@ -186,6 +325,8 @@ export function disabledNowPlayingHosts(): string[] {
     .filter(Boolean)
 }
 
+/** Null means "no parser for this host" — a real, expected, non-error
+ * outcome. */
 export function parserForUrl(
   programmingUrl: string,
   disabledHosts: readonly string[] = disabledNowPlayingHosts(),
@@ -218,6 +359,7 @@ export async function fetchNowPlaying(
     const live = await fetchAndParse(feedUrl, pageUrl, source.liveFeed.parse, fetchImpl)
     if (live) return live
   }
+  if (!source.parse) return null
   return fetchAndParse(programmingUrl, pageUrl, source.parse, fetchImpl)
 }
 

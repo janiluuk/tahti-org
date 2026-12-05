@@ -5,12 +5,11 @@ import type { FastifyPluginAsync } from 'fastify'
 import {
   LovedListResponseSchema,
   TopListPeriodSchema,
-  TopListRanksResponseSchema,
   TopListResponseSchema,
   TopListSortSchema,
   openApiResponse,
 } from '@tahti/shared'
-import { buildTopList, periodSince, rankLookup } from '../../lib/top-lists.js'
+import { buildTopList, periodSince } from '../../lib/top-lists.js'
 import { buildLovedList } from '../../lib/loved-list.js'
 
 const VALID_CONTENT_TYPES = [
@@ -80,27 +79,6 @@ const topListsRoutes: FastifyPluginAsync = async (fastify) => {
 
       const entries = await buildLovedList(fastify.prisma, { contentTypes, genre, limit: 20 })
       return reply.send({ entries })
-    },
-  )
-
-  // GET /api/top-lists/ranks?ids=a,b,c — best current rank per track, for the
-  // public rank badge. Never errors on unknown/empty ids, just omits them.
-  fastify.get(
-    '/api/top-lists/ranks',
-    { schema: { response: openApiResponse(TopListRanksResponseSchema, 'TopListRanks') } },
-    async (request, reply) => {
-      const raw = (request.query as Record<string, unknown>).ids
-      const ids =
-        typeof raw === 'string'
-          ? raw
-              .split(',')
-              .map((s) => s.trim())
-              .filter(Boolean)
-              .slice(0, 100)
-          : []
-
-      const best = await rankLookup(fastify.prisma, ids)
-      return reply.send({ ranks: Object.fromEntries(best) })
     },
   )
 }

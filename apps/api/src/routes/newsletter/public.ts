@@ -10,12 +10,14 @@ import {
   TokenParamSchema,
   newsletterConfirmEmail,
   resolveEmailLocale,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
 import { sendMail } from '../../lib/email.js'
 import { config } from '../../config.js'
 import { userName } from '../../lib/safe-names.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 function zodError(
   reply: { status: (n: number) => { send: (b: unknown) => unknown } },
@@ -30,7 +32,9 @@ const newsletterPublicRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/newsletter/subscribe',
     {
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(NewsletterSubscribeSchema, 'NewsletterSubscribe'),
         tags: ['newsletter'],
         response: openApiResponse(NewsletterSubscribeStatusSchema, 'NewsletterSubscribeStatus'),
       },

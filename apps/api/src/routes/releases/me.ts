@@ -23,6 +23,7 @@ import {
   ReleaseImportBodySchema,
   ReleaseImportResultSchema,
   ReleaseVisualPatchSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -35,6 +36,7 @@ import { queueReleaseSocialPost } from '../../lib/social-post.js'
 import { auditLog } from '../../lib/audit.js'
 import { recordMentions } from '../../lib/mentions.js'
 import { presignedGetUrl } from '../../lib/minio.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 function slugify(title: string): string {
   return title
@@ -209,8 +211,10 @@ const meReleaseRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/releases',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(CreateReleaseSchema, 'CreateRelease'),
         tags: ['releases'],
         response: openApiResponses([
           { status: 201, schema: MeReleaseDetailSchema, name: 'MeReleaseDetail' },
@@ -282,8 +286,10 @@ const meReleaseRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/releases/:id',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(PatchReleaseSchema, 'PatchRelease'),
         tags: ['releases'],
         response: openApiResponse(MeReleaseDetailSchema, 'MeReleaseDetail'),
       },
@@ -476,8 +482,10 @@ const meReleaseRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/releases/import',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ReleaseImportBodySchema, 'ReleaseImportBody'),
         tags: ['releases'],
         description: 'M12: bulk import releases from CSV (one row per track)',
         response: openApiResponse(ReleaseImportResultSchema, 'ReleaseImportResult'),
@@ -549,7 +557,13 @@ const meReleaseRoutes: FastifyPluginAsync = async (fastify) => {
   // M31: PLAT-071/074 — release visual preset + color scheme
   fastify.patch(
     '/api/me/releases/:id/visual',
-    { preHandler: requireAuth },
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(ReleaseVisualPatchSchema, 'ReleaseVisualPatch'),
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(IdParamSchema, request.params)

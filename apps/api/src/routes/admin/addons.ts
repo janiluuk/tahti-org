@@ -35,6 +35,7 @@ import { notifyAuthorOfAddonReview } from '../../lib/addon-review-notice.js'
 import { requireBoard } from '../../plugins/auth.js'
 import { getObjectBuffer, presignedPutUrl } from '../../lib/minio.js'
 import { assertValidWidgetBundle, sha256Hex, toInstallUpdateData } from '../../lib/addons.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const PRESIGN_TTL_SEC = 900
 
@@ -339,7 +340,13 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
   // POST /api/admin/addons/:id/reject
   fastify.post(
     '/api/admin/addons/:id/reject',
-    { preHandler: requireBoard },
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(RejectAddonSchema, 'RejectAddon'),
+      },
+      preHandler: requireBoard,
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(AddonIdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
@@ -551,7 +558,13 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.patch(
     '/api/admin/addons/installs/:id',
-    { preHandler: requireBoard },
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(PatchAddonInstallSchema, 'PatchAddonInstall'),
+      },
+      preHandler: requireBoard,
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(AddonIdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

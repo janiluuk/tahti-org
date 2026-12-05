@@ -10,10 +10,12 @@ import {
   SUPPORT_REPLY_AUTHOR_NAME,
   TicketIdParamSchema,
   openApiResponses,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const MY_TICKETS_LIMIT = 50
 const OWN_REPLY_AUTHOR_NAME = 'You'
@@ -84,8 +86,10 @@ const mySupportTicketsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/support/tickets/:id/replies',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(MySupportTicketReplyBodySchema, 'MySupportTicketReplyBody'),
         tags: ['support'],
         description: "Add a follow-up to one of the signed-in user's support requests",
         response: openApiResponses([

@@ -1,3 +1,10 @@
+## 2026-12-05 — Last 33 OpenAPI request bodies (audit clear)
+
+`openApiBody` + `handlerValidatedBody` on the remaining Zod bodies outside
+Studio: admin add-ons, internal Icecast/RTMP/Discord/radio, newsletter,
+releases (artwork, tracks, stems, versions, smartlink), reactions, reports,
+support replies, and venues. Static gap audit: 33 → 0 undocumented Zod bodies.
+
 ## 2026-12-05 — Remaining 50 Studio OpenAPI request bodies
 
 `openApiBody` + `handlerValidatedBody` on the last 50 `/api/me` writes
