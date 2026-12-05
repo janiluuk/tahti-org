@@ -10,6 +10,7 @@ import {
   SocialOkSchema,
   SocialPostLogSchema,
   SocialSettingsViewSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
 } from '@tahti/shared'
@@ -23,6 +24,7 @@ import {
   postToBluesky,
   postToMastodon,
 } from '../../lib/social-post.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const meSocialRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -46,8 +48,10 @@ const meSocialRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.put(
     '/api/me/social/mastodon',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(MastodonConnectSchema, 'MastodonConnect'),
         tags: ['releases'],
         summary: 'Connect or update Mastodon auto-post',
         description:
@@ -117,8 +121,10 @@ const meSocialRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.put(
     '/api/me/social/bluesky',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(BlueskyConnectSchema, 'BlueskyConnect'),
         tags: ['releases'],
         summary: 'Connect or update Bluesky auto-post',
         description:
@@ -246,8 +252,10 @@ const meSocialRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/social/post',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(SocialManualPostSchema, 'SocialManualPost'),
         tags: ['releases'],
         summary: 'Queue a manual social post',
         description:

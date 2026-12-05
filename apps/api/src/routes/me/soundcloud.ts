@@ -12,6 +12,7 @@ import {
   PROVIDER_NOT_CONNECTED,
   PROVIDER_TOKEN_EXPIRED,
   openApiRedirectResponse,
+  openApiBody,
   openApiResponse,
   openApiResponses,
 } from '@tahti/shared'
@@ -27,6 +28,7 @@ import {
   type ScTrack,
 } from '../../lib/soundcloud-api.js'
 import { parseSoundcloudUsername } from '../../lib/soundcloud-username.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const OAUTH_STATE_MAX_AGE_SEC = 600
 const SOUNDCLOUD_AUTHORIZE_URL = 'https://soundcloud.com/connect'
@@ -374,8 +376,10 @@ const soundcloudRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/soundcloud/import',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(SoundcloudImportRequestSchema, 'SoundcloudImportRequest'),
         tags: ['imports'],
         summary: 'Queue SoundCloud tracks for import',
         description:

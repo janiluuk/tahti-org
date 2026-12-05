@@ -7,6 +7,7 @@ import {
   MetaStreamOptSchema,
   ProfileFieldsSchema,
   ProfilePatchSchema,
+  openApiBody,
   openApiResponse,
   parseAvatarTheme,
   parseLinkPageConfig,
@@ -20,6 +21,7 @@ import { mergeLinkPagePatch, sanitizeLinkPageConfig } from '../../lib/link-page.
 import { recordMentions } from '../../lib/mentions.js'
 import { putObjectText } from '../../lib/minio.js'
 import { publicMediaUrl } from '../../lib/public-media-url.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 function zodError(
   reply: { status: (n: number) => { send: (b: unknown) => unknown } },
@@ -177,8 +179,10 @@ const meProfileRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/profile',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ProfilePatchSchema, 'ProfilePatch'),
         tags: ['channel'],
         response: openApiResponse(ProfileFieldsSchema, 'ProfileFields'),
       },
@@ -343,8 +347,10 @@ const meProfileRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/channel/meta-stream',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(MetaStreamOptSchema, 'MetaStreamOpt'),
         tags: ['channel'],
         response: openApiResponse(MetaStreamOptResponseSchema, 'MetaStreamOpt'),
       },

@@ -5,18 +5,22 @@ import type { FastifyPluginAsync } from 'fastify'
 import {
   SuggestPlaylistBodySchema,
   SuggestedPlaylistSchema,
+  openApiBody,
   openApiResponse,
   suggestMixOrder,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { effectiveBpm, effectiveKey } from '../../lib/sound-metadata.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const meSoundSuggestPlaylistRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/sound/suggest-playlist',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(SuggestPlaylistBodySchema, 'SuggestPlaylistBody'),
         tags: ['channel'],
         summary: 'Put your sounds in mix order',
         description:

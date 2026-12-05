@@ -6,6 +6,7 @@ import {
   ChannelProgrammePatchSchema,
   ChannelProgrammePromoteSchema,
   ChannelProgrammeViewSchema,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
@@ -14,6 +15,7 @@ import {
   fetchProgrammeView,
   promoteReleaseTrackToProgramme,
 } from '../../lib/programme.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const meProgrammeRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -41,8 +43,10 @@ const meProgrammeRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/channel/programme',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ChannelProgrammePatchSchema, 'ChannelProgrammePatch'),
         tags: ['channel'],
         response: openApiResponse(ChannelProgrammeViewSchema, 'ChannelProgramme'),
       },
@@ -83,8 +87,10 @@ const meProgrammeRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/channel/programme/library',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ChannelProgrammePromoteSchema, 'ChannelProgrammePromote'),
         tags: ['channel'],
         description: 'M33: add a release track to the 24/7 rotation',
         response: openApiResponse(ChannelProgrammeViewSchema, 'ChannelProgramme'),

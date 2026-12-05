@@ -424,7 +424,7 @@ jobs:
       - name: Start API server
         working-directory: apps/api
         run: |
-          pnpm exec tsx src/index.ts &
+          pnpm exec tsx src/index.ts > /tmp/tahti-api.log 2>&1 &
           echo $! > /tmp/tahti-api.pid
 
       - name: Wait for API health
@@ -436,6 +436,9 @@ jobs:
             sleep 1
           done
           echo "::error::API did not become healthy"
+          echo "::group::API server log"
+          cat /tmp/tahti-api.log || true
+          echo "::endgroup::"
           exit 1
 
       - name: Run vital flows e2e
@@ -517,7 +520,7 @@ jobs:
       - name: Start API server
         working-directory: apps/api
         run: |
-          pnpm exec tsx src/index.ts &
+          pnpm exec tsx src/index.ts > /tmp/tahti-api-journey.log 2>&1 &
           echo $! > /tmp/tahti-api-journey.pid
 
       - name: Wait for API health
@@ -529,6 +532,9 @@ jobs:
             sleep 1
           done
           echo "::error::API did not become healthy"
+          echo "::group::API server log"
+          cat /tmp/tahti-api-journey.log || true
+          echo "::endgroup::"
           exit 1
 
       - name: Run user journey e2e (API)

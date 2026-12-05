@@ -7,6 +7,7 @@ import {
   ChangePasswordSchema,
   SetPasswordSchema,
   openApiNoContentResponse,
+  openApiBody,
   openApiResponse,
   safeDisplayName,
   securityNotice,
@@ -15,6 +16,7 @@ import { requireSession } from '../../plugins/auth.js'
 import { hashPassword, verifyPassword } from '../../lib/password.js'
 import { revokeOtherSessions } from '../../lib/session.js'
 import { sendSecurityNotice } from '../../lib/security-email.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const mePasswordRoutes: FastifyPluginAsync = async (fastify) => {
   // POST /api/me/password — change the password while signed in. Needs the
@@ -23,8 +25,10 @@ const mePasswordRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/password',
     {
+      ...handlerValidatedBody,
       preHandler: requireSession,
       schema: {
+        body: openApiBody(ChangePasswordSchema, 'ChangePassword'),
         tags: ['auth'],
         response: openApiResponse(AuthMessageResponseSchema, 'AuthMessage'),
       },
@@ -77,8 +81,10 @@ const mePasswordRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/password/set',
     {
+      ...handlerValidatedBody,
       preHandler: requireSession,
       schema: {
+        body: openApiBody(SetPasswordSchema, 'SetPassword'),
         tags: ['auth'],
         summary: 'Set a first password',
         description:

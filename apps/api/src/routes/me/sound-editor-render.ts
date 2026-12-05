@@ -10,6 +10,7 @@ import {
   SoundEditorCreateClipResponseSchema,
   SoundEditorCreateClipSchema,
   IdParamSchema,
+  openApiBody,
   openApiResponses,
   parseRouteParams,
 } from '@tahti/shared'
@@ -23,6 +24,7 @@ import {
   MAX_CONCURRENT_EDITOR_JOBS,
   ownedItem,
 } from './sound-editor-helpers.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const meSoundEditorRenderRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
@@ -49,8 +51,10 @@ const meSoundEditorRenderRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/sound/:id/editor/render',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(SoundEditListRenderSchema, 'SoundEditListRender'),
         tags: ['channel'],
         description: 'Pro editor v3: server-side render of EditList via native ffmpeg (Render B)',
         response: openApiResponses([
@@ -156,8 +160,10 @@ const meSoundEditorRenderRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/sound/:id/editor/create-clip',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(SoundEditorCreateClipSchema, 'SoundEditorCreateClip'),
         tags: ['channel'],
         description:
           'Cut a short announcement clip (max 60s) from an sound track for radio station IDs',

@@ -8,6 +8,7 @@ import {
   SocialSettingsViewSchema,
   TwitterSocialPatchSchema,
   openApiRedirectResponse,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
@@ -22,6 +23,7 @@ import {
   generateTwitterPkce,
   postToTwitter,
 } from '../../lib/twitter-oauth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const OAUTH_STATE_TTL_SEC = 600
 
@@ -129,8 +131,10 @@ const socialTwitterRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/social/twitter',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(TwitterSocialPatchSchema, 'TwitterSocialPatch'),
         tags: ['releases'],
         summary: 'Update Twitter auto-post settings',
         description:

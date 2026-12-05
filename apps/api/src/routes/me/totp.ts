@@ -8,6 +8,7 @@ import {
   TotpDisableSchema,
   TotpSetupResponseSchema,
   TotpStatusResponseSchema,
+  openApiBody,
   openApiResponse,
   safeDisplayName,
   securityNotice,
@@ -18,6 +19,7 @@ import { generateTotpSecret, totpUri, verifyTotpCode } from '../../lib/totp.js'
 import { encryptTotpSecret, decryptTotpSecret } from '../../lib/totp-secret-enc.js'
 import { generateBackupCodes } from '../../lib/totp-backup-codes.js'
 import { sendSecurityNotice } from '../../lib/security-email.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 function zodError(
   reply: { status: (n: number) => { send: (b: unknown) => unknown } },
@@ -65,8 +67,10 @@ const meTotpRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/totp/confirm',
     {
+      ...handlerValidatedBody,
       preHandler: requireSession,
       schema: {
+        body: openApiBody(TotpConfirmSchema, 'TotpConfirm'),
         tags: ['auth'],
         response: openApiResponse(TotpConfirmResponseSchema, 'TotpConfirm'),
       },
@@ -119,7 +123,14 @@ const meTotpRoutes: FastifyPluginAsync = async (fastify) => {
   // POST /api/me/totp/disable { password }
   fastify.post(
     '/api/me/totp/disable',
-    { preHandler: requireSession, schema: { tags: ['auth'] } },
+    {
+      ...handlerValidatedBody,
+      preHandler: requireSession,
+      schema: {
+        body: openApiBody(TotpDisableSchema, 'TotpDisable'),
+        tags: ['auth'],
+      },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const parsed = TotpDisableSchema.safeParse(request.body)

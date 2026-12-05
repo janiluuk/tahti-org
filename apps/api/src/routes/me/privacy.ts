@@ -11,6 +11,7 @@ import {
   PressKitSchema,
   PublicPressKitImageListSchema,
   UsernameParamSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -20,6 +21,7 @@ import { buildPressKit, formatPressKitText } from '../../lib/press-kit.js'
 import { buildActivityExport } from '../../lib/data-export.js'
 import { getObjectStream } from '../../lib/minio.js'
 import { publicMediaUrl } from '../../lib/public-media-url.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const mePrivacyRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -146,8 +148,10 @@ const mePrivacyRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/account/deletion-request',
     {
+      ...handlerValidatedBody,
       preHandler: requireSession,
       schema: {
+        body: openApiBody(AccountDeletionRequestSchema, 'AccountDeletionRequest'),
         tags: ['channel'],
         description: 'M19: request account deletion (creates support ticket for board review)',
         response: openApiResponses([

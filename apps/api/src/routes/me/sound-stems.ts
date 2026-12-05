@@ -7,12 +7,14 @@ import {
   SoundStemsResponseSchema,
   IdParamSchema,
   RequestStemsSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { presignedGetUrl } from '../../lib/minio.js'
 import { enqueueSeparateStems } from '../../lib/queue.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const STEM_FIELD_LABELS: Record<string, string> = {
   vocalsKey: 'Vocals',
@@ -112,8 +114,10 @@ const meSoundStemsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/sound/:id/stems/render',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(RequestStemsSchema, 'RequestStems'),
         tags: ['channel'],
         description: 'Kick off (or re-check) UVR5-family stem separation for this track',
       },

@@ -6,9 +6,11 @@ import {
   CreateRadioStationSuggestionSchema,
   MAX_PENDING_RADIO_STATION_SUGGESTIONS,
   RadioStationSuggestionCreatedSchema,
+  openApiBody,
   openApiResponses,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 /** Listeners suggest internet radio stations for the board-curated presets
  * (Tahti Player: Add-ons → Radio → Suggest a station). */
@@ -16,8 +18,10 @@ const meRadioStationSuggestionRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/radio-station-suggestions',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(CreateRadioStationSuggestionSchema, 'CreateRadioStationSuggestion'),
         tags: ['internet-radio'],
         description: 'Suggest an internet radio station for the board to review',
         response: openApiResponses([
