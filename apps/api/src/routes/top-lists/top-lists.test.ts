@@ -208,18 +208,6 @@ describe('/api/top-lists', () => {
     expect(noneRes.json().entries).toEqual([])
   })
 
-  it('rank lookup returns the best rank for tracks that place', async () => {
-    const res = await app.inject({
-      method: 'GET',
-      url: `/api/top-lists/ranks?ids=${popularId},${quietId},unknown-id`,
-    })
-    expect(res.statusCode).toBe(200)
-    const ranks = res.json().ranks
-    expect(ranks[popularId]).toBe(1)
-    expect(ranks[quietId]).toBeGreaterThan(1)
-    expect(ranks['unknown-id']).toBeUndefined()
-  })
-
   it('admin top-lists requires board auth', async () => {
     const anon = await app.inject({
       method: 'GET',

@@ -42,10 +42,6 @@ export const TopListsByDimensionResponseSchema = z.object({
   excludedUsernames: z.array(z.string()).optional(),
 })
 
-export const TopListRanksResponseSchema = z.object({
-  ranks: z.record(z.string(), z.number().int()),
-})
-
 export const TopListsOptOutPatchSchema = z.object({ topListsOptOut: z.boolean() })
 export const TopListsOptOutResponseSchema = z.object({ topListsOptOut: z.boolean() })
 

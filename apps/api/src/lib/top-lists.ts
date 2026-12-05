@@ -240,29 +240,3 @@ export async function buildTopListsByDimension(
       .sort((a, b) => (b.entries[0]?.listens ?? 0) - (a.entries[0]?.listens ?? 0))
   })
 }
-
-/** Best (lowest) 1-based rank for each requested track across the two lists
- * the public rank badge cares about — this month's top 50, and all-time's
- * top 50 — or undefined if it doesn't place in either. */
-export async function rankLookup(
-  prisma: PrismaClient,
-  soundIds: string[],
-): Promise<Map<string, number>> {
-  if (soundIds.length === 0) return new Map()
-
-  const [monthList, allTimeList] = await Promise.all([
-    buildTopList(prisma, { since: periodSince('month'), limit: 50 }),
-    buildTopList(prisma, { limit: 50 }),
-  ])
-
-  const best = new Map<string, number>()
-  for (const list of [monthList, allTimeList]) {
-    list.forEach((entry, i) => {
-      if (!soundIds.includes(entry.soundId)) return
-      const rank = i + 1
-      const existing = best.get(entry.soundId)
-      if (existing === undefined || rank < existing) best.set(entry.soundId, rank)
-    })
-  }
-  return best
-}
