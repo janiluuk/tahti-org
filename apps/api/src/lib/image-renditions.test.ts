@@ -25,7 +25,7 @@ const ONE_PIXEL_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
 )
-const RENDITIONS = ['a.png.w256.webp', 'a.png.w640.webp', 'a.png.w1280.webp']
+const RENDITIONS = ['a.png.w256.webp', 'a.png.w384.webp', 'a.png.w640.webp', 'a.png.w1280.webp']
 
 describe('processStoredImage', () => {
   beforeEach(() => objects.clear())

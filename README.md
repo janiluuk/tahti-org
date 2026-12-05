@@ -117,7 +117,7 @@ The web client lives in [tahti-player](https://github.com/janiluuk/tahti-player)
 ### Media delivery
 
 - **Uploads** go straight to MinIO through presigned multipart URLs. The API never proxies audio bytes.
-- **Images** are checked on upload (25 MB, pixel-count cap, must really be an image) and re-encoded to 256, 640 and 1280 px WebP copies stored beside the original as `<key>.w<width>.webp` ([`packages/images`](packages/images)). Clients pick the size that fits; the `image-renditions-backfill` job fills in older images.
+- **Images** are checked on upload (25 MB, pixel-count cap, must really be an image) and re-encoded to 256, 384, 640 and 1280 px WebP copies stored beside the original as `<key>.w<width>.webp` ([`packages/images`](packages/images)). Clients pick the size that fits; the `image-renditions-backfill` job fills in older images.
 - **Audio** is transcoded asynchronously: uploads sit in `PROCESSING`, then flip to `READY`. Streaming copies are AAC and MP3 192 behind an HLS master playlist so the player picks per listener. Lossless originals can be written through to R2 (latest four versions per track) when configured.
 - **Live HLS**: Liquidsoap writes segments to a local volume; `hls-minio-sync` mirrors them into MinIO `hls-live`, and `hls-live-prune` expires them. Private and preview broadcasts are hidden by not publishing the playlist URL, not by storage auth.
 - **Listener numbers** come from the edge: `worker-edge-log` tails the HLS access log and keeps per-channel egress bytes, hashed unique listeners and country counts in Redis. Nothing is sent to a third party.

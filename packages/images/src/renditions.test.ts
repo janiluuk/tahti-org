@@ -20,6 +20,7 @@ describe('rendition keys', () => {
     expect(renditionKey('avatars/me/a.jpg', 256)).toBe('avatars/me/a.jpg.w256.webp')
     expect(renditionKeys('x.png')).toEqual([
       'x.png.w256.webp',
+      'x.png.w384.webp',
       'x.png.w640.webp',
       'x.png.w1280.webp',
     ])
@@ -89,9 +90,18 @@ describe('renderRenditions', () => {
     )
     expect(sizes).toEqual([
       [256, 'webp', 256, 85],
+      [384, 'webp', 384, 128],
       [640, 'webp', 640, 213],
       [1280, 'webp', 900, 300],
     ])
+  })
+
+  it('renders only the requested widths', async () => {
+    const renditions = await renderRenditions(await solid(900, 300).jpeg().toBuffer(), {
+      animated: false,
+      widths: [384],
+    })
+    expect(renditions.map(({ width }) => width)).toEqual([384])
   })
 
   it('keeps animation', async () => {

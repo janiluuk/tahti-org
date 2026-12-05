@@ -6,7 +6,7 @@ import sharp from 'sharp'
 /** Widths every stored raster image is re-encoded to. Clients build the
  * rendition URL from the original URL with {@link renditionKey}, so this list
  * is part of the public contract with tahti-web. */
-export const RENDITION_WIDTHS = [256, 640, 1280] as const
+export const RENDITION_WIDTHS = [256, 384, 640, 1280] as const
 export type RenditionWidth = (typeof RENDITION_WIDTHS)[number]
 
 export const MAX_IMAGE_BYTES = 25 * 1024 * 1024
@@ -78,13 +78,14 @@ export interface Rendition {
 
 /** WebP copies at every {@link RENDITION_WIDTHS} width. Smaller sources are
  * never upscaled, so every width always exists and clients need no list of
- * which ones were made. Animation is kept. */
+ * which ones were made. `widths` limits the set, e.g. to the ones a backfill
+ * found missing. Animation is kept. */
 export async function renderRenditions(
   bytes: Buffer,
-  options: { animated: boolean },
+  options: { animated: boolean; widths?: readonly RenditionWidth[] },
 ): Promise<Rendition[]> {
   const renditions: Rendition[] = []
-  for (const width of RENDITION_WIDTHS) {
+  for (const width of options.widths ?? RENDITION_WIDTHS) {
     let pipeline = sharp(bytes, {
       animated: options.animated,
       limitInputPixels: MAX_IMAGE_PIXELS,
