@@ -49,6 +49,10 @@ blue "Setting public-read on covers/ (artwork, avatars — public assets)"
 mc anonymous set download tahti/covers
 green "covers: public-read"
 
+blue "Setting public-read on tahti/public-collection-covers (covers of public collections only)"
+mc anonymous set download tahti/tahti/public-collection-covers
+green "public-collection-covers: public-read"
+
 # Browser crop editor uploads originals/ via presigned PUT against the tahti
 # bucket — MinIO CORS is bucket-scoped (not prefix-scoped). mc expects S3 XML.
 # MinIO CE may reject PutBucketCors ("not implemented"); do not fail the rest.

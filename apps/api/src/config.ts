@@ -206,6 +206,10 @@ export const config = {
     backupsBucket: process.env.MINIO_BACKUPS_BUCKET ?? 'backups',
     backupsPgPrefix: process.env.MINIO_BACKUPS_PG_PREFIX ?? 'pg/',
     publicEndpoint: process.env.MINIO_PUBLIC_ENDPOINT ?? 'http://localhost:9000',
+    /** New covers of public collections upload under `public-collection-covers/` and are
+     * served as plain public URLs. Turn on only once that prefix is anonymous-read
+     * (infra compose grants it). Off: every cover is presigned as before. */
+    publicCollectionCovers: process.env.MINIO_PUBLIC_COLLECTION_COVERS === '1',
   },
   // Cloudflare R2 — long-term per-user quota'd storage (see [[hosting-decisions]]:
   // approved 2026-07-29 as an exception to the no-Cloudflare policy, specifically

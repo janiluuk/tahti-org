@@ -15,12 +15,17 @@ import {
   parseRouteParams,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
-import { presignedGetUrl, presignedPutUrl } from '../../lib/minio.js'
+import { presignedPutUrl } from '../../lib/minio.js'
+import {
+  collectionCoverUploadPrefix,
+  collectionCoverUploadPrefixes,
+  isPubliclyServedCoverKey,
+  PUBLIC_COLLECTION_COVER_PREFIX,
+  resolveCollectionCoverUrl,
+} from '../../lib/collection-cover.js'
 import { extFromMime, fetchImageFromUrl } from '../../lib/fetch-image-url.js'
 import { refreshCollectionCoverPalette } from '../../lib/collection-palette.js'
 import { processStoredImage, storeFetchedImage } from '../../lib/image-renditions.js'
-
-const COVER_PRESIGN_SEC = 3600
 
 const PRESIGN_TTL_SEC = 900
 
@@ -28,7 +33,7 @@ const collectionCoverRoutes: FastifyPluginAsync = async (fastify) => {
   async function ownedCollection(userId: string, slug: string) {
     return fastify.prisma.collection.findFirst({
       where: { slug, userId },
-      select: { id: true, slug: true, user: { select: { username: true } } },
+      select: { id: true, slug: true, isPublic: true, user: { select: { username: true } } },
     })
   }
 
@@ -55,7 +60,7 @@ const collectionCoverRoutes: FastifyPluginAsync = async (fastify) => {
       if (!col) return reply.status(404).send({ error: 'Collection not found' })
 
       const ext = parsed.data.filename.includes('.') ? parsed.data.filename.split('.').pop() : 'jpg'
-      const uploadKey = `collections/${col.user.username}/${col.slug}/cover-${nanoid(8)}.${ext}`
+      const uploadKey = `${collectionCoverUploadPrefix(col.user.username, col.slug, col.isPublic)}cover-${nanoid(8)}.${ext}`
       const uploadUrl = await presignedPutUrl(uploadKey, parsed.data.contentType, PRESIGN_TTL_SEC)
       const expiresAt = new Date(Date.now() + PRESIGN_TTL_SEC * 1000).toISOString()
 
@@ -85,8 +90,11 @@ const collectionCoverRoutes: FastifyPluginAsync = async (fastify) => {
       const col = await ownedCollection(user.id, routeParams.slug)
       if (!col) return reply.status(404).send({ error: 'Collection not found' })
 
-      const prefix = `collections/${col.user.username}/${col.slug}/`
-      if (!parsed.data.uploadKey.startsWith(prefix)) {
+      const owned = collectionCoverUploadPrefixes(col.user.username, col.slug).some((prefix) =>
+        parsed.data.uploadKey.startsWith(prefix),
+      )
+      const publicKey = parsed.data.uploadKey.startsWith(PUBLIC_COLLECTION_COVER_PREFIX)
+      if (!owned || (publicKey && !isPubliclyServedCoverKey(parsed.data.uploadKey, col.isPublic))) {
         return reply.status(403).send({ error: 'Upload does not belong to this collection' })
       }
 
@@ -100,7 +108,11 @@ const collectionCoverRoutes: FastifyPluginAsync = async (fastify) => {
         where: { collectionId: col.id },
         data: { coverKey: parsed.data.uploadKey, coverUrl: null },
       })
-      const url = await presignedGetUrl(parsed.data.uploadKey, COVER_PRESIGN_SEC)
+      const url = await resolveCollectionCoverUrl({
+        coverKey: parsed.data.uploadKey,
+        coverUrl: null,
+        isPublic: col.isPublic,
+      }).then((resolved) => resolved!)
       refreshCollectionCoverPalette(fastify.prisma, col.id, url)
       return reply.send({ url })
     },
@@ -131,7 +143,7 @@ const collectionCoverRoutes: FastifyPluginAsync = async (fastify) => {
       const fetched = await fetchImageFromUrl(parsed.data.sourceUrl)
       if (!fetched.ok) return reply.status(422).send({ error: fetched.error })
 
-      const uploadKey = `collections/${col.user.username}/${col.slug}/cover-${nanoid(8)}.${extFromMime(fetched.contentType)}`
+      const uploadKey = `${collectionCoverUploadPrefix(col.user.username, col.slug, col.isPublic)}cover-${nanoid(8)}.${extFromMime(fetched.contentType)}`
       const stored = await storeFetchedImage(
         uploadKey,
         fetched.bytes,
@@ -148,7 +160,11 @@ const collectionCoverRoutes: FastifyPluginAsync = async (fastify) => {
         where: { collectionId: col.id },
         data: { coverKey: uploadKey, coverUrl: null },
       })
-      const url = await presignedGetUrl(uploadKey, COVER_PRESIGN_SEC)
+      const url = await resolveCollectionCoverUrl({
+        coverKey: uploadKey,
+        coverUrl: null,
+        isPublic: col.isPublic,
+      }).then((resolved) => resolved!)
       refreshCollectionCoverPalette(fastify.prisma, col.id, url)
       return reply.send({ url })
     },
