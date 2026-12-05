@@ -25,7 +25,7 @@ const ONE_PIXEL_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
 )
-const RENDITIONS = ['a.png.w256.webp', 'a.png.w640.webp', 'a.png.w1280.webp']
+const RENDITIONS = ['a.png.w256.webp', 'a.png.w384.webp', 'a.png.w640.webp', 'a.png.w1280.webp']
 
 describe('processStoredImage', () => {
   beforeEach(() => objects.clear())
@@ -59,7 +59,7 @@ describe('storeFetchedImage', () => {
 
   it('stores the image and its renditions', async () => {
     expect(await storeFetchedImage('a.png', ONE_PIXEL_PNG, 'image/png')).toEqual({ ok: true })
-    expect(objects.size).toBe(4)
+    expect(objects.size).toBe(5)
   })
 
   it('stores nothing when the bytes are not an image', async () => {
