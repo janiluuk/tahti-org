@@ -28,6 +28,7 @@ One file per in-progress task. When a task ships, fold it into
 | partial | [worker-lane-mismatch-minio-cleanup.md](worker-lane-mismatch-minio-cleanup.md)         | Worker lane-mismatch fix + MinIO storage cleanup, applied live on prod; redeploy pending                                                                                                                       |
 | partial | [next-40-org-slices.md](next-40-org-slices.md)                                         | Next 40 org slices; OpenAPI/TestContext/private-HLS spike moved to next-30b; left: retention worker, e2e screenshots, prod MinIO asserts |
 | partial | [next-30b-org-slices.md](next-30b-org-slices.md)                                       | Next 30b org: OpenAPI gap audit + posts bodies, TestContext, private HLS spike, chart exclusions; left: player map follow-ups |
+| partial | [cdn-cache-control.md](cdn-cache-control.md) | cdn.tahti.live immutable Cache-Control for hashed images: Caddyfile + assert script shipped; left: apply on vimage openresty and run the assert |
 
 ## Roadmap & planning (broader than a single task)
 
