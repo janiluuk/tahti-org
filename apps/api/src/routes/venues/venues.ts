@@ -13,6 +13,7 @@ import {
   VenueCalendarQuerySchema,
   VenueDirectoryListSchema,
   VenuePublicProfileSchema,
+  openApiBody,
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
@@ -20,6 +21,7 @@ import { restrictionErrorMessage } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
 import { trackArtistName } from '../../lib/safe-names.js'
 import { notifyVenueOwnerOfShow } from '@tahti/db'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const VENUE_RECORDINGS_LIMIT = 24
 
@@ -225,40 +227,56 @@ const venueRoutes: FastifyPluginAsync = async (fastify) => {
   })
 
   // POST /api/v1/venues — create venue (auth required, unverified until board approves)
-  fastify.post('/api/v1/venues', { preHandler: requireAuth }, async (request, reply) => {
-    const user = request.sessionUser!
-    const parsed = CreateVenueSchema.safeParse(request.body)
-    if (!parsed.success) return zodError(reply, parsed.error)
-    const body = parsed.data
-
-    const existing = await fastify.prisma.venue.findUnique({ where: { slug: body.slug } })
-    if (existing) return reply.status(409).send({ error: 'Slug already taken' })
-
-    const venue = await fastify.prisma.venue.create({
-      data: {
-        slug: body.slug,
-        name: body.name,
-        address: body.address,
-        city: body.city,
-        countryCode: body.countryCode ?? 'FI',
-        description: body.description?.trim() || null,
-        capacity: body.capacity ?? null,
-        latitude: body.latitude ?? null,
-        longitude: body.longitude ?? null,
-        photos: body.photos ?? [],
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        externalLinks: (body.externalLinks ?? null) as any,
-        createdBy: user.id,
+  fastify.post(
+    '/api/v1/venues',
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(CreateVenueSchema, 'CreateVenue'),
       },
-    })
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const parsed = CreateVenueSchema.safeParse(request.body)
+      if (!parsed.success) return zodError(reply, parsed.error)
+      const body = parsed.data
 
-    return reply.status(201).send(venue)
-  })
+      const existing = await fastify.prisma.venue.findUnique({ where: { slug: body.slug } })
+      if (existing) return reply.status(409).send({ error: 'Slug already taken' })
+
+      const venue = await fastify.prisma.venue.create({
+        data: {
+          slug: body.slug,
+          name: body.name,
+          address: body.address,
+          city: body.city,
+          countryCode: body.countryCode ?? 'FI',
+          description: body.description?.trim() || null,
+          capacity: body.capacity ?? null,
+          latitude: body.latitude ?? null,
+          longitude: body.longitude ?? null,
+          photos: body.photos ?? [],
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          externalLinks: (body.externalLinks ?? null) as any,
+          createdBy: user.id,
+        },
+      })
+
+      return reply.status(201).send(venue)
+    },
+  )
 
   // POST /api/v1/venues/:slug/broadcasts — add a broadcast event
   fastify.post(
     '/api/v1/venues/:slug/broadcasts',
-    { preHandler: requireAuth },
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(CreateVenueBroadcastSchema, 'CreateVenueBroadcast'),
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const bookingBanError = await restrictionErrorMessage(
@@ -315,44 +333,60 @@ const venueRoutes: FastifyPluginAsync = async (fastify) => {
   )
 
   // PATCH /api/v1/venues/:slug — update venue profile (owner only)
-  fastify.patch('/api/v1/venues/:slug', { preHandler: requireAuth }, async (request, reply) => {
-    const user = request.sessionUser!
-    const routeParams = parseRouteParams(SlugParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
-    const parsed = PatchVenueSchema.safeParse(request.body)
-    if (!parsed.success) return zodError(reply, parsed.error)
-    const body = parsed.data
+  fastify.patch(
+    '/api/v1/venues/:slug',
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(PatchVenueSchema, 'PatchVenue'),
+      },
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const routeParams = parseRouteParams(SlugParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+      const parsed = PatchVenueSchema.safeParse(request.body)
+      if (!parsed.success) return zodError(reply, parsed.error)
+      const body = parsed.data
 
-    const venue = await fastify.prisma.venue.findUnique({
-      where: { slug: routeParams.slug },
-    })
-    if (!venue) return reply.status(404).send({ error: 'Venue not found' })
-    if (venue.createdBy !== user.id) return reply.status(403).send({ error: 'Forbidden' })
+      const venue = await fastify.prisma.venue.findUnique({
+        where: { slug: routeParams.slug },
+      })
+      if (!venue) return reply.status(404).send({ error: 'Venue not found' })
+      if (venue.createdBy !== user.id) return reply.status(403).send({ error: 'Forbidden' })
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const data: Record<string, any> = {}
-    if (body.name !== undefined) data.name = body.name
-    if (body.address !== undefined) data.address = body.address
-    if (body.city !== undefined) data.city = body.city
-    if (body.countryCode !== undefined) data.countryCode = body.countryCode
-    if (body.description !== undefined) data.description = body.description
-    if (body.capacity !== undefined) data.capacity = body.capacity
-    if (body.latitude !== undefined) data.latitude = body.latitude
-    if (body.longitude !== undefined) data.longitude = body.longitude
-    if (body.externalLinks !== undefined) data.externalLinks = body.externalLinks
-    if (body.photos !== undefined) data.photos = body.photos
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data: Record<string, any> = {}
+      if (body.name !== undefined) data.name = body.name
+      if (body.address !== undefined) data.address = body.address
+      if (body.city !== undefined) data.city = body.city
+      if (body.countryCode !== undefined) data.countryCode = body.countryCode
+      if (body.description !== undefined) data.description = body.description
+      if (body.capacity !== undefined) data.capacity = body.capacity
+      if (body.latitude !== undefined) data.latitude = body.latitude
+      if (body.longitude !== undefined) data.longitude = body.longitude
+      if (body.externalLinks !== undefined) data.externalLinks = body.externalLinks
+      if (body.photos !== undefined) data.photos = body.photos
 
-    const updated = await fastify.prisma.venue.update({
-      where: { slug: routeParams.slug },
-      data,
-    })
-    return reply.send(updated)
-  })
+      const updated = await fastify.prisma.venue.update({
+        where: { slug: routeParams.slug },
+        data,
+      })
+      return reply.send(updated)
+    },
+  )
 
   // PATCH /api/v1/venues/:slug/broadcasts/:broadcastId — update broadcast
   fastify.patch(
     '/api/v1/venues/:slug/broadcasts/:broadcastId',
-    { preHandler: requireAuth },
+    {
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(PatchVenueBroadcastSchema, 'PatchVenueBroadcast'),
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const params = request.params as { slug: string; broadcastId: string }

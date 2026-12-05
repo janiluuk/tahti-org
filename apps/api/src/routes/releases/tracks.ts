@@ -14,6 +14,7 @@ import {
   ReleaseTrackUploadSchema,
   ReleaseTrackUploadUrlSchema,
   ReleaseTrackViewSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
   parseRouteParams,
@@ -23,6 +24,7 @@ import { restrictionErrorMessage } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
 import { presignedPutUrl, presignedGetUrl } from '../../lib/minio.js'
 import { mediaQueue, runFingerprintReleaseTrack } from '../../lib/queue.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const PRESIGN_TTL_SEC = 900
 const ACCEPTED_FORMATS = ['audio/wav', 'audio/flac', 'audio/mpeg', 'audio/aac', 'audio/x-aiff']
@@ -32,8 +34,10 @@ const releaseTrackRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/releases/:id/tracks',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ReleaseTrackInputSchema, 'ReleaseTrackInput'),
         response: openApiResponses([
           { status: 201, schema: ReleaseTrackViewSchema, name: 'ReleaseTrackView' },
         ]),
@@ -264,8 +268,10 @@ const releaseTrackRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/releases/:id/tracks/:trackId/credits',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ReleaseTrackCreditsPatchSchema, 'ReleaseTrackCreditsPatch'),
         response: openApiResponse(ReleaseTrackViewSchema, 'ReleaseTrackView'),
       },
     },
