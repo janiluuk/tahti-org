@@ -59,7 +59,7 @@ describe('storeFetchedImage', () => {
 
   it('stores the image and its renditions', async () => {
     expect(await storeFetchedImage('a.png', ONE_PIXEL_PNG, 'image/png')).toEqual({ ok: true })
-    expect(objects.size).toBe(4)
+    expect(objects.size).toBe(5)
   })
 
   it('stores nothing when the bytes are not an image', async () => {
