@@ -34,10 +34,11 @@ The audit is read-only; this page is the plan for working through it.
    Done so far: posts and post images (30b), support contact (30b),
    uploads prepare and complete, listen heartbeat and listen events (30c).
    2026-12-05: 50 `/api/me` writes (announcements through messages), then
-   the remaining 50 (moderators through TOTP). Every one uses `openApiBody`
-   plus `handlerValidatedBody`, so Fastify does not replace the handler's
-   Zod 400s. `/api/me` Zod bodies are covered. The static audit is 33
-   undocumented Zod bodies, all under `admin/` and `internal/`.
+   the remaining 50 (moderators through TOTP), then the last 33 outside
+   Studio (admin add-ons, internal ingest, newsletter, releases, venues,
+   reports, support). Every one uses `openApiBody` plus
+   `handlerValidatedBody`, so Fastify does not replace the handler's Zod
+   400s. The static Zod-body audit is now 0.
 2. **Tags on `/api/me/*`.** One-line change per route; groups 141 operations in
    the docs UI.
 3. **Success schemas on DELETE and PATCH** returning `{ ok: true }` or `204`:

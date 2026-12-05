@@ -3,9 +3,15 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import type { Prisma } from '@tahti/db'
-import { IdParamSchema, ReleaseTrackParamsSchema, parseRouteParams } from '@tahti/shared'
+import {
+  IdParamSchema,
+  ReleaseTrackParamsSchema,
+  parseRouteParams,
+  openApiBody,
+} from '@tahti/shared'
 import { z } from 'zod'
 import { requireAuth } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 /** Writes positions 1..n in the given order. Positions are unique per release,
  * so every row is parked on a negative slot first. */
@@ -30,8 +36,10 @@ const releaseTrackOrderRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.put(
     '/api/me/releases/:id/tracks/reorder',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ReorderReleaseTracksSchema, 'ReorderReleaseTracks'),
         tags: ['releases'],
         description: "Set a release's track order; trackIds must list every track once",
       },

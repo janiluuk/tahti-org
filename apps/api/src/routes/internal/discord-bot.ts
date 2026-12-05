@@ -6,11 +6,13 @@ import {
   DiscordBotHeartbeatAckSchema,
   DiscordBotHeartbeatSchema,
   InternalDiscordBotCredentialsSchema,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { config } from '../../config.js'
 import { resolveDiscordBotCredentials } from '../../lib/discord-bot-settings.js'
 import { recordDiscordBotHeartbeat } from '../../lib/discord-bot-heartbeat.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 function requireInternalAuth(authHeader: string | undefined): boolean {
   return authHeader === `Bearer ${config.internalSecret}`
@@ -48,19 +50,12 @@ const internalDiscordBotRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/v1/internal/discord-bot/heartbeat',
     {
+      ...handlerValidatedBody,
       schema: {
         tags: ['internal'],
         summary: 'Discord bot liveness heartbeat',
         description: 'Discord bot self-reports liveness. INTERNAL_SECRET only.',
-        body: {
-          type: 'object',
-          required: ['guildCount', 'uptimeSecs'],
-          properties: {
-            guildCount: { type: 'integer', minimum: 0 },
-            uptimeSecs: { type: 'integer', minimum: 0 },
-            currentTrack: { type: 'string', nullable: true },
-          },
-        },
+        body: openApiBody(DiscordBotHeartbeatSchema, 'DiscordBotHeartbeat'),
         response: openApiResponse(DiscordBotHeartbeatAckSchema, 'DiscordBotHeartbeatAck'),
       },
     },

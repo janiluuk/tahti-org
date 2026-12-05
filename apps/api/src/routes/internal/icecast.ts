@@ -12,6 +12,7 @@ import {
   IcecastDisconnectSchema,
   IngestForbiddenTextSchema,
   IngestOkTextSchema,
+  openApiBody,
   openApiResponse,
   openApiResponses,
 } from '@tahti/shared'
@@ -23,6 +24,7 @@ import {
   resumeReconnectingSession,
 } from '../../lib/broadcast-ingest.js'
 import { applyShowDraftOnConnect } from '../../lib/broadcast-show-info.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 // Icecast URL auth callbacks.
 // Icecast sends: mount, user, pass (plus optional ip, agent) as form-encoded body.
@@ -31,7 +33,9 @@ const icecastRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/internal/icecast/on_connect',
     {
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(IcecastConnectSchema, 'IcecastConnect'),
         tags: ['internal'],
         response: openApiResponses([
           { status: 200, schema: IngestOkTextSchema, name: 'IngestOkText' },
@@ -168,7 +172,12 @@ const icecastRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/internal/icecast/on_disconnect',
     {
-      schema: { tags: ['internal'], response: openApiResponse(IngestOkTextSchema, 'IngestOkText') },
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(IcecastDisconnectSchema, 'IcecastDisconnect'),
+        tags: ['internal'],
+        response: openApiResponse(IngestOkTextSchema, 'IngestOkText'),
+      },
     },
     async (request, reply) => {
       const parsed = IcecastDisconnectSchema.safeParse(request.body)

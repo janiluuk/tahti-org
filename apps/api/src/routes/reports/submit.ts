@@ -8,10 +8,12 @@ import {
   SubmitContentReportResponseSchema,
   SubmitContentReportSchema,
   clientIpFromHeaders,
+  openApiBody,
   openApiResponse,
 } from '@tahti/shared'
 import { config } from '../../config.js'
 import { resolveContentReportTarget } from '../../lib/content-report-target.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 // Platform-level abuse-report queue — previously entirely missing (only artist-side
 // chat moderation existed via ChatBan/ChannelModerator). No account required to
@@ -25,7 +27,9 @@ const reportsRoute: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/v1/reports',
     {
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(SubmitContentReportSchema, 'SubmitContentReport'),
         tags: ['reports'],
         description:
           'Report a channel, release, sound item, collection or comment for review (auth optional)',
