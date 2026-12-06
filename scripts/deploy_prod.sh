@@ -110,11 +110,18 @@ echo "==> Starting stack on ${HOST}"
 ssh_remote "cd '${REMOTE_PATH}' && \
   RELEASE_VERSION='${RELEASE_VERSION}' ${LOCK[*]} ${COMPOSE[*]} up -d --remove-orphans"
 
-# Recreate can leave critical services in Created if the session dies mid-start.
+# Recreate can leave critical services in Created if the session dies mid-start,
+# or `ps -aq | head -1` can pick a stale Created container while a newer one
+# is already running. Prefer a running id; if only Created, start that service.
 echo "==> Checking critical containers are running..."
 ssh_remote "cd '${REMOTE_PATH}' && \
   for svc in postgres redis minio pgbouncer api; do
-    cid=\$(${COMPOSE[*]} ps -aq \"\$svc\" 2>/dev/null | head -1)
+    cid=\$(${COMPOSE[*]} ps -q --status running \"\$svc\" 2>/dev/null | head -1)
+    if [[ -z \"\$cid\" ]]; then
+      echo \"WARN: \$svc not running yet — starting…\" >&2
+      ${LOCK[*]} ${COMPOSE[*]} up -d --no-deps \"\$svc\"
+      cid=\$(${COMPOSE[*]} ps -q --status running \"\$svc\" 2>/dev/null | head -1)
+    fi
     status=\$(docker inspect \"\$cid\" --format '{{.State.Status}}' 2>/dev/null || echo missing)
     if [[ \"\$status\" != running ]]; then
       echo \"ERROR: \$svc status=\$status after compose up\" >&2
