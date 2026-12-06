@@ -63,7 +63,10 @@ app is **[Tahti Player](https://github.com/janiluuk/tahti-player)**'s
 | [profile-and-promo-toolkit.md](./profile-and-promo-toolkit.md) | Profile, release model, embed/smartlink/social/newsletter/analytics specs |
 | [engagement-and-fansubs.md](./engagement-and-fansubs.md) | Engagement-unit grant formula + fan-to-artist subscription spec |
 | [tahti-radio-and-venues.md](./tahti-radio-and-venues.md) | Meta-stream architecture + venue calendar API |
-| [infra-strategy.md](./infra-strategy.md) | Self-hosted Helsinki + UpCloud spillover, no CDN, GDPR posture |
+| [infra-strategy.md](./infra-strategy.md) | Self-hosted Helsinki + spillover/DR, no CDN, GDPR posture |
+| [running-costs.md](./running-costs.md) | Home + Hetzner HEL1 DR monthly/yearly opex (GPU excluded) |
+| [failover-home-hetzner.md](./failover-home-hetzner.md) | Power-out failover: Cloudflare DNS flip → Hetzner warm standby |
+| [`../ops/ARCHITECTURE.md`](../ops/ARCHITECTURE.md) | Topology diagrams (home-primary, failover, Swarm target) |
 | [storage-policy.md](./storage-policy.md) | Soft-target 500MB, no enforcement, hidden 50GB abuse safeguard |
 | [obs-and-broadcasting-guides.md](./obs-and-broadcasting-guides.md) | Per-tool onboarding for OBS, Mixxx, Traktor, butt, browser ingest |
 | [technical/](./technical/) | Streaming / infra / plugin specs |

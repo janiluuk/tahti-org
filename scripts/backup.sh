@@ -89,7 +89,10 @@ backup_minio() {
   SRC_ALIAS="${SRC_ALIAS:-tahti}"
   DST_ALIAS="${DST_ALIAS:-tahti-dr}"
   LOCAL_MIRROR_DIR="${LOCAL_MIRROR_DIR:-/share/disk2/tahti-backups/minio-mirror}"
-  MIRROR_BUCKETS=(audio covers recordings)
+  # App objects live in `tahti` (audio/covers/recordings are unused legacy
+  # names). Never mirror hls-live (4s segment churn). Override via env array
+  # is not supported; edit here or wrap the script.
+  MIRROR_BUCKETS=(tahti audio covers recordings)
   TOTAL_SYNCED=0
 
   count_objects() {

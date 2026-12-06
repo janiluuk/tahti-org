@@ -8,7 +8,8 @@
 #   ./scripts/assert-minio-dr.sh --dry-run    # print what would be checked, run nothing
 #
 # Env: SRC_ALIAS (tahti), DST_ALIAS (tahti-dr), LOCAL_MIRROR_DIR, MIRROR_BUCKETS
-#      (audio covers recordings), DRIFT_PERCENT (1), MC_BIN (mc)
+#      (default: tahti audio covers recordings — not hls-live), DRIFT_PERCENT (1),
+#      MC_BIN (mc), REQUIRED_APP_BUCKETS (default: tahti)
 #
 # Nothing here writes to MinIO or the mirror; backup.sh minio does the copying.
 
@@ -35,7 +36,8 @@ done
 SRC_ALIAS="${SRC_ALIAS:-tahti}"
 DST_ALIAS="${DST_ALIAS:-tahti-dr}"
 LOCAL_MIRROR_DIR="${LOCAL_MIRROR_DIR:-/share/disk2/tahti-backups/minio-mirror}"
-MIRROR_BUCKETS="${MIRROR_BUCKETS:-audio covers recordings}"
+MIRROR_BUCKETS="${MIRROR_BUCKETS:-tahti audio covers recordings}"
+REQUIRED_APP_BUCKETS="${REQUIRED_APP_BUCKETS:-tahti}"
 DRIFT_PERCENT="${DRIFT_PERCENT:-1}"
 MC_BIN="${MC_BIN:-mc}"
 
@@ -48,11 +50,27 @@ warn() {
 
 if [[ "$DRY_RUN" == 1 ]]; then
   echo "dry-run: would check mc alias '$DST_ALIAS' exists"
+  echo "dry-run: would require app buckets in MIRROR_BUCKETS: $REQUIRED_APP_BUCKETS"
   for bucket in $MIRROR_BUCKETS; do
     echo "dry-run: would compare $SRC_ALIAS/$bucket with $LOCAL_MIRROR_DIR/$bucket and $DST_ALIAS/$bucket (drift <= ${DRIFT_PERCENT}%)"
   done
   exit 0
 fi
+
+for required in $REQUIRED_APP_BUCKETS; do
+  found=0
+  for bucket in $MIRROR_BUCKETS; do
+    if [[ "$bucket" == "$required" ]]; then
+      found=1
+      break
+    fi
+  done
+  if [[ "$found" == 1 ]]; then
+    note "MIRROR_BUCKETS includes required app bucket '$required'"
+  else
+    warn "MIRROR_BUCKETS missing required app bucket '$required' (media would not be mirrored)"
+  fi
+done
 
 if ! command -v "$MC_BIN" >/dev/null 2>&1; then
   echo "mc not found (set MC_BIN)" >&2

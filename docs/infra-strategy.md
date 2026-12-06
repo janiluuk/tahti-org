@@ -93,12 +93,24 @@ The current plan is 10 Gbps fiber. If the contract terms in 2027 are unfavorable
 
 ## Backups and DR
 
-- **Postgres**: pgBackRest to off-site Finnish hosting (UpCloud or aligned partner). RPO: 1 hour. RTO: 4 hours.
-- **MinIO**: `mc mirror` to UpCloud bucket daily. RPO: 24 hours. RTO: 8 hours.
-- **Configuration**: GitOps in a private repo on a Finnish-hosted GitLab instance (or self-hosted Gitea).
-- **Disaster scenario**: primary hardware fails → UpCloud becomes read-only origin; new artists can sign up (writes go to UpCloud Postgres replica), broadcasting paused until primary recovered.
+**Current working DR (home primary):** warm standby on **Hetzner HEL1** with
+**Cloudflare DNS flip only** (no Cloudflare CDN/R2 for media). Full runbook and
+cost sheet: [`failover-home-hetzner.md`](failover-home-hetzner.md),
+[`running-costs.md`](running-costs.md), topology diagrams in
+[`../ops/ARCHITECTURE.md`](../ops/ARCHITECTURE.md).
 
-The DR plan is documented in detail in the operations runbook (not part of this package — agent generates during M11 hardening).
+- **Postgres**: streaming replica on Hetzner when WAN allows; else
+  pgBackRest / basebackup + WAL offsite. RPO: 1 hour. Promote on failover.
+- **MinIO**: primary on tahti.local → LAN replica on vimage → offsite Hetzner
+  MinIO (replaces never-provisioned `tahti-dr`). RPO: 24 h until continuous
+  replication, then seconds–minutes.
+- **Configuration**: GitOps + age-encrypted `stack.env` copy off the house.
+- **Disaster scenario (power / uplink loss):** Cloudflare points
+  `api` / `beta` / `cdn` / apex at Hetzner; listen and Studio metadata stay up;
+  live encode fleet and GPU workers stay degraded until home returns.
+
+UpCloud Helsinki remains an allowed Finnish spillover option in the long-term
+colo narrative above; HEL1 is the concrete home-failover target priced today.
 
 ## GDPR posture
 
