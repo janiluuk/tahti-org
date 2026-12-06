@@ -20,6 +20,15 @@ export const PUBLIC_CACHEABLE_GET_ROUTES: ReadonlySet<string> = new Set([
   '/api/releases/latest',
   '/api/v1/internet-radio/presets/enabled',
   '/api/v1/addons/homepage',
+  '/api/v1/channels',
+  '/api/v1/channels/directory',
+  '/api/channels/:slug',
+  '/api/channels/:slug/items',
+  '/api/channels/:slug/posts',
+  '/api/channels/:slug/embeds',
+  '/api/channels/:slug/schedule',
+  '/api/v1/u/:username/profile',
+  '/api/tracks/:id',
 ])
 
 function mergeVary(existing: unknown, add: string[]): string {
