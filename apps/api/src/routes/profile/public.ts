@@ -324,7 +324,6 @@ async function buildPublicProfile(fastify: FastifyInstance, username: string) {
           source: true,
           embedProvider: true,
           embedUri: true,
-          peaks: true,
           genre: true,
           genreCustom: true,
           downloadsEnabled: true,
@@ -405,7 +404,10 @@ async function buildPublicProfile(fastify: FastifyInstance, username: string) {
       source: item.source,
       embedProvider: item.embedProvider,
       embedUri: item.embedUri,
-      peaks: item.peaks,
+      // Profile track lists can be hundreds of rows; waveform peaks alone were
+      // ~60% of yaniho's ~100 KB gzip profile. Clients fetch peaks with the
+      // track detail (or synthesise) when a row needs a waveform.
+      peaks: null,
       genre: item.genreCustom ?? item.genre,
       playCount: counts.playCount,
       likeCount: counts.likeCount,
