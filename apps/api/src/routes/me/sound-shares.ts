@@ -4,6 +4,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import {
   IdParamSchema,
+  SoundShareEventsSchema,
   SoundShareListSchema,
   SoundShareViewSchema,
   openApiNoContentResponse,
@@ -174,6 +175,7 @@ const meSoundShareRoutes: FastifyPluginAsync = async (fastify) => {
         summary: 'Audit events for one sound share link',
         description:
           'Create, revoke and access rows for a share the caller owns (SOUND_SHARE_ACCESS).',
+        response: openApiResponse(SoundShareEventsSchema, 'SoundShareEvents'),
       },
     },
     async (request, reply) => {

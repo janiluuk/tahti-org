@@ -77,6 +77,7 @@ describe('Vital flows (E2E journeys)', () => {
       include: { membership: true, channel: true },
     })
     expect(user!.membership!.status).toBe('PENDING_EMAIL')
+    expect(user!.channel).toBeNull()
 
     const loginBlocked = await app.inject({
       method: 'POST',
