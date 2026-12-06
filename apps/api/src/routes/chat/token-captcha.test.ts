@@ -74,6 +74,6 @@ describe('POST /api/chat/:slug/token — hCaptcha required but failing', () => {
     })
     expect(res.statusCode).toBe(200)
     expect(res.json().token).toBeTruthy()
-    expect(res.json().handle).toBe('signed-in-member')
+    expect(res.json().handle).toBe(`${PREFIX}member`)
   })
 })

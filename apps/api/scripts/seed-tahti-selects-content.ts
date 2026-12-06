@@ -127,7 +127,7 @@ async function main() {
         email: SYSTEM_EMAIL,
         passwordHash,
         username: TAHTI_SELECTS_SLUG,
-        displayName: 'Tahti Selects',
+        displayName: 'Tahti - Yleinen',
         emailVerifiedAt: new Date(),
         isMember: true,
         // Perpetual system station — must not be subject to the free-tier weekly
@@ -147,7 +147,7 @@ async function main() {
           },
         },
       },
-      update: { displayName: 'Tahti Selects', tier: 'STUDIO' },
+      update: { displayName: 'Tahti - Yleinen', tier: 'STUDIO' },
       include: { channel: true },
     })
 

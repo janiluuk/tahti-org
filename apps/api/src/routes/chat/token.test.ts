@@ -87,7 +87,28 @@ describe('POST /api/chat/:slug/token — supporter badge', () => {
     })
     expect(res.statusCode).toBe(200)
     expect(res.json().supporter).toBe(true)
-    expect(res.json().handle).toBe('super-fan')
+    expect(res.json().handle).toBe('Chat Fan')
+  })
+
+  it('overrides a signed-in client handle with the official display name', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/chat/${artistSlug}/token`,
+      headers: { cookie: fanCookie },
+      payload: { handle: 'spoofed-nick' },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().handle).toBe('Chat Fan')
+  })
+
+  it('rejects an anonymous handle that looks like an email', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/chat/${artistSlug}/token`,
+      payload: { handle: 'guest@example.com' },
+    })
+    expect(res.statusCode).toBe(400)
+    expect(res.json().error).toBe('Handle cannot be an email address')
   })
 
   it('returns 400 when handle is missing', async () => {

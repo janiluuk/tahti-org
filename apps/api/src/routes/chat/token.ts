@@ -7,9 +7,11 @@ import {
   ChatTokenResponseSchema,
   ChatTokenSchema,
   SlugParamSchema,
+  containsEmailAddress,
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  safeDisplayName,
 } from '@tahti/shared'
 import { resolveChatChannelRole } from '../../lib/chat-role.js'
 import { signCentrifugoToken } from '../../lib/centrifugo-jwt.js'
@@ -76,7 +78,20 @@ const chatTokenRoute: FastifyPluginAsync = async (fastify) => {
       // panel to post into, and turning it back on is one toggle away.
       if (!channel.user.chatEnabled) return reply.status(403).send({ error: 'chat_disabled' })
 
-      const cleanHandle = handle
+      const sessionUserId = request.sessionUser?.id ?? null
+      const sessionProfile = sessionUserId
+        ? await fastify.prisma.user.findUnique({
+            where: { id: sessionUserId },
+            select: { displayName: true, username: true, countryCode: true },
+          })
+        : null
+
+      const cleanHandle = sessionProfile
+        ? safeDisplayName(sessionProfile.displayName, sessionProfile.username).slice(0, 32)
+        : handle
+      if (!sessionProfile && containsEmailAddress(cleanHandle)) {
+        return reply.status(400).send({ error: 'Handle cannot be an email address' })
+      }
 
       // Fingerprint: sha256(ip + user-agent + channel) — monthly salt kept in env
       const salt = process.env.FINGERPRINT_SALT ?? 'dev-salt'
@@ -100,7 +115,7 @@ const chatTokenRoute: FastifyPluginAsync = async (fastify) => {
       // anonymous visitor who reloads or comes back later the same day isn't
       // re-challenged for a captcha they already passed.
       const captchaOk =
-        Boolean(request.sessionUser?.id) ||
+        Boolean(sessionUserId) ||
         (await isChatCaptchaVerified(channel.id, fingerprint, { failOpen: false })) ||
         (await verifyHcaptcha(hcaptchaToken))
       if (!captchaOk) {
@@ -115,31 +130,19 @@ const chatTokenRoute: FastifyPluginAsync = async (fastify) => {
       })
 
       if (ban) return reply.status(403).send({ error: 'banned' })
-      if (
-        request.sessionUser?.id &&
-        (await isAccountChatBanned(fastify.prisma, channel.id, request.sessionUser.id))
-      ) {
+      if (sessionUserId && (await isAccountChatBanned(fastify.prisma, channel.id, sessionUserId))) {
         return reply.status(403).send({ error: 'banned' })
       }
 
-      const [supporter, sessionUserCountry, channelRole] = await Promise.all([
-        request.sessionUser?.id
-          ? isActiveFanSubscriber(fastify.prisma, channel.userId, request.sessionUser.id)
+      const [supporter, channelRole] = await Promise.all([
+        sessionUserId
+          ? isActiveFanSubscriber(fastify.prisma, channel.userId, sessionUserId)
           : Promise.resolve(false),
-        request.sessionUser?.id
-          ? fastify.prisma.user
-              .findUnique({ where: { id: request.sessionUser.id }, select: { countryCode: true } })
-              .then((u) => u?.countryCode ?? null)
-          : Promise.resolve(null),
-        request.sessionUser?.id
-          ? resolveChatChannelRole(
-              fastify.prisma,
-              channel.id,
-              channel.userId,
-              request.sessionUser.id,
-            )
+        sessionUserId
+          ? resolveChatChannelRole(fastify.prisma, channel.id, channel.userId, sessionUserId)
           : Promise.resolve(null),
       ])
+      const sessionUserCountry = sessionProfile?.countryCode ?? null
 
       const countryCode = sessionUserCountry ?? countryFromIp(ip)
 
@@ -149,7 +152,6 @@ const chatTokenRoute: FastifyPluginAsync = async (fastify) => {
         return reply.status(403).send({ error: 'subscribers_only' })
       }
 
-      const sessionUserId = request.sessionUser?.id ?? null
       // sub encodes handle + fingerprint; info carries badges + country for Centrifugo;
       // meta is backend-only: the publish proxy reads the sender and their
       // badges from it, never from the message the client sends.
