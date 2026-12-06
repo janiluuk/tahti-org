@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { buildApp } from '../../server.js'
 import { prisma } from '@tahti/db'
 import {
@@ -133,5 +133,31 @@ describe('sound share links', () => {
       headers: { cookie: otherCookie },
     })
     expect(revoke.statusCode).toBe(404)
+  })
+
+  it('lists audit events for a share after create', async () => {
+    const create = await app.inject({
+      method: 'POST',
+      url: `/api/me/sound/${soundId}/share`,
+      headers: { cookie },
+      payload: { permission: 'READ' },
+    })
+    expect(create.statusCode).toBe(201)
+    const share = create.json() as { id: string }
+
+    await vi.waitFor(async () => {
+      const events = await app.inject({
+        method: 'GET',
+        url: `/api/me/sound/${soundId}/shares/${share.id}/events`,
+        headers: { cookie },
+      })
+      expect(events.statusCode).toBe(200)
+      const body = events.json() as {
+        events: Array<{ meta: { kind?: string; shareId?: string } | null }>
+      }
+      expect(
+        body.events.some((row) => row.meta?.kind === 'create' && row.meta?.shareId === share.id),
+      ).toBe(true)
+    })
   })
 })

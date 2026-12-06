@@ -134,4 +134,11 @@ describe('public cache allowlist against the real app', () => {
     expect(res.statusCode).toBe(401)
     expect(res.headers['cache-control'] ?? '').not.toContain('public')
   })
+
+  it('sets a weak ETag on an anonymous public-cacheable GET', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/releases/latest' })
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['cache-control']).toBe(PUBLIC_CACHE_CONTROL)
+    expect(res.headers.etag).toMatch(/^W\//)
+  })
 })

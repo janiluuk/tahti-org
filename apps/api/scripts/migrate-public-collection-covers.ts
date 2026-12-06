@@ -16,21 +16,10 @@ import { PUBLIC_COLLECTION_COVER_PREFIX, collectionCoverKey } from '../src/lib/c
 import { config } from '../src/config.js'
 import { s3 } from '../src/lib/minio.js'
 import { THUMB_WIDTH } from '../src/lib/image-thumb.js'
-
-function parseArgs(argv: string[]) {
-  let dryRun = true
-  let limit = 100
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i]
-    if (arg === '--apply') dryRun = false
-    if (arg === '--dry-run') dryRun = true
-    if (arg === '--limit') {
-      const n = Number(argv[++i])
-      if (Number.isFinite(n) && n >= 0) limit = Math.floor(n)
-    }
-  }
-  return { dryRun, limit }
-}
+import {
+  parsePublicCoverMigrateArgs,
+  publicCollectionCoverDestKey,
+} from '../src/lib/migrate-public-collection-covers-lib.js'
 
 async function objectExists(key: string): Promise<boolean> {
   try {
@@ -58,13 +47,8 @@ async function copyKey(
   return 'copied'
 }
 
-function publicDestKey(ownerUsername: string, slug: string, sourceKey: string): string {
-  const file = sourceKey.split('/').pop() || 'cover'
-  return `${PUBLIC_COLLECTION_COVER_PREFIX}${ownerUsername}/${slug}/${file}`
-}
-
 async function main() {
-  const { dryRun, limit } = parseArgs(process.argv.slice(2))
+  const { dryRun, limit } = parsePublicCoverMigrateArgs(process.argv.slice(2))
   const rows = await prisma.collection.findMany({
     where: {
       isPublic: true,
@@ -107,7 +91,7 @@ async function main() {
       continue
     }
 
-    const destKey = publicDestKey(row.user.username, row.slug, sourceKey)
+    const destKey = publicCollectionCoverDestKey(row.user.username, row.slug, sourceKey)
     const thumbSource = renditionKey(sourceKey, THUMB_WIDTH)
     const thumbDest = renditionKey(destKey, THUMB_WIDTH)
     summary.wouldMigrate++

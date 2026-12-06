@@ -16,5 +16,17 @@ export const SoundShareListSchema = z.object({
   shares: z.array(SoundShareViewSchema),
 })
 
+export const SoundShareEventSchema = z.object({
+  id: z.string(),
+  actorId: z.string().nullable(),
+  meta: z.unknown(),
+  createdAt: z.string(),
+})
+
+export const SoundShareEventsSchema = z.object({
+  events: z.array(SoundShareEventSchema),
+})
+
 export type SoundShareView = z.infer<typeof SoundShareViewSchema>
 export type SoundShareList = z.infer<typeof SoundShareListSchema>
+export type SoundShareEvents = z.infer<typeof SoundShareEventsSchema>
