@@ -24,7 +24,7 @@ loki.source.docker "tahti" {
   host          = "unix:///var/run/docker.sock"
   targets       = discovery.docker.tahti.targets
   relabel_rules = discovery.relabel.tahti.rules
-  labels        = { job = "tahti" }
+  labels        = { job = "tahti", host = "vimage" }
   forward_to    = [loki.write.default.receiver]
 }
 

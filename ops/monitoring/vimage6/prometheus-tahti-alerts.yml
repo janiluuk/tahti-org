@@ -92,6 +92,46 @@ groups:
             Redis (AOF) and Postgres on a saturated disk stall API requests. Find the
             writer with cAdvisor `container_fs_writes_total` and `mc admin trace` for MinIO.
 
+  - name: tahti-storage-host
+    rules:
+      - alert: TahtiStorageHostDown
+        expr: up{job="node", instance=~"vimage|tahti-local"} == 0
+        for: 5m
+        labels:
+          severity: critical
+          service: tahti
+        annotations:
+          summary: '{{ $labels.instance }} node_exporter unreachable for 5m'
+          description: >-
+            Host {{ $labels.instance }} holds Tahti media or backups and has not answered
+            a scrape for 5 minutes. Check power and network first, then the MinIO probe.
+
+      - alert: TahtiMinioProbeDown
+        expr: probe_success{job="tahti_blackbox", service="minio"} == 0
+        for: 5m
+        labels:
+          severity: critical
+          service: tahti
+        annotations:
+          summary: 'MinIO on {{ $labels.host }} failing its health probe for 5m'
+          description: >-
+            {{ $labels.instance }} has failed /minio/health/live for 5 minutes. On vimage,
+            check the MinIO container started after its data mount (ops/BACKUP.md).
+
+      - alert: TahtiStorageDiskFilling
+        expr: |
+          (1 - node_filesystem_avail_bytes{instance=~"vimage|tahti-local", mountpoint=~"/mnt/minio/.*|/mnt/fast|/share/.*", fstype!~"tmpfs|overlay|squashfs"}
+             / node_filesystem_size_bytes{instance=~"vimage|tahti-local", mountpoint=~"/mnt/minio/.*|/mnt/fast|/share/.*", fstype!~"tmpfs|overlay|squashfs"}) > 0.85
+        for: 30m
+        labels:
+          severity: warning
+          service: tahti
+        annotations:
+          summary: '{{ $labels.instance }} {{ $labels.mountpoint }} is {{ $value | humanizePercentage }} full'
+          description: >-
+            A media or backup disk is over 85% full. Prune old backups or move buckets
+            before uploads and nightly dumps start failing.
+
   - name: tahti-worker-crons
     rules:
       # From the CronRun log; retries of one scheduled run count once, a success resets it.

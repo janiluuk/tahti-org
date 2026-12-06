@@ -1996,6 +1996,103 @@
     },
     {
       "id": 43,
+      "type": "bargauge",
+      "title": "Storage disks used % (MinIO pools, backup disks)",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 80
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "P501B54A0D5548634"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 70
+              },
+              {
+                "color": "orange",
+                "value": 80
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "orientation": "horizontal",
+        "displayMode": "gradient"
+      },
+      "targets": [
+        {
+          "expr": "(1 - node_filesystem_avail_bytes{instance=~\"vimage|vimage2|vimage3|vimage4|vimage5|vimage6|vimage7|tahti-local|pi4|pi5|web\",mountpoint=~\"/mnt/minio/.*|/mnt/fast|/share/.*\",fstype!~\"tmpfs|overlay|squashfs\"} / node_filesystem_size_bytes{instance=~\"vimage|vimage2|vimage3|vimage4|vimage5|vimage6|vimage7|tahti-local|pi4|pi5|web\",mountpoint=~\"/mnt/minio/.*|/mnt/fast|/share/.*\",fstype!~\"tmpfs|overlay|squashfs\"}) * 100",
+          "legendFormat": "{{instance}} {{mountpoint}}",
+          "instant": true,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "type": "timeseries",
+      "title": "Storage disks used bytes",
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 80
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "P501B54A0D5548634"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "expr": "node_filesystem_size_bytes{instance=~\"vimage|vimage2|vimage3|vimage4|vimage5|vimage6|vimage7|tahti-local|pi4|pi5|web\",mountpoint=~\"/mnt/minio/.*|/mnt/fast|/share/.*\",fstype!~\"tmpfs|overlay|squashfs\"} - node_filesystem_avail_bytes{instance=~\"vimage|vimage2|vimage3|vimage4|vimage5|vimage6|vimage7|tahti-local|pi4|pi5|web\",mountpoint=~\"/mnt/minio/.*|/mnt/fast|/share/.*\",fstype!~\"tmpfs|overlay|squashfs\"}",
+          "legendFormat": "{{instance}} {{mountpoint}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 45,
       "type": "timeseries",
       "title": "Disk read throughput",
       "description": "",
@@ -2003,7 +2100,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 80
+        "y": 88
       },
       "datasource": {
         "type": "prometheus",
@@ -2034,7 +2131,7 @@
       ]
     },
     {
-      "id": 44,
+      "id": 46,
       "type": "timeseries",
       "title": "Disk write throughput",
       "description": "",
@@ -2042,7 +2139,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 80
+        "y": 88
       },
       "datasource": {
         "type": "prometheus",
@@ -2073,7 +2170,7 @@
       ]
     },
     {
-      "id": 45,
+      "id": 47,
       "type": "timeseries",
       "title": "Disk read IOPS",
       "description": "",
@@ -2081,7 +2178,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 88
+        "y": 96
       },
       "datasource": {
         "type": "prometheus",
@@ -2112,7 +2209,7 @@
       ]
     },
     {
-      "id": 46,
+      "id": 48,
       "type": "timeseries",
       "title": "Disk write IOPS",
       "description": "",
@@ -2120,7 +2217,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 88
+        "y": 96
       },
       "datasource": {
         "type": "prometheus",
@@ -2151,19 +2248,19 @@
       ]
     },
     {
-      "id": 47,
+      "id": 49,
       "type": "row",
       "title": "Network",
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 96
+        "y": 104
       },
       "collapsed": false
     },
     {
-      "id": 48,
+      "id": 50,
       "type": "timeseries",
       "title": "Network receive",
       "description": "",
@@ -2171,7 +2268,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 97
+        "y": 105
       },
       "datasource": {
         "type": "prometheus",
@@ -2202,7 +2299,7 @@
       ]
     },
     {
-      "id": 49,
+      "id": 51,
       "type": "timeseries",
       "title": "Network transmit",
       "description": "",
@@ -2210,7 +2307,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 97
+        "y": 105
       },
       "datasource": {
         "type": "prometheus",
@@ -2241,7 +2338,7 @@
       ]
     },
     {
-      "id": 50,
+      "id": 52,
       "type": "timeseries",
       "title": "Network receive errors",
       "description": "",
@@ -2249,7 +2346,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 105
+        "y": 113
       },
       "datasource": {
         "type": "prometheus",
@@ -2280,7 +2377,7 @@
       ]
     },
     {
-      "id": 51,
+      "id": 53,
       "type": "timeseries",
       "title": "Network transmit errors",
       "description": "",
@@ -2288,7 +2385,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 105
+        "y": 113
       },
       "datasource": {
         "type": "prometheus",
@@ -2319,19 +2416,19 @@
       ]
     },
     {
-      "id": 52,
+      "id": 54,
       "type": "row",
       "title": "Tahti containers on vimage",
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 113
+        "y": 121
       },
       "collapsed": false
     },
     {
-      "id": 53,
+      "id": 55,
       "type": "timeseries",
       "title": "Container CPU (cores)",
       "description": "",
@@ -2339,7 +2436,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 114
+        "y": 122
       },
       "datasource": {
         "type": "prometheus",
@@ -2370,7 +2467,7 @@
       ]
     },
     {
-      "id": 54,
+      "id": 56,
       "type": "timeseries",
       "title": "Container memory",
       "description": "",
@@ -2378,7 +2475,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 114
+        "y": 122
       },
       "datasource": {
         "type": "prometheus",
@@ -2409,7 +2506,7 @@
       ]
     },
     {
-      "id": 55,
+      "id": 57,
       "type": "timeseries",
       "title": "Blackbox probe duration (lab)",
       "description": "",
@@ -2417,7 +2514,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 122
+        "y": 130
       },
       "datasource": {
         "type": "prometheus",
@@ -2448,7 +2545,7 @@
       ]
     },
     {
-      "id": 56,
+      "id": 58,
       "type": "timeseries",
       "title": "Dependency check latency",
       "description": "",
@@ -2456,7 +2553,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 122
+        "y": 130
       },
       "datasource": {
         "type": "prometheus",
@@ -2487,19 +2584,19 @@
       ]
     },
     {
-      "id": 57,
+      "id": 59,
       "type": "row",
       "title": "Worker nodes (vimage / vimage4 / vimage7) & job queue",
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 130
+        "y": 138
       },
       "collapsed": false
     },
     {
-      "id": 58,
+      "id": 60,
       "type": "timeseries",
       "title": "Worker node CPU (cores)",
       "description": "",
@@ -2507,7 +2604,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 131
+        "y": 139
       },
       "datasource": {
         "type": "prometheus",
@@ -2538,7 +2635,7 @@
       ]
     },
     {
-      "id": 59,
+      "id": 61,
       "type": "timeseries",
       "title": "Worker node memory",
       "description": "",
@@ -2546,7 +2643,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 131
+        "y": 139
       },
       "datasource": {
         "type": "prometheus",
@@ -2577,7 +2674,7 @@
       ]
     },
     {
-      "id": 60,
+      "id": 62,
       "type": "timeseries",
       "title": "Job queue length (waiting + active)",
       "description": "",
@@ -2585,7 +2682,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 139
+        "y": 147
       },
       "datasource": {
         "type": "prometheus",
@@ -2616,7 +2713,7 @@
       ]
     },
     {
-      "id": 61,
+      "id": 63,
       "type": "timeseries",
       "title": "Encoding (transcode lane) queue length",
       "description": "ffmpeg-heavy jobs \u2014 separate-stems, transcode-archive, etc. (see packages/shared/src/worker-job-lanes.ts). These are the jobs vimage7's GPU worker picks up.",
@@ -2624,7 +2721,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 139
+        "y": 147
       },
       "datasource": {
         "type": "prometheus",
@@ -2655,19 +2752,19 @@
       ]
     },
     {
-      "id": 62,
+      "id": 64,
       "type": "row",
       "title": "Logs (Loki)",
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 147
+        "y": 155
       },
       "collapsed": false
     },
     {
-      "id": 63,
+      "id": 65,
       "type": "logs",
       "title": "Container logs \u2014 all services",
       "description": "Every container in the prod stack ships here via the docker loki logging driver. Filter by service in the query editor, e.g. {job=\"tahti\", service=\"tahti-stack-api-1\"}.",
@@ -2675,7 +2772,7 @@
         "h": 12,
         "w": 24,
         "x": 0,
-        "y": 148
+        "y": 156
       },
       "datasource": {
         "type": "loki",
@@ -2703,7 +2800,7 @@
       ]
     },
     {
-      "id": 64,
+      "id": 66,
       "type": "logs",
       "title": "API errors",
       "description": "API container log lines containing \"error\" (case-sensitive substring match).",
@@ -2711,7 +2808,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 160
+        "y": 168
       },
       "datasource": {
         "type": "loki",
