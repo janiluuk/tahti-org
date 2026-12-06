@@ -251,6 +251,11 @@ describe('GET /api/og/*', () => {
     expect(res.body).toContain('<title>OG Route Track by OG Route Artist on Tahti</title>')
     expect(res.body).toContain('A real track description for OG tests.')
     expect(res.body).toContain('property="og:image" content="https://cdn.example/banner.jpg"')
+    expect(res.body).toContain(
+      'name="twitter:title" content="OG Route Track by OG Route Artist on Tahti"',
+    )
+    expect(res.body).toContain('name="twitter:image" content="https://cdn.example/banner.jpg"')
+    expect(res.body).toContain('"@type":"MusicRecording"')
     expect(res.body).toContain(`/t/${sound.id}`)
   })
 
@@ -270,7 +275,7 @@ describe('GET /api/og/*', () => {
     expect(res.body).toContain('property="og:image:type" content="image/jpeg"')
   })
 
-  it('falls back from a WebP avatar to the profile banner, then the site image', async () => {
+  it('falls back from a WebP avatar to the profile banner, then uses WebP before the site image', async () => {
     const webp = await createTestArtist(prisma, {
       email: `${PREFIX}webp@example.com`,
       username: 'og-route-webp',
@@ -293,7 +298,14 @@ describe('GET /api/og/*', () => {
 
     await prisma.user.update({ where: { id: webp.id }, data: { backdropUrl: null } })
     const res = await app.inject({ method: 'GET', url: '/api/og/profile/og-route-webp' })
-    expect(res.body).toMatch(/property="og:image" content="https?:\/\/[^"]+\/og-image\.png"/)
+    expect(res.body).toContain(
+      'property="og:image" content="https://cdn.example/avatars/og-route-webp/avatar.webp"',
+    )
+    expect(res.body).toContain('property="og:image:type" content="image/webp"')
+    expect(res.body).toContain(
+      'name="twitter:image" content="https://cdn.example/avatars/og-route-webp/avatar.webp"',
+    )
+    expect(res.body).toContain('"@type":"MusicGroup"')
   })
 
   it('404s for a private or unfinished track instead of leaking its title', async () => {

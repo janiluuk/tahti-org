@@ -46,6 +46,7 @@ function ogPage(opts: {
   image: OgImage | null
   url: string
   noindex?: boolean
+  jsonLd?: Record<string, unknown> | null
 }): string {
   const { title, description, image, url } = opts
   const imageTag = image
@@ -54,7 +55,13 @@ function ogPage(opts: {
         ? `\n    <meta property="og:image:type" content="${escapeHtml(image.type)}" />`
         : '')
     : ''
+  const twitterImage = image
+    ? `\n    <meta name="twitter:image" content="${escapeHtml(image.url)}" />`
+    : ''
   const robotsTag = opts.noindex ? '\n    <meta name="robots" content="noindex" />' : ''
+  const jsonLdTag = opts.jsonLd
+    ? `\n    <script type="application/ld+json">${JSON.stringify(opts.jsonLd).replace(/</g, '\\u003c')}</script>`
+    : ''
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -67,6 +74,8 @@ function ogPage(opts: {
     <meta property="og:description" content="${escapeHtml(description)}" />
     <meta property="og:url" content="${escapeHtml(url)}" />${imageTag}
     <meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}" />
+    <meta name="twitter:title" content="${escapeHtml(title)}" />
+    <meta name="twitter:description" content="${escapeHtml(description)}" />${twitterImage}${jsonLdTag}
   </head>
   <body>
     <h1>${escapeHtml(title)}</h1>
@@ -211,14 +220,24 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
     if (!channel) return notFoundPage(reply, url)
 
     const name = userName(channel.user)
+    const image = profileImage(channel.user)
+    const description =
+      channel.user.bio || `Listen to ${name}'s live channel, sound, and programme on Tahti.`
     reply.header('Cache-Control', CACHE_CONTROL)
     return reply.type('text/html').send(
       ogPage({
         title: `${name} live on Tahti`,
-        description:
-          channel.user.bio || `Listen to ${name}'s live channel, sound, and programme on Tahti.`,
-        image: profileImage(channel.user),
+        description,
+        image,
         url,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'MusicGroup',
+          name,
+          url,
+          description,
+          image: image.url,
+        },
       }),
     )
   })
@@ -235,15 +254,25 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
     })
     if (!user) return notFoundPage(reply, url)
     const name = userName(user)
+    const image = profileImage(user)
+    const description =
+      user.bio || `Explore ${name}'s music, releases, collections, and live channel on Tahti.`
 
     reply.header('Cache-Control', CACHE_CONTROL)
     return reply.type('text/html').send(
       ogPage({
         title: `${name} on Tahti`,
-        description:
-          user.bio || `Explore ${name}'s music, releases, collections, and live channel on Tahti.`,
-        image: profileImage(user),
+        description,
+        image,
         url,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'MusicGroup',
+          name,
+          url,
+          description,
+          image: image.url,
+        },
       }),
     )
   })
@@ -303,13 +332,29 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
     if (!track) return notFoundPage(reply, url)
 
     const artist = trackArtistName(track)
+    const image = publicOgImage([track.bannerUrl, ...ownerImageCandidates(track.channel.user)])
+    const description = track.description || `Listen to ${track.title} by ${artist} on Tahti.`
+    const artistUrl = resolveArtistUrl(track.channel.user.username)
     reply.header('Cache-Control', CACHE_CONTROL)
     return reply.type('text/html').send(
       ogPage({
         title: `${track.title} by ${artist} on Tahti`,
-        description: track.description || `Listen to ${track.title} by ${artist} on Tahti.`,
-        image: publicOgImage([track.bannerUrl, ...ownerImageCandidates(track.channel.user)]),
+        description,
+        image,
         url,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'MusicRecording',
+          name: track.title,
+          url,
+          description,
+          image: image.url,
+          byArtist: {
+            '@type': 'MusicGroup',
+            name: artist,
+            url: artistUrl,
+          },
+        },
       }),
     )
   })

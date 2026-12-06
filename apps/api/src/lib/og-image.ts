@@ -21,10 +21,11 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   gif: 'image/gif',
 }
 
-// LinkedIn, older Slack and iMessage skip WebP/AVIF/HEIC, and almost every
-// unfurler rejects SVG. A path with no extension (external CDN covers) is
-// let through, since it is usually a JPEG.
-const CRAWLER_UNSAFE_EXTENSIONS = new Set(['webp', 'avif', 'heic', 'heif', 'svg', 'svgz'])
+// LinkedIn, older Slack and iMessage prefer JPEG/PNG/GIF. Almost every
+// unfurler rejects SVG; AVIF/HEIC are still sparse. WebP works for Google,
+// Facebook and X — use it only when no preferred raster is available.
+const NEVER_OG_EXTENSIONS = new Set(['avif', 'heic', 'heif', 'svg', 'svgz'])
+const PREFERRED_UNSAFE_EXTENSIONS = new Set(['webp', ...NEVER_OG_EXTENSIONS])
 
 function extensionOf(pathOrUrl: string): string | null {
   const path = pathOrUrl.split(/[?#]/)[0] ?? ''
@@ -32,31 +33,50 @@ function extensionOf(pathOrUrl: string): string | null {
   return match?.[1]?.toLowerCase() ?? null
 }
 
+/** JPEG/PNG/GIF (or extensionless CDN) — preferred for link previews. */
 export function isCrawlerSafeImage(pathOrUrl: string): boolean {
   const ext = extensionOf(pathOrUrl)
-  return ext === null || !CRAWLER_UNSAFE_EXTENSIONS.has(ext)
+  return ext === null || !PREFERRED_UNSAFE_EXTENSIONS.has(ext)
+}
+
+/** Preferred formats plus WebP; still rejects SVG/AVIF/HEIC. */
+export function isUsableOgImage(pathOrUrl: string): boolean {
+  const ext = extensionOf(pathOrUrl)
+  return ext === null || !NEVER_OG_EXTENSIONS.has(ext)
 }
 
 export function ogImageMimeType(pathOrUrl: string): string | null {
   const ext = extensionOf(pathOrUrl)
-  return ext ? (MIME_BY_EXTENSION[ext] ?? null) : null
+  if (!ext) return null
+  if (ext === 'webp') return 'image/webp'
+  return MIME_BY_EXTENSION[ext] ?? null
 }
 
 export function siteOgImageUrl(): string {
   return absoluteArtworkUrl('/og-image.png')
 }
 
-/** First candidate a link-preview crawler can render, or null for the site image. */
-export function pickOgImageSource(
+function firstMatchingSource(
   candidates: ReadonlyArray<OgImageSource | string | null | undefined>,
+  accept: (path: string) => boolean,
 ): OgImageSource | null {
   for (const candidate of candidates) {
     if (!candidate) continue
     const source = typeof candidate === 'string' ? { url: candidate } : candidate
     const path = 'key' in source ? source.key : source.url
-    if (path && isCrawlerSafeImage(path)) return source
+    if (path && accept(path)) return source
   }
   return null
+}
+
+/** First preferred raster, else first usable WebP, else null for the site image. */
+export function pickOgImageSource(
+  candidates: ReadonlyArray<OgImageSource | string | null | undefined>,
+): OgImageSource | null {
+  return (
+    firstMatchingSource(candidates, isCrawlerSafeImage) ??
+    firstMatchingSource(candidates, isUsableOgImage)
+  )
 }
 
 export function stableOgImageUrl(kind: OgImageKind, slug: string): string {
@@ -74,7 +94,8 @@ export function ogImageForPage(source: OgImageSource | null, stableUrl: string):
 
 /** og:image from public URLs only (avatars, banners, presets), which need no redirect. */
 export function publicOgImage(candidates: ReadonlyArray<string | null | undefined>): OgImage {
-  const url = candidates.find((c): c is string => !!c && isCrawlerSafeImage(c))
+  const preferred = candidates.find((c): c is string => !!c && isCrawlerSafeImage(c))
+  const url = preferred ?? candidates.find((c): c is string => !!c && isUsableOgImage(c))
   if (!url) return { url: siteOgImageUrl(), type: 'image/png' }
   return { url: absoluteArtworkUrl(url), type: ogImageMimeType(url) }
 }
