@@ -34,7 +34,7 @@ export const AdminMailMessageListQuerySchema = z.object({
 })
 
 export const AdminMailMessageRowSchema = z.object({
-  uid: z.number().int().positive(),
+  uid: z.number().int().min(1),
   subject: z.string(),
   from: z.string(),
   to: z.string(),
@@ -50,7 +50,7 @@ export const AdminMailMessageListSchema = z.object({
 })
 
 export const AdminMailMessageDetailSchema = z.object({
-  uid: z.number().int().positive(),
+  uid: z.number().int().min(1),
   subject: z.string(),
   from: z.string(),
   to: z.string(),
@@ -67,7 +67,7 @@ export const AdminMailReplyBodySchema = z.object({
 })
 
 export const AdminMailUidParamSchema = z.object({
-  uid: z.coerce.number().int().positive(),
+  uid: z.coerce.number().int().min(1),
 })
 
 export type AdminMailStatus = z.infer<typeof AdminMailStatusSchema>
