@@ -95,7 +95,12 @@ const meListeningPartyRoutes: FastifyPluginAsync = async (fastify) => {
         username: host.username,
         displayName: safeDisplayName(host.displayName, host.username),
       },
-      { id: party.id, startAt: party.startAt, release: { title: party.release.title } },
+      {
+        id: party.id,
+        startAt: party.startAt,
+        release: { title: party.release.title },
+        imageUrl: party.release.artworkUrl,
+      },
       change,
     ).catch((err: unknown) => fastify.log.warn({ err }, 'listening party change notice failed'))
   }
@@ -192,7 +197,12 @@ const meListeningPartyRoutes: FastifyPluginAsync = async (fastify) => {
           username: user.username,
           displayName: safeDisplayName(user.displayName, user.username),
         },
-        { id: party.id, startAt: party.startAt, release: { title: party.release.title } },
+        {
+          id: party.id,
+          startAt: party.startAt,
+          release: { title: party.release.title },
+          imageUrl: party.release.artworkUrl,
+        },
       ).catch((err: unknown) => fastify.log.warn({ err }, 'listening party notice failed'))
       return reply.status(201).send(await buildListeningPartyDto(fastify.prisma, party, now))
     },

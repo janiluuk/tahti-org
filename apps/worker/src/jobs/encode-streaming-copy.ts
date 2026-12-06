@@ -71,6 +71,7 @@ export async function processEncodeStreamingCopyJob(job: Job): Promise<void> {
     await notifyArtistStreamingCopyReady(prisma, item.channel.userId, {
       id: itemId,
       title: item.title,
+      imageUrl: item.bannerUrl,
     })
     await job.updateProgress(100)
 

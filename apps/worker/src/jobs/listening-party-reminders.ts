@@ -33,7 +33,7 @@ export async function processListeningPartyRemindersJob(
     select: {
       id: true,
       startAt: true,
-      release: { select: { title: true } },
+      release: { select: { title: true, artworkUrl: true } },
       host: { select: { id: true, username: true, displayName: true } },
     },
   })
@@ -53,7 +53,12 @@ export async function processListeningPartyRemindersJob(
         username: party.host.username,
         displayName: safeDisplayName(party.host.displayName, party.host.username),
       },
-      { id: party.id, startAt: party.startAt, release: party.release },
+      {
+        id: party.id,
+        startAt: party.startAt,
+        release: { title: party.release.title },
+        imageUrl: party.release.artworkUrl,
+      },
     )
   }
   return summary

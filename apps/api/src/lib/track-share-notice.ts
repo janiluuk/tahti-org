@@ -24,6 +24,7 @@ export async function notifyGranteeOfShare(
         select: {
           title: true,
           artistName: true,
+          bannerUrl: true,
           channel: { select: { user: { select: { username: true, displayName: true } } } },
         },
       }),
@@ -37,6 +38,7 @@ export async function notifyGranteeOfShare(
         actorUserId: share.sharerId,
         title: `${trackArtistName(sound)} shared "${sound.title}" with you`,
         url: `/t/${share.soundId}?key=${share.token}`,
+        imageUrl: sound.bannerUrl,
       },
     })
   } catch (err) {

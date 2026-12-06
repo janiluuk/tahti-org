@@ -75,12 +75,65 @@ describe('GET/POST /api/me/notifications', () => {
     })
     expect(res.statusCode).toBe(200)
     const body = res.json() as {
-      notifications: Array<{ title: string; readAt: string | null }>
+      notifications: Array<{ title: string; readAt: string | null; imageUrl: string | null }>
       unreadCount: number
     }
     expect(body.notifications).toHaveLength(2)
     expect(body.unreadCount).toBe(2)
     expect(body.notifications[0]!.readAt).toBeNull()
+    expect(body.notifications[0]!.imageUrl).toBeNull()
+  })
+
+  it('returns a stored cover and fills a track cover from the url', async () => {
+    const channel = await prisma.channel.findFirst({
+      where: { userId: actorId },
+      select: { id: true },
+    })
+    expect(channel).toBeTruthy()
+    const sound = await prisma.sound.create({
+      data: {
+        channelId: channel!.id,
+        title: 'Covered Track',
+        bannerUrl: 'https://cdn.example/track-cover.jpg',
+        status: 'READY',
+        isPublic: true,
+      },
+      select: { id: true },
+    })
+    await prisma.notification.createMany({
+      data: [
+        {
+          userId,
+          type: 'NEW_TRACK',
+          actorUserId: actorId,
+          title: 'Stored cover notice',
+          url: `/t/${sound.id}`,
+          imageUrl: 'https://cdn.example/stored.jpg',
+        },
+        {
+          userId,
+          type: 'NEW_LIKE',
+          actorUserId: actorId,
+          title: 'Enriched cover notice',
+          url: `/t/${sound.id}`,
+          imageUrl: null,
+        },
+      ],
+    })
+
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/me/notifications',
+      headers: { cookie },
+    })
+    expect(res.statusCode).toBe(200)
+    const body = res.json() as {
+      notifications: Array<{ title: string; imageUrl: string | null }>
+    }
+    const stored = body.notifications.find((n) => n.title === 'Stored cover notice')
+    const enriched = body.notifications.find((n) => n.title === 'Enriched cover notice')
+    expect(stored?.imageUrl).toBe('https://cdn.example/stored.jpg')
+    expect(enriched?.imageUrl).toBe('https://cdn.example/track-cover.jpg')
   })
 
   it('honours ?limit and pages older ones with ?before', async () => {

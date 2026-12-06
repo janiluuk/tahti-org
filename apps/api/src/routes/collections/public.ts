@@ -185,7 +185,7 @@ export const publicCollectionRoutes: FastifyPluginAsync = async (fastify) => {
 
       const sound = await fastify.prisma.sound.findFirst({
         where: { id: soundId, ...publicCollectionSoundWhere },
-        select: { id: true, title: true },
+        select: { id: true, title: true, bannerUrl: true },
       })
       if (!sound) return reply.status(400).send({ error: 'Track not found' })
 
@@ -215,7 +215,7 @@ export const publicCollectionRoutes: FastifyPluginAsync = async (fastify) => {
             ownerUserId: col.user.id,
           },
           user,
-          { title: sound.title },
+          { title: sound.title, imageUrl: sound.bannerUrl },
         ).catch((err: unknown) => fastify.log.warn({ err }, 'playlist-add notification failed'))
         return reply.status(201).send(item)
       } catch (err) {

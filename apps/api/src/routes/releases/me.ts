@@ -369,7 +369,11 @@ const meReleaseRoutes: FastifyPluginAsync = async (fastify) => {
           await notifyFollowersOfNewRelease(
             fastify.prisma,
             { id: user.id, username: user.username, displayName: user.displayName },
-            { title: release.title, smartLinkSlug: release.smartLinkSlug },
+            {
+              title: release.title,
+              smartLinkSlug: release.smartLinkSlug,
+              imageUrl: existing.artworkUrl,
+            },
           )
         })().catch((err: unknown) =>
           request.log.warn({ err, releaseId: id }, 'release feed announce failed'),

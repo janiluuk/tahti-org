@@ -49,7 +49,12 @@ const soundRepostRoutes: FastifyPluginAsync = async (fastify) => {
             status: 'READY',
             isPublic: true,
           },
-          select: { id: true, title: true, channel: { select: { slug: true, userId: true } } },
+          select: {
+            id: true,
+            title: true,
+            bannerUrl: true,
+            channel: { select: { slug: true, userId: true } },
+          },
         })
         if (!item) return reply.status(404).send({ error: 'Sound item not found' })
         // A block either way stops a new repost; it answers like a missing track.
@@ -74,6 +79,7 @@ const soundRepostRoutes: FastifyPluginAsync = async (fastify) => {
             id: item.id,
             title: item.title,
             channelSlug: item.channel.slug,
+            imageUrl: item.bannerUrl,
           }).catch((e) => fastify.log.warn(e, 'new-repost notification failed'))
         }
 

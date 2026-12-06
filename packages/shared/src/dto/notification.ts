@@ -96,6 +96,8 @@ export const NotificationSchema = z.object({
   title: z.string(),
   body: z.string().nullable(),
   url: z.string().nullable(),
+  /** Track / release cover when the notice is about one; null otherwise. */
+  imageUrl: z.string().nullable(),
   readAt: z.string().datetime().nullable(),
   /** Surfaced in the dashboard's must-dismiss banner instead of the ordinary
    * bell — see StickyNotificationBanner. */

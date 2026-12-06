@@ -734,7 +734,13 @@ const meSoundCrudRoutes: FastifyPluginAsync = async (fastify) => {
 
       const existing = await fastify.prisma.sound.findMany({
         where: { channelId: channel.id, id: { in: resolved.ids } },
-        select: { id: true, title: true, isFallback: true, isPublic: true },
+        select: {
+          id: true,
+          title: true,
+          bannerUrl: true,
+          isFallback: true,
+          isPublic: true,
+        },
       })
       const byId = new Map(existing.map((row) => [row.id, row]))
 
@@ -746,7 +752,7 @@ const meSoundCrudRoutes: FastifyPluginAsync = async (fastify) => {
 
       let updated = 0
       const failed: Array<{ id: string; error: string }> = [...resolved.failed]
-      const notifyQueue: Array<{ id: string; title: string }> = []
+      const notifyQueue: Array<{ id: string; title: string; imageUrl?: string | null }> = []
       const artist = {
         ...user,
         displayName: safeDisplayName(user.displayName, user.username),
@@ -787,7 +793,7 @@ const meSoundCrudRoutes: FastifyPluginAsync = async (fastify) => {
           }
           updated += 1
           if (patchBody.isPublic === true && !row.isPublic) {
-            notifyQueue.push({ id: row.id, title: row.title })
+            notifyQueue.push({ id: row.id, title: row.title, imageUrl: row.bannerUrl })
           }
         } catch (err) {
           if (failed.length < SOUND_BULK_MAX_ERRORS) {
@@ -987,7 +993,7 @@ const meSoundCrudRoutes: FastifyPluginAsync = async (fastify) => {
         await notifyFollowersOfNewTrack(
           fastify.prisma,
           { ...user, displayName: safeDisplayName(user.displayName, user.username) },
-          updated,
+          { id: updated.id, title: updated.title, imageUrl: updated.bannerUrl },
         ).catch((e) => fastify.log.warn(e, 'new-track notification failed'))
       }
 

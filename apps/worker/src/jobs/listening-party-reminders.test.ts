@@ -18,7 +18,7 @@ function party(id: string) {
   return {
     id,
     startAt: new Date('2026-11-05T18:00:00.000Z'),
-    release: { title: 'Album' },
+    release: { title: 'Album', artworkUrl: 'https://cdn.example/album.jpg' },
     host: { id: 'host-1', username: 'host', displayName: 'host@example.com' },
   }
 }
@@ -55,6 +55,12 @@ describe('processListeningPartyRemindersJob', () => {
       id: 'host-1',
       username: 'host',
       displayName: 'host',
+    })
+    expect(notifyListeningPartyStarting.mock.calls[0]![2]).toEqual({
+      id: 'p1',
+      startAt: new Date('2026-11-05T18:00:00.000Z'),
+      release: { title: 'Album' },
+      imageUrl: 'https://cdn.example/album.jpg',
     })
     expect(summary).toEqual({ started: 1, told: 2 })
   })

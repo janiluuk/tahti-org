@@ -16,6 +16,7 @@ export type ListeningPartyRef = {
   id: string
   startAt: Date
   release: { title: string }
+  imageUrl?: string | null
 }
 
 type Host = { id: string; username: string; displayName: string }
@@ -74,6 +75,7 @@ export async function notifyFollowersOfListeningParty(
         title: copy.title,
         body: copy.body,
         url: `/party/${party.id}`,
+        imageUrl: party.imageUrl ?? null,
       }
     }),
   })
@@ -127,6 +129,7 @@ export async function notifyListeningPartyStarting(
         title: copy.title,
         body: copy.body,
         url: `/party/${party.id}`,
+        imageUrl: party.imageUrl ?? null,
       }
     }),
   })
@@ -162,6 +165,7 @@ export async function notifyListeningPartyChanged(
         title: copy.title,
         body: copy.body,
         url: `/party/${party.id}`,
+        imageUrl: party.imageUrl ?? null,
       }
     }),
   })

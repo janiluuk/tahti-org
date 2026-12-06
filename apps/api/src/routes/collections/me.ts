@@ -367,6 +367,7 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
       // Title of what was added, when listeners may see it — private tracks
       // stay off the public collection, so nobody is told about them.
       let announceTitle: string | null = null
+      let announceImageUrl: string | null = null
 
       if (body.soundId) {
         // Own tracks (any visibility) or anyone's public track — this is the
@@ -396,7 +397,10 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
           }
           return reply.status(400).send({ error: 'Sound item not found' })
         }
-        if (sound.isPublic) announceTitle = sound.title
+        if (sound.isPublic) {
+          announceTitle = sound.title
+          announceImageUrl = sound.bannerUrl
+        }
       }
 
       if (body.releaseId) {
@@ -405,6 +409,7 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
         })
         if (!release) return reply.status(400).send({ error: 'Published release not found' })
         announceTitle = release.title
+        announceImageUrl = release.artworkUrl
       }
 
       if (body.soundId || body.releaseId) {
@@ -446,7 +451,7 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
               ownerUserId: user.id,
             },
             user,
-            { title: announceTitle },
+            { title: announceTitle, imageUrl: announceImageUrl },
           ).catch((err: unknown) => fastify.log.warn({ err }, 'playlist-add notification failed'))
         }
         return reply.status(201).send(item)
