@@ -83,14 +83,16 @@ import {
 } from './jobs/sound-fallback-cache.js'
 import { runWithCronLog } from './lib/cron-run.js'
 import { runCronTasks } from './lib/cron-tasks.js'
-import { jobNamesForLanes } from '@tahti/shared'
+import { isKnownWorkerLane, jobNamesForLanes } from '@tahti/shared'
 import {
   registerWorker,
   heartbeat,
   recordJobEvent,
   resolveWorkerName,
   pruneStaleWorkers,
+  listWorkers,
 } from './lib/worker-registry.js'
+import { createLaneCoverage, laneForJob } from './lib/lane-coverage.js'
 import { JOB_RETENTION } from './lib/job-retention.js'
 import { handOffToOtherLane, isJobInLanes } from './lib/lane-handoff.js'
 import { markSoundTranscodeFailed } from './lib/sound-transcode-failed.js'
@@ -118,6 +120,51 @@ const requestedLanes = queuesArg
       .filter(Boolean)
   : []
 const allowedJobNames = jobNamesForLanes(requestedLanes)
+
+// --fallback-lanes=transcode — lanes this process may run when no live worker
+// covers them (heartbeat older than LIVE_WORKER_MAX_AGE_MS or none at all).
+// Without it a lane whose only worker died hands its jobs back and forth
+// forever and uploads sit in "processing". Only give it to workers sized for
+// that lane's jobs. WORKER_FALLBACK_LANES does the same from the environment.
+const fallbackArg =
+  process.argv.find((a) => a.startsWith('--fallback-lanes='))?.slice('--fallback-lanes='.length) ??
+  process.env.WORKER_FALLBACK_LANES ??
+  ''
+const fallbackLanes = new Set(
+  fallbackArg
+    .split(',')
+    .map((s) => s.trim())
+    .filter(isKnownWorkerLane),
+)
+if (fallbackLanes.size > 0) {
+  console.log(`[worker] takes over lanes with no live worker: ${[...fallbackLanes].join(',')}`)
+}
+const laneCoverage = createLaneCoverage({ listWorkers })
+const takeoverLogged = new Map<string, number>()
+
+function alertOncePerMinute(lane: string, message: string) {
+  const last = takeoverLogged.get(lane) ?? 0
+  if (Date.now() - last < 60_000) return
+  takeoverLogged.set(lane, Date.now())
+  console.error(message)
+}
+
+async function takesOver(jobName: string): Promise<boolean> {
+  const lane = laneForJob(jobName)
+  if (!lane || (await laneCoverage.isLaneCovered(lane))) return false
+  if (!fallbackLanes.has(lane)) {
+    alertOncePerMinute(
+      lane,
+      `[worker] ALERT lane "${lane}" has no live worker; ${jobName} jobs are waiting (start a worker with --queues=${lane} or give one --fallback-lanes=${lane})`,
+    )
+    return false
+  }
+  alertOncePerMinute(
+    lane,
+    `[worker] ALERT lane "${lane}" has no live worker; ${WORKER_NAME} runs its jobs as fallback`,
+  )
+  return true
+}
 if (requestedLanes.length > 0) {
   console.log(
     `[worker] lane filter active: ${requestedLanes.join(',')} (${allowedJobNames.size} job names)`,
@@ -132,7 +179,7 @@ const PRUNE_STALE_WORKERS_MS = 6 * 60 * 60 * 1000
 const worker = new Worker(
   'media',
   async (job, token) => {
-    if (!isJobInLanes(allowedJobNames, job.name)) {
+    if (!isJobInLanes(allowedJobNames, job.name) && !(await takesOver(job.name))) {
       return await handOffToOtherLane(job, token)
     }
     return await runWithCronLog(job.name, async () => {
