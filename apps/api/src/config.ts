@@ -208,6 +208,10 @@ export const config = {
   storageDiskPath: process.env.STORAGE_DISK_PATH ?? '/',
   minio: {
     endpoint: process.env.MINIO_ENDPOINT ?? 'http://localhost:9000',
+    /** Extra MinIO servers whose usage the admin Storage page shows next to
+     * the main one: `id=Label=http://host:9000`, comma separated. */
+    usageTargets:
+      process.env.MINIO_USAGE_TARGETS ?? 'tahti-local=tahti.local=http://192.168.2.107:9000',
     accessKey: process.env.MINIO_ACCESS_KEY ?? 'tahti',
     secretKey: minioSecretKey,
     bucket: process.env.MINIO_BUCKET ?? 'tahti',
@@ -230,6 +234,9 @@ export const config = {
     accessKeyId: process.env.R2_ACCESS_KEY_ID ?? '',
     secretAccessKey: r2SecretAccessKey,
     bucket: process.env.R2_BUCKET ?? 'tahti-user-storage',
+    /** Cloudflare API token with Account Analytics Read, for the admin
+     * storage usage page (GraphQL analytics). Separate from the S3 keys. */
+    apiToken: process.env.R2_API_TOKEN ?? '',
     get enabled() {
       return Boolean(this.endpoint && this.accessKeyId && this.secretAccessKey)
     },
