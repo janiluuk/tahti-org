@@ -78,6 +78,7 @@ const smartlinkRoutes: FastifyPluginAsync = async (fastify) => {
               credits: true,
               streamKey: true,
               sourceKey: true,
+              peaks: true,
               stems: {
                 where: { status: 'READY' },
                 orderBy: { role: 'asc' },
@@ -196,43 +197,47 @@ const smartlinkRoutes: FastifyPluginAsync = async (fastify) => {
           pLine: release.pLine,
           cLine: release.cLine,
           tracks: await Promise.all(
-            release.tracks.map(async ({ streamKey, sourceKey, soundId, stems, ...track }) => {
-              const key = streamKey ?? sourceKey
-              const linked = soundId ? linkedById.get(soundId) : undefined
-              if (!linked) {
-                const audioUrl = key ? await presignedGetUrl(key, 60 * 60) : null
+            release.tracks.map(
+              async ({ streamKey, sourceKey, soundId, stems, peaks, ...track }) => {
+                const trackPeaks = Array.isArray(peaks) ? (peaks as number[]) : null
+                const key = streamKey ?? sourceKey
+                const linked = soundId ? linkedById.get(soundId) : undefined
+                if (!linked) {
+                  const audioUrl = key ? await presignedGetUrl(key, 60 * 60) : null
+                  return {
+                    ...track,
+                    soundId,
+                    audioUrl,
+                    peaks: trackPeaks,
+                    stems: await Promise.all(
+                      stems.map((stem) => serializePublicReleaseTrackStem(stem, true)),
+                    ),
+                  }
+                }
+                const { url, gate } = await resolveGatedPlaybackUrl(fastify.prisma, {
+                  playbackKey: key,
+                  artistUserId: linked.channel.userId,
+                  accessMode: linked.accessMode,
+                  purchaseTierId: linked.purchaseTierId,
+                  viewerUserId,
+                  ttlSec: 60 * 60,
+                })
+                const canPlay = !gate
                 return {
                   ...track,
                   soundId,
-                  audioUrl,
+                  audioUrl: url,
+                  gate,
+                  genre: displayGenre(linked),
+                  peaks: Array.isArray(linked.peaks) ? (linked.peaks as number[]) : trackPeaks,
+                  downloadsEnabled: linked.downloadsEnabled,
+                  ...countsFor(linked.id),
                   stems: await Promise.all(
-                    stems.map((stem) => serializePublicReleaseTrackStem(stem, true)),
+                    stems.map((stem) => serializePublicReleaseTrackStem(stem, canPlay)),
                   ),
                 }
-              }
-              const { url, gate } = await resolveGatedPlaybackUrl(fastify.prisma, {
-                playbackKey: key,
-                artistUserId: linked.channel.userId,
-                accessMode: linked.accessMode,
-                purchaseTierId: linked.purchaseTierId,
-                viewerUserId,
-                ttlSec: 60 * 60,
-              })
-              const canPlay = !gate
-              return {
-                ...track,
-                soundId,
-                audioUrl: url,
-                gate,
-                genre: displayGenre(linked),
-                peaks: Array.isArray(linked.peaks) ? (linked.peaks as number[]) : null,
-                downloadsEnabled: linked.downloadsEnabled,
-                ...countsFor(linked.id),
-                stems: await Promise.all(
-                  stems.map((stem) => serializePublicReleaseTrackStem(stem, canPlay)),
-                ),
-              }
-            }),
+              },
+            ),
           ),
           musicbrainzUrl,
           discogsUrl,
