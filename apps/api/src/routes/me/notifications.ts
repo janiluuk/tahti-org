@@ -10,6 +10,7 @@ import {
   notificationKindTypes,
   parseRouteParams,
 } from '@tahti/shared'
+import { attachNotificationImages } from '../../lib/notification-images.js'
 import { requireAuth } from '../../plugins/auth.js'
 
 const NOTIFICATION_LIMIT = 30
@@ -20,6 +21,7 @@ const NOTIFICATION_SELECT = {
   title: true,
   body: true,
   url: true,
+  imageUrl: true,
   readAt: true,
   sticky: true,
   createdAt: true,
@@ -78,11 +80,13 @@ const meNotificationRoutes: FastifyPluginAsync = async (fastify) => {
         fastify.prisma.notification.count({ where: { userId: user.id, readAt: null } }),
       ])
       const hasMore = !stickyOnly && rows.length > limit
-      const notifications = hasMore ? rows.slice(0, limit) : rows
+      const page = hasMore ? rows.slice(0, limit) : rows
+      const withImages = await attachNotificationImages(fastify.prisma, page)
 
       return reply.send({
-        notifications: notifications.map((n) => ({
+        notifications: withImages.map((n) => ({
           ...n,
+          imageUrl: n.imageUrl ?? null,
           readAt: n.readAt?.toISOString() ?? null,
           createdAt: n.createdAt.toISOString(),
         })),

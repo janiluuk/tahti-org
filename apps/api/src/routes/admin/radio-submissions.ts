@@ -146,7 +146,7 @@ const adminRadioSubmissionRoutes: FastifyPluginAsync = async (fastify) => {
 
       const sound = await fastify.prisma.sound.findUnique({
         where: { id: submission.soundId },
-        select: { id: true, isPublic: true, status: true, title: true },
+        select: { id: true, isPublic: true, status: true, title: true, bannerUrl: true },
       })
       if (!sound || sound.status !== 'READY') {
         return reply.status(400).send({ error: 'Track is not ready to add' })
@@ -198,6 +198,7 @@ const adminRadioSubmissionRoutes: FastifyPluginAsync = async (fastify) => {
         submission.batch.submitterId,
         sound.title,
         !sound.isPublic,
+        sound.bannerUrl,
       ).catch((err: unknown) => fastify.log.warn({ err }, 'radio acceptance notice failed'))
 
       return reply.send({ ok: true as const })
@@ -225,7 +226,7 @@ const adminRadioSubmissionRoutes: FastifyPluginAsync = async (fastify) => {
           id: true,
           status: true,
           soundId: true,
-          sound: { select: { title: true } },
+          sound: { select: { title: true, bannerUrl: true } },
           batch: { select: { submitterId: true } },
         },
       })
@@ -264,6 +265,7 @@ const adminRadioSubmissionRoutes: FastifyPluginAsync = async (fastify) => {
           submission.batch.submitterId,
           submission.sound.title,
           rejectionNote,
+          submission.sound.bannerUrl,
         )
       }
 

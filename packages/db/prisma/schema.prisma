@@ -4243,6 +4243,9 @@ model Notification {
   title       String
   body        String?
   url         String?
+  /// Track / release cover when the notice is about one (stable CDN or
+  /// preset URL; MinIO release keys are resolved on read instead).
+  imageUrl    String?
   readAt      DateTime?
   /// Surfaced in a separate must-dismiss banner (see StickyNotificationBanner)
   /// instead of the ordinary bell dropdown — opening the bell does NOT mark

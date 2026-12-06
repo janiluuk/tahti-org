@@ -142,7 +142,7 @@ export async function notifyVenueOwnerOfShow(
 export async function notifyFollowersOfNewTrack(
   prisma: PrismaClient,
   artist: { id: string; username: string; displayName: string },
-  item: { id: string; title: string },
+  item: { id: string; title: string; imageUrl?: string | null },
 ): Promise<void> {
   const url = `/t/${item.id}`
   // Announced once per track. Without this check, taking a track private
@@ -157,6 +157,7 @@ export async function notifyFollowersOfNewTrack(
   if (followers.length === 0) return
 
   const name = actorDisplayName(artist)
+  const imageUrl = item.imageUrl ?? null
   await prisma.notification.createMany({
     data: followers.map((f) => {
       const copy = newTrackCopy(resolveNotificationLocale(f.follower.uiLocale), name, item.title)
@@ -167,6 +168,7 @@ export async function notifyFollowersOfNewTrack(
         title: copy.title,
         body: copy.body,
         url,
+        imageUrl,
       }
     }),
   })
@@ -293,13 +295,14 @@ export async function notifyFollowersOfNewEvent(
 export async function notifyFollowersOfNewRelease(
   prisma: PrismaClient,
   artist: { id: string; username: string; displayName: string },
-  release: { title: string; smartLinkSlug: string },
+  release: { title: string; smartLinkSlug: string; imageUrl?: string | null },
 ): Promise<void> {
   const followers = await followersToNotify(prisma, artist.id)
   if (followers.length === 0) return
 
   const name = actorDisplayName(artist)
   const url = `/r/${release.smartLinkSlug}`
+  const imageUrl = release.imageUrl ?? null
   await prisma.notification.createMany({
     data: followers.map((f) => {
       const copy = newReleaseCopy(
@@ -314,6 +317,7 @@ export async function notifyFollowersOfNewRelease(
         title: copy.title,
         body: copy.body,
         url,
+        imageUrl,
       }
     }),
   })
@@ -400,7 +404,7 @@ export async function notifyArtistOfNewLike(
   prisma: PrismaClient,
   artistUserId: string,
   liker: { id: string; username: string; displayName: string },
-  item: { id: string; title: string; channelSlug: string },
+  item: { id: string; title: string; channelSlug: string; imageUrl?: string | null },
 ): Promise<void> {
   if (artistUserId === liker.id) return
   if (await blockedEitherWay(prisma, artistUserId, liker.id)) return
@@ -427,6 +431,7 @@ export async function notifyArtistOfNewLike(
       title: copy.title,
       body: copy.body,
       url: `/t/${item.id}`,
+      imageUrl: item.imageUrl ?? null,
     },
   })
 }
@@ -482,10 +487,16 @@ export async function notifyArtistOfBoardTrackEdit(
   edit: { soundId: string; channelId: string; title: string; fields: string[]; actorId: string },
 ): Promise<void> {
   if (edit.fields.length === 0) return
-  const channel = await prisma.channel.findUnique({
-    where: { id: edit.channelId },
-    select: { userId: true },
-  })
+  const [channel, sound] = await Promise.all([
+    prisma.channel.findUnique({
+      where: { id: edit.channelId },
+      select: { userId: true },
+    }),
+    prisma.sound.findUnique({
+      where: { id: edit.soundId },
+      select: { bannerUrl: true },
+    }),
+  ])
   if (!channel || channel.userId === edit.actorId) return
   const copy = boardTrackEditCopy(
     await localeFor(prisma, channel.userId),
@@ -500,6 +511,7 @@ export async function notifyArtistOfBoardTrackEdit(
       title: copy.title,
       body: copy.body,
       url: `/studio/sounds/${edit.soundId}`,
+      imageUrl: sound?.bannerUrl ?? null,
     },
   })
 }
@@ -509,7 +521,7 @@ export async function notifyArtistOfNewRepost(
   prisma: PrismaClient,
   artistUserId: string,
   reposter: { id: string; username: string; displayName: string },
-  item: { id: string; title: string; channelSlug: string },
+  item: { id: string; title: string; channelSlug: string; imageUrl?: string | null },
 ): Promise<void> {
   if (artistUserId === reposter.id) return
   if (await blockedEitherWay(prisma, artistUserId, reposter.id)) return
@@ -536,6 +548,7 @@ export async function notifyArtistOfNewRepost(
       title: copy.title,
       body: copy.body,
       url: `/t/${item.id}`,
+      imageUrl: item.imageUrl ?? null,
     },
   })
 }
@@ -548,7 +561,7 @@ export async function notifyArtistOfSelectsPick(
 ): Promise<void> {
   const sound = await prisma.sound.findUnique({
     where: { id: pick.soundId },
-    select: { title: true, channel: { select: { userId: true } } },
+    select: { title: true, bannerUrl: true, channel: { select: { userId: true } } },
   })
   if (!sound) return
   const artist = await prisma.user.findFirst({
@@ -564,6 +577,7 @@ export async function notifyArtistOfSelectsPick(
       title: copy.title,
       body: copy.body,
       url: `/c/${pick.channelSlug}`,
+      imageUrl: sound.bannerUrl,
     },
   })
 }
@@ -583,7 +597,7 @@ export async function notifyPlaylistOfNewTrack(
     ownerUserId: string
   },
   adder: { id: string; username: string; displayName: string },
-  item: { title: string },
+  item: { title: string; imageUrl?: string | null },
 ): Promise<void> {
   const priorContributors = await prisma.collectionItem.findMany({
     where: { collectionId: collection.id, addedByUserId: { not: null } },
@@ -631,6 +645,7 @@ export async function notifyPlaylistOfNewTrack(
   const locales = await localesFor(prisma, recipientIds)
   const name = actorDisplayName(adder)
 
+  const imageUrl = item.imageUrl ?? null
   await prisma.notification.createMany({
     data: recipientIds.map((userId) => {
       const copy = playlistTrackAddedCopy(
@@ -646,6 +661,7 @@ export async function notifyPlaylistOfNewTrack(
         title: copy.title,
         body: copy.body,
         url,
+        imageUrl,
       }
     }),
   })
@@ -755,6 +771,7 @@ export async function notifyArtistOfRadioSubmissionRejected(
   artistUserId: string,
   trackTitle: string,
   rejectionNote: string,
+  imageUrl?: string | null,
 ): Promise<void> {
   const note = rejectionNote.trim()
   if (!note) return
@@ -766,6 +783,7 @@ export async function notifyArtistOfRadioSubmissionRejected(
       title: copy.title,
       body: copy.body,
       url: '/studio/channel?tab=tahti-radio',
+      imageUrl: imageUrl ?? null,
     },
   })
 }
@@ -777,6 +795,7 @@ export async function notifyArtistOfRadioSubmissionAccepted(
   artistUserId: string,
   trackTitle: string,
   madePublic: boolean,
+  imageUrl?: string | null,
 ): Promise<void> {
   const copy = radioSubmissionAcceptedCopy(
     await localeFor(prisma, artistUserId),
@@ -790,6 +809,7 @@ export async function notifyArtistOfRadioSubmissionAccepted(
       title: copy.title,
       body: copy.body,
       url: '/studio/channel?tab=tahti-radio',
+      imageUrl: imageUrl ?? null,
     },
   })
 }
@@ -824,7 +844,7 @@ export async function notifyUserThemeUnderReview(
 export async function notifyArtistStreamingCopyReady(
   prisma: PrismaClient,
   artistUserId: string,
-  item: { id: string; title: string },
+  item: { id: string; title: string; imageUrl?: string | null },
 ): Promise<void> {
   const copy = streamingCopyReadyCopy(await localeFor(prisma, artistUserId), item.title)
   await prisma.notification.create({
@@ -834,6 +854,7 @@ export async function notifyArtistStreamingCopyReady(
       title: copy.title,
       body: copy.body,
       url: `/dashboard/sound/${item.id}`,
+      imageUrl: item.imageUrl ?? null,
     },
   })
 }

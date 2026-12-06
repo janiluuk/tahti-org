@@ -25,6 +25,7 @@ export async function announceNewPublicTrack(prisma: PrismaClient, soundId: stri
     select: {
       id: true,
       title: true,
+      bannerUrl: true,
       isPublic: true,
       status: true,
       channel: { select: { user: { select: { id: true, username: true, displayName: true } } } },
@@ -35,6 +36,6 @@ export async function announceNewPublicTrack(prisma: PrismaClient, soundId: stri
   await notifyFollowersOfNewTrack(
     prisma,
     { ...artist, displayName: safeDisplayName(artist.displayName, artist.username) },
-    { id: sound.id, title: sound.title },
+    { id: sound.id, title: sound.title, imageUrl: sound.bannerUrl },
   )
 }

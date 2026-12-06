@@ -43,7 +43,25 @@ describe('notification target urls', () => {
     const { prisma, create } = fakePrisma()
     await notifyArtistOfNewLike(prisma, 'artist-1', actor, item)
     expect(create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ type: 'NEW_LIKE', url: '/t/sound-1' }),
+      data: expect.objectContaining({
+        type: 'NEW_LIKE',
+        url: '/t/sound-1',
+        imageUrl: null,
+      }),
+    })
+  })
+
+  it('stores a track cover on a like when provided', async () => {
+    const { prisma, create } = fakePrisma()
+    await notifyArtistOfNewLike(prisma, 'artist-1', actor, {
+      ...item,
+      imageUrl: 'https://cdn.example/cover.jpg',
+    })
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        type: 'NEW_LIKE',
+        imageUrl: 'https://cdn.example/cover.jpg',
+      }),
     })
   })
 
@@ -51,7 +69,11 @@ describe('notification target urls', () => {
     const { prisma, create } = fakePrisma()
     await notifyArtistOfNewRepost(prisma, 'artist-1', actor, item)
     expect(create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ type: 'NEW_REPOST', url: '/t/sound-1' }),
+      data: expect.objectContaining({
+        type: 'NEW_REPOST',
+        url: '/t/sound-1',
+        imageUrl: null,
+      }),
     })
   })
 

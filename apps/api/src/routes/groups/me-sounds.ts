@@ -149,7 +149,7 @@ const meGroupSoundRoutes: FastifyPluginAsync = async (fastify) => {
 
       const sound = await fastify.prisma.sound.findFirst({
         where: addableSoundWhere(user.id, soundId),
-        select: { id: true, title: true, isPublic: true },
+        select: { id: true, title: true, isPublic: true, bannerUrl: true },
       })
       if (!sound) return reply.status(400).send({ error: 'Track not found' })
 
@@ -222,7 +222,7 @@ const meGroupSoundRoutes: FastifyPluginAsync = async (fastify) => {
               username: user.username,
               displayName: safeDisplayName(user.displayName, user.username),
             },
-            { title: sound.title },
+            { title: sound.title, imageUrl: sound.bannerUrl },
           ).catch((err: unknown) => fastify.log.warn({ err }, 'group-add notification failed'))
         }
         return reply.status(201).send({ status: 'ADDED', item })
@@ -259,7 +259,7 @@ const meGroupSoundRoutes: FastifyPluginAsync = async (fastify) => {
           id: true,
           note: true,
           createdAt: true,
-          sound: { select: { id: true, title: true } },
+          sound: { select: { id: true, title: true, bannerUrl: true } },
           submittedBy: { select: { username: true, displayName: true } },
         },
       })
@@ -290,7 +290,7 @@ const meGroupSoundRoutes: FastifyPluginAsync = async (fastify) => {
       where: { id: submissionId, groupId: loaded.group.id },
       include: {
         submittedBy: { select: { id: true, username: true, displayName: true } },
-        sound: { select: { id: true, title: true, isPublic: true } },
+        sound: { select: { id: true, title: true, isPublic: true, bannerUrl: true } },
       },
     })
     if (!submission) return { ok: false as const, status: 404, message: 'Submission not found' }
@@ -360,7 +360,7 @@ const meGroupSoundRoutes: FastifyPluginAsync = async (fastify) => {
                 submission.submittedBy.username,
               ),
             },
-            { title: submission.sound.title },
+            { title: submission.sound.title, imageUrl: submission.sound.bannerUrl },
           ).catch((err: unknown) => fastify.log.warn({ err }, 'group-add notification failed'))
         }
         await notifyGroupSubmissionResolved(
