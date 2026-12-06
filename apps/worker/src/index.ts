@@ -28,6 +28,7 @@ import { processChatRemovedRetentionJob } from './jobs/chat-removed-retention.js
 import { processMissedLiveShowScanJob } from './jobs/missed-live-show-scan.js'
 import { processBackfillEditorPeaksJob } from './jobs/backfill-editor-peaks.js'
 import { processSweepEditorPeaksBackfillJob } from './jobs/sweep-editor-peaks-backfill.js'
+import { processBackfillReleaseTrackPeaksJob } from './jobs/backfill-release-track-peaks.js'
 import { processTranscodeReleaseTrackJob } from './jobs/transcode-release-track.js'
 import { processFingerprintReleaseTrackJob } from './jobs/fingerprint-release-track.js'
 import { processTranscodeReleaseTrackVersionJob } from './jobs/transcode-release-track-version.js'
@@ -201,6 +202,8 @@ const worker = new Worker(
         await processSeparateStemsJob(job)
       } else if (job.name === 'backfill-editor-peaks') {
         await processBackfillEditorPeaksJob(job)
+      } else if (job.name === 'backfill-release-track-peaks') {
+        await processBackfillReleaseTrackPeaksJob(job)
       } else if (job.name === 'media-daily-sweeps') {
         return await runCronTasks({
           'sweep-editor-peaks-backfill': () => processSweepEditorPeaksBackfillJob(job),
