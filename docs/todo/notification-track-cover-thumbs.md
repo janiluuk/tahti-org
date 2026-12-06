@@ -3,7 +3,8 @@
 **Status:** partial
 
 Player inbox already shows `MediaArtwork` from optional `TahtiNotification.imageUrl`
-(tahti-player 0.0.571). This branch adds the API field and populate paths.
+(tahti-player 0.0.571). API field + populate paths merged in PR #1223
+(`2616342`, 2026-12-06). Live deploy / inbox confirmation still open.
 
 ## Plan
 
@@ -17,7 +18,9 @@ Player inbox already shows `MediaArtwork` from optional `TahtiNotification.image
       radio submission notices)
 - [x] Unit tests (`@tahti/db` notifications + `notification-images`); OpenAPI
       export (gitignored) regenerated locally
-- [ ] PR merge + deploy so live inbox shows covers
+- [x] PR #1223 merged to `main`
+- [ ] Deploy (main → vimage GHA) + confirm a live NEW_LIKE / NEW_TRACK shows
+      cover in the beta inbox
 
 ## Done when
 
