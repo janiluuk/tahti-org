@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
+import type { Prisma } from '@tahti/db'
 import {
   ChannelSoundsResponseSchema,
   SlugParamSchema,
@@ -15,6 +16,50 @@ import { serializeSound } from '../../lib/sound-metadata.js'
 import { getCachedJson } from '../../lib/json-cache.js'
 import { loadSoundEngagementCounts } from '../../lib/sound-engagement-counts.js'
 import { resolveGatedPlaybackUrl } from '../../lib/playback-url.js'
+
+const CHANNEL_ITEMS_PER_KIND = 50
+
+const channelItemSelect = {
+  id: true,
+  title: true,
+  artistName: true,
+  credits: true,
+  description: true,
+  durationSec: true,
+  fileSizeBytes: true,
+  mp3Key: true,
+  flacKey: true,
+  createdAt: true,
+  releasedAt: true,
+  genre: true,
+  genreCustom: true,
+  subGenres: true,
+  contentType: true,
+  mixVersion: true,
+  bpm: true,
+  musicalKey: true,
+  bpmDetected: true,
+  keyDetected: true,
+  useDetectedBpmKey: true,
+  bannerUrl: true,
+  license: true,
+  commentary: true,
+  tracklist: true,
+  peaks: true,
+  repostToDownload: true,
+  followToDownload: true,
+  downloadsEnabled: true,
+  backgroundUrl: true,
+  slideshowUrls: true,
+  galleryMode: true,
+  galleryAudioReactive: true,
+  visualPreset: true,
+  colorSchemeJson: true,
+  embedProvider: true,
+  embedUri: true,
+  accessMode: true,
+  purchaseTierId: true,
+} satisfies Prisma.SoundSelect
 
 const channelItemsRoute: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -44,57 +89,32 @@ const channelItemsRoute: FastifyPluginAsync = async (fastify) => {
       // URL via Redis or getCachedJson's in-flight promise, and entitlement is
       // per viewer.
       const cached = await getCachedJson(`channel:items:${slug}`, 15, async () => {
-        const items = await fastify.prisma.sound.findMany({
-          where: {
-            channelId: channel.id,
-            status: 'READY',
-            isPublic: true,
-            ...listedArtistSoundWhere,
-          },
-          orderBy: { createdAt: 'desc' },
-          take: 50,
-          select: {
-            id: true,
-            title: true,
-            artistName: true,
-            credits: true,
-            description: true,
-            durationSec: true,
-            fileSizeBytes: true,
-            mp3Key: true,
-            flacKey: true,
-            createdAt: true,
-            releasedAt: true,
-            genre: true,
-            genreCustom: true,
-            subGenres: true,
-            contentType: true,
-            mixVersion: true,
-            bpm: true,
-            musicalKey: true,
-            bpmDetected: true,
-            keyDetected: true,
-            useDetectedBpmKey: true,
-            bannerUrl: true,
-            license: true,
-            commentary: true,
-            tracklist: true,
-            peaks: true,
-            repostToDownload: true,
-            followToDownload: true,
-            downloadsEnabled: true,
-            backgroundUrl: true,
-            slideshowUrls: true,
-            galleryMode: true,
-            galleryAudioReactive: true,
-            visualPreset: true,
-            colorSchemeJson: true,
-            embedProvider: true,
-            embedUri: true,
-            accessMode: true,
-            purchaseTierId: true,
-          },
-        })
+        // Hosted tracks and embeds are read separately so a channel with
+        // hundreds of imported embeds (DJ sets from hearthis.at) still lists
+        // its own uploads instead of only the newest 50 embeds.
+        const where = {
+          channelId: channel.id,
+          status: 'READY' as const,
+          isPublic: true,
+          ...listedArtistSoundWhere,
+        }
+        const [hosted, embeds] = await Promise.all([
+          fastify.prisma.sound.findMany({
+            where: { ...where, embedProvider: null },
+            orderBy: { createdAt: 'desc' },
+            take: CHANNEL_ITEMS_PER_KIND,
+            select: channelItemSelect,
+          }),
+          fastify.prisma.sound.findMany({
+            where: { ...where, NOT: { embedProvider: null } },
+            orderBy: { createdAt: 'desc' },
+            take: CHANNEL_ITEMS_PER_KIND,
+            select: channelItemSelect,
+          }),
+        ])
+        const items = [...hosted, ...embeds].sort(
+          (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+        )
 
         const countsFor = await loadSoundEngagementCounts(
           fastify.prisma,

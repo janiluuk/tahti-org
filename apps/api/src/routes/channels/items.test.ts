@@ -132,6 +132,48 @@ describe('GET /api/channels/:slug/items', () => {
     expect(res.json()[0]).toMatchObject({ likeCount: 1, playCount: 3 })
   })
 
+  it('still lists hosted tracks when the newest 50 sounds are embeds', async () => {
+    const older = new Date(Date.now() - 86_400_000)
+    const hosted = await prisma.sound.create({
+      data: {
+        channelId,
+        title: 'Hosted Older Track',
+        rawKey: 'raw/channel-items-testuser/older.mp3',
+        mp3Key: 'mp3/channel-items-testuser/older.mp3',
+        fileSizeBytes: 0,
+        status: 'READY',
+        isPublic: true,
+        createdAt: older,
+      },
+    })
+    await prisma.sound.createMany({
+      data: Array.from({ length: 60 }, (_, index) => ({
+        channelId,
+        title: `Imported set ${index}`,
+        rawKey: `raw/channel-items-testuser/embed-${index}`,
+        fileSizeBytes: 0,
+        status: 'READY' as const,
+        isPublic: true,
+        embedProvider: 'HEARTHIS' as const,
+        embedUri: `embed-${index}`,
+      })),
+    })
+    await invalidateCachedJson('channel:items:channel-items-testuser')
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/channels/channel-items-testuser/items',
+    })
+    expect(res.statusCode).toBe(200)
+    const body = res.json() as Array<{ id: string; embedProvider: string | null }>
+    expect(body.some((item) => item.id === hosted.id)).toBe(true)
+    expect(body.filter((item) => item.embedProvider).length).toBe(50)
+    await prisma.sound.deleteMany({
+      where: { channelId, title: { startsWith: 'Imported set ' } },
+    })
+    await prisma.sound.delete({ where: { id: hosted.id } })
+    await invalidateCachedJson('channel:items:channel-items-testuser')
+  })
+
   it('serves flac when item has no mp3', async () => {
     await prisma.sound.create({
       data: {
