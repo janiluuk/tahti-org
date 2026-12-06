@@ -172,23 +172,42 @@ docker exec vimage6-mailserver setup email list
 docker exec vimage6-mailserver setup alias list
 ```
 
-| Address              | Role                                           |
-| -------------------- | ---------------------------------------------- |
-| `jani@tahti.live`    | Primary mailbox (IMAP)                         |
-| `hello@tahti.live`   | Alias → `jani@tahti.live` (public contact)     |
-| `support@tahti.live` | Alias → `jani@tahti.live`                      |
-| `hi@tahti.live`      | Alias → `jani@tahti.live`                      |
-| `noreply@tahti.live` | SMTP auth user for lab stack relay from vimage |
+| Address                                                                                                                | Role                                                      |
+| ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `jani@tahti.live`                                                                                                      | Primary mailbox (IMAP) — shared support box for now       |
+| `hello@tahti.live`                                                                                                     | Alias → `jani@tahti.live` (public contact)                |
+| `support@tahti.live`                                                                                                   | Alias → `jani@tahti.live` (canonical reply-from in Admin) |
+| `hi@` / `help@` / `info@` / `press@` / `tech@` / `legal@` / `tietosuoja@` / `hallitus@` / `ops@` / `admin@` / `board@` | Aliases → `jani@tahti.live`                               |
+| `noreply@tahti.live`                                                                                                   | Transactional SMTP From (not an inbound alias)            |
+| `postmaster@tahti.live`                                                                                                | Mailgun SMTP auth user (not an inbound alias)             |
 
-Add or refresh a public alias:
+Add or refresh public aliases from [`ops/mail/tahti-aliases.example`](mail/tahti-aliases.example):
 
 ```bash
-docker exec vimage6-mailserver setup alias add hello@tahti.live jani@tahti.live
+while read -r left right; do
+  [[ "$left" =~ ^#|^$ ]] && continue
+  docker exec vimage6-mailserver setup alias add "$left" "$right"
+done < ops/mail/tahti-aliases.example
 ```
 
-Persisted lines live in `~/infra/mail/config/postfix-virtual.cf` on vimage6 (also mirrored in [`ops/mail/tahti-aliases.example`](mail/tahti-aliases.example)).
+Persisted lines live in `~/infra/mail/config/postfix-virtual.cf` on vimage6.
 
 Beta application mail from the lab API uses **`support@tahti.live`** (hardcoded); ensure that alias exists.
+
+### Admin panel inbox
+
+Board members read and reply to the shared box at **Admin → Inbox → Mail**
+(`GET/POST /api/admin/mail/*`). Set on the API host:
+
+| Env                 | Example                                                  |
+| ------------------- | -------------------------------------------------------- |
+| `SUPPORT_IMAP_HOST` | `mail.tahti.live`                                        |
+| `SUPPORT_IMAP_PORT` | `993`                                                    |
+| `SUPPORT_IMAP_USER` | `jani@tahti.live`                                        |
+| `SUPPORT_IMAP_PASS` | mailbox password                                         |
+| `SUPPORT_INBOX`     | `support@tahti.live` (From / Reply-To for panel replies) |
+
+When IMAP env is unset, the panel shows “not configured” and empty lists (dev/CI).
 
 ## Related
 

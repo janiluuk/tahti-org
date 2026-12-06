@@ -24,6 +24,7 @@ import adminEngagementRoutes from '../routes/admin/engagement.js'
 import adminTopListsRoutes from '../routes/admin/top-lists.js'
 import topListsRoutes from '../routes/top-lists/index.js'
 import adminSupportRoutes from '../routes/admin/support.js'
+import adminMailRoutes from '../routes/admin/mail.js'
 import adminMissedLiveShowRoutes from '../routes/admin/missed-live-shows.js'
 import adminDiscussionRoutes from '../routes/admin/discussions.js'
 import adminAccountRestrictionRoutes from '../routes/admin/account-restrictions.js'
@@ -81,6 +82,7 @@ export async function registerAdminRoutes(fastify: FastifyInstance): Promise<voi
   await fastify.register(adminTopListsRoutes)
   await fastify.register(topListsRoutes)
   await fastify.register(adminSupportRoutes)
+  await fastify.register(adminMailRoutes)
   await fastify.register(adminMissedLiveShowRoutes)
   await fastify.register(adminAccountRestrictionRoutes)
   await fastify.register(adminDiscussionRoutes)

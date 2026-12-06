@@ -1,5 +1,18 @@
 # postfix-virtual.cf lines for @tahti.live (docker-mailserver on vimage6)
 # Apply with: docker exec vimage6-mailserver setup alias add <left> <right>
+# All public contact addresses land in one mailbox for now (jani@).
+# Outbound transaction mail stays noreply@ / postmaster@ (not aliases).
+
 hello@tahti.live jani@tahti.live
 support@tahti.live jani@tahti.live
 hi@tahti.live jani@tahti.live
+help@tahti.live jani@tahti.live
+info@tahti.live jani@tahti.live
+press@tahti.live jani@tahti.live
+tech@tahti.live jani@tahti.live
+legal@tahti.live jani@tahti.live
+tietosuoja@tahti.live jani@tahti.live
+hallitus@tahti.live jani@tahti.live
+ops@tahti.live jani@tahti.live
+admin@tahti.live jani@tahti.live
+board@tahti.live jani@tahti.live
