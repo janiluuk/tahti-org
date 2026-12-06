@@ -4,9 +4,11 @@
  * Gives each @beta.tahti.live artist a distinct, professional-looking page
  * layout and swaps some of their cover art to the bundled artwork presets
  * (artwork-01…16.webp) so the demo catalog no longer reads as one repeated
- * look.
+ * look. Also rotates User.avatarUrl onto those presets (abstract art, not
+ * photos) so beta profile pics diverge instead of sharing initials.
  *
  * Per artist (by stable username order):
+ *   - user: avatarUrl from a rotated preset; avatarKey cleared so URL wins
  *   - channel: galleryMode, slideshowImages, visualPreset, headerStyle,
  *     brandAccentPreset, colorSchemeJson, videoBackgroundUrl,
  *     pageLayoutJson, nowPlayingOverlayStyle, artistBlockVisibilityJson,
@@ -20,7 +22,7 @@
  *   tsx apps/api/scripts/vary-beta-artist-pages.ts --apply
  */
 
-import { absoluteArtworkUrl, prisma } from '@tahti/db'
+import { prisma } from '@tahti/db'
 import {
   BRAND_ACCENT_PRESETS,
   CHANNEL_GALLERY_MODES,
@@ -29,8 +31,13 @@ import {
   type ChannelGalleryMode,
   type VisualPreset,
 } from '@tahti/shared'
+import {
+  VARY_BETA_PRESET_COUNT,
+  varyBetaAvatarPresetUrl,
+  varyBetaPresetUrl,
+} from '../src/lib/vary-beta-artwork-presets.js'
 
-const PRESET_COUNT = 16
+const PRESET_COUNT = VARY_BETA_PRESET_COUNT
 const APPLY = process.argv.includes('--apply')
 
 /** Skip NONE so every beta page shows a gallery treatment. */
@@ -261,10 +268,8 @@ const PAGE_STYLES: PageStyle[] = [
   },
 ]
 
-function presetUrl(index1Based: number): string {
-  const n = ((index1Based - 1) % PRESET_COUNT) + 1
-  return absoluteArtworkUrl(`/artwork-presets/artwork-${String(n).padStart(2, '0')}.webp`)
-}
+const presetUrl = varyBetaPresetUrl
+const avatarPresetUrlForIndex = varyBetaAvatarPresetUrl
 
 function slideshowFor(artistIndex: number): string[] {
   return [0, 1, 2, 3].map((offset) => presetUrl(artistIndex + 1 + offset * 3))
@@ -288,6 +293,7 @@ async function main() {
     overlayStyle: (typeof OVERLAY_STYLES)[number]
     bloom: boolean
     coverPreset: number
+    avatarPreset: number
     releaseCovers: number
     soundCovers: number
   }> = []
@@ -307,6 +313,7 @@ async function main() {
     const overlayStyle = OVERLAY_STYLES[i % OVERLAY_STYLES.length]!
     const bloom = i % 2 === 1
     const primaryCover = presetUrl(i + 1)
+    const avatarUrl = avatarPresetUrlForIndex(i)
     const slides = slideshowFor(i)
     const colorSchemeJson = JSON.stringify({
       ...DEFAULT_COLOR_SCHEME,
@@ -327,6 +334,14 @@ async function main() {
     })
 
     if (APPLY) {
+      await prisma.user.update({
+        where: { id: artist.id },
+        data: {
+          avatarKey: null,
+          avatarUrl,
+        },
+      })
+
       await prisma.channel.update({
         where: { id: channel.id },
         data: {
@@ -379,6 +394,7 @@ async function main() {
       overlayStyle,
       bloom,
       coverPreset: (i % PRESET_COUNT) + 1,
+      avatarPreset: ((i + Math.floor(PRESET_COUNT / 2)) % PRESET_COUNT) + 1,
       releaseCovers: releases.length,
       soundCovers: Math.ceil(sounds.length / 2),
     })
