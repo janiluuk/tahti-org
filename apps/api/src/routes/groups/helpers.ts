@@ -50,6 +50,7 @@ export async function groupSummary(group: GroupWithSummary) {
     ...(await resolveCollectionCover({
       coverUrl: group.coverUrl,
       coverKey: group.coverKey,
+      isPublic: group.isPublic,
     })),
     isPublic: group.isPublic,
     joinPolicy: group.joinPolicy,

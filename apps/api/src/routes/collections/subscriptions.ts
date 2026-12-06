@@ -55,6 +55,7 @@ export const collectionSubscriptionRoutes: FastifyPluginAsync = async (fastify) 
               type: true,
               coverUrl: true,
               coverKey: true,
+              isPublic: true,
               _count: { select: publicCollectionItemCountSelect },
               user: { select: { username: true, displayName: true } },
             },

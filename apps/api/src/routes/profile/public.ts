@@ -595,6 +595,7 @@ async function buildPublicProfile(fastify: FastifyInstance, username: string) {
         name: c.name,
         coverUrl: c.coverUrl,
         coverKey: c.coverKey,
+        isPublic: c.isPublic,
         _count: c._count,
       })),
       playUrlBySoundId,

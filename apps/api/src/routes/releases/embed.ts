@@ -240,6 +240,7 @@ const embedRoutes: FastifyPluginAsync = async (fastify) => {
           name: true,
           coverUrl: true,
           coverKey: true,
+          isPublic: true,
           trackSortMode: true,
           user: { select: { username: true, displayName: true } },
           items: {

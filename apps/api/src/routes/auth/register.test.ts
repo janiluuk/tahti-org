@@ -46,7 +46,7 @@ describe('POST /api/auth/register', () => {
     expect(body.message).toContain('verify')
   })
 
-  it('creates an associated channel with the same slug as username', async () => {
+  it('creates a listener without a channel (provision later from Studio)', async () => {
     await app.inject({
       method: 'POST',
       url: '/api/auth/register',
@@ -64,8 +64,7 @@ describe('POST /api/auth/register', () => {
     })
 
     expect(user).toBeDefined()
-    expect(user!.channel).toBeDefined()
-    expect(user!.channel!.slug).toBe('testartist2')
+    expect(user!.channel).toBeNull()
     expect(user!.membership).toBeDefined()
     expect(user!.membership!.status).toBe('PENDING_EMAIL')
     expect(user!.emailVerifiedAt).toBeNull()

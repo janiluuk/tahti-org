@@ -14,7 +14,6 @@ import { generateVerificationToken, verificationExpiresAt } from '../../lib/toke
 import { sendVerificationEmail } from '../../lib/email.js'
 import { verifyHcaptcha } from '../../lib/hcaptcha.js'
 import { auditLog } from '../../lib/audit.js'
-import { nanoid } from 'nanoid'
 
 const RESERVED = new Set<string>(RESERVED_CHANNEL_SLUGS)
 
@@ -49,7 +48,6 @@ const registerRoute: FastifyPluginAsync = async (fastify) => {
         return reply.status(409).send({ error: 'username is reserved' })
       }
 
-      // Check uniqueness
       const existing = await fastify.prisma.user.findFirst({
         where: { OR: [{ email }, { username }] },
         select: { email: true, username: true },
@@ -62,15 +60,6 @@ const registerRoute: FastifyPluginAsync = async (fastify) => {
 
       const passwordHash = await hashPassword(password)
 
-      // Derive channel slug from username (same value for now)
-      const channelSlug = username
-      // Generate live source credentials (rotatable later from dashboard)
-      const liveSourceMount = `/live/${channelSlug}`
-      const liveSourcePass = nanoid(24)
-      const rtmpStreamKey = `${channelSlug}__${nanoid(32)}`
-      const liveSourcePassHash = await hashPassword(liveSourcePass)
-      const rtmpStreamKeyHash = await hashPassword(rtmpStreamKey)
-
       const user = await fastify.prisma.$transaction(async (tx) => {
         const u = await tx.user.create({
           data: {
@@ -81,16 +70,6 @@ const registerRoute: FastifyPluginAsync = async (fastify) => {
             gender: gender || null,
             countryCode: countryCode || null,
             membership: { create: {} },
-            channel: {
-              create: {
-                slug: channelSlug,
-                liveSourceMount,
-                liveSourcePass,
-                liveSourcePassHash,
-                rtmpStreamKey,
-                rtmpStreamKeyHash,
-              },
-            },
           },
           select: { id: true, email: true, displayName: true },
         })
@@ -107,7 +86,6 @@ const registerRoute: FastifyPluginAsync = async (fastify) => {
         return { ...u, verificationToken: token }
       })
 
-      // Fire-and-forget email (log errors but don't fail the request)
       sendVerificationEmail(user.email, user.displayName, user.verificationToken).catch(
         (err: unknown) => fastify.log.error({ err }, 'Failed to send verification email'),
       )

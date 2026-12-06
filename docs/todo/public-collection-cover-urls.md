@@ -23,6 +23,9 @@ Public collection covers were presigned (`?X-Amz-…`): a new URL on every respo
 
 ## Leftovers
 
-- Existing covers (`collections/…`) stay presigned until the artist re-uploads. A migration would copy each public collection's cover to the new prefix, update `coverKey` (collection + group), and copy the `.w640.webp` copy.
+- Existing covers (`collections/…`) stay presigned until migrated. Dry script:
+  `pnpm --filter @tahti/api migrate:public-collection-covers -- --dry-run`
+  (`--apply --limit N` copies + updates `coverKey`; groups that share a key need a follow-up).
+- Group / subscriptions / link page / embed / smartlink now pass `isPublic` into
+  `resolveCollectionCover*` (next-50j); they still presign legacy `collections/` keys.
 - A collection flipped public → private keeps a publicly readable object under the public prefix (the API stops serving that URL and presigns instead, but the old URL still resolves).
-- Group covers, subscriptions list, link page, embed and smartlink still presign.

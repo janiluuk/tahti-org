@@ -31,6 +31,7 @@ type CollectionRow = {
   name: string
   coverUrl: string | null
   coverKey: string | null
+  isPublic?: boolean
   _count: { items: number }
 }
 

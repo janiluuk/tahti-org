@@ -95,3 +95,15 @@ location /hls-live/ {
 
 Until `forward_auth` is live, setting `PRIVATE_HLS_SIGNING_SECRET` only changes
 the query string the API returns; unsigned GETs still succeed at the edge.
+
+## Enable checklist (ops — do not flip in this PR)
+
+1. Confirm `PRIVATE_HLS_SIGNING_SECRET` and `INTERNAL_SECRET` match between
+   api and the edge config that calls `/internal/hls-auth`.
+2. Deploy API with signer + `/internal/hls-auth` (already in tree).
+3. Add `forward_auth` on `stream.tahti.live` (Caddy sketch above) in a
+   staging/preview host first.
+4. Rewrite `*.m3u8` segment lines so relative URLs keep `md5`/`expires`.
+5. Go live preview: one PRIVATE show plays with signed playlist; unsigned
+   GET of the same mount returns 401/403.
+6. Confirm PUBLIC mounts still answer without query signatures.

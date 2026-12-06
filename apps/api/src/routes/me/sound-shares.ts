@@ -14,6 +14,7 @@ import {
 import { nanoid } from 'nanoid'
 import { z } from 'zod'
 import { requireAuth } from '../../plugins/auth.js'
+import { auditLog } from '../../lib/audit.js'
 import { notifyGranteeOfShare } from '../../lib/track-share-notice.js'
 
 const MAX_SHARES_PER_SOUND = 50
@@ -30,6 +31,9 @@ const CreateSoundShareSchema = z.object({
 })
 
 const ShareIdParamSchema = z.object({ shareId: z.string().min(1).max(64) })
+const SoundShareEventsParamSchema = IdParamSchema.extend({
+  shareId: z.string().min(1).max(64),
+})
 
 type ShareRow = {
   id: string
@@ -139,6 +143,17 @@ const meSoundShareRoutes: FastifyPluginAsync = async (fastify) => {
           expiresAt: expiresInDays ? new Date(Date.now() + expiresInDays * 86_400_000) : null,
         },
       })
+      void auditLog(fastify.prisma, {
+        action: 'SOUND_SHARE_ACCESS',
+        actorId: user.id,
+        targetId: sound.id,
+        meta: {
+          shareId: share.id,
+          kind: 'create',
+          permission,
+          granteeUsername: granteeUsername ?? null,
+        },
+      })
       if (granteeUsername) {
         await notifyGranteeOfShare(
           fastify.prisma,
@@ -147,6 +162,61 @@ const meSoundShareRoutes: FastifyPluginAsync = async (fastify) => {
         )
       }
       return reply.status(201).send(serializeShare(share))
+    },
+  )
+
+  fastify.get(
+    '/api/me/sound/:id/shares/:shareId/events',
+    {
+      preHandler: requireAuth,
+      schema: {
+        tags: ['channel'],
+        summary: 'Audit events for one sound share link',
+        description:
+          'Create, revoke and access rows for a share the caller owns (SOUND_SHARE_ACCESS).',
+      },
+    },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const routeParams = parseRouteParams(SoundShareEventsParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+
+      const share = await fastify.prisma.soundShare.findFirst({
+        where: {
+          id: routeParams.shareId,
+          soundId: routeParams.id,
+          sound: { channel: { userId: user.id } },
+        },
+        select: { id: true, soundId: true },
+      })
+      if (!share) return reply.status(404).send({ error: 'Share not found' })
+
+      const rows = await fastify.prisma.auditLog.findMany({
+        where: {
+          action: 'SOUND_SHARE_ACCESS',
+          targetId: share.soundId,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+        select: {
+          id: true,
+          actorId: true,
+          meta: true,
+          createdAt: true,
+        },
+      })
+      const events = rows
+        .filter((row) => {
+          const meta = row.meta as { shareId?: string } | null
+          return meta?.shareId === share.id
+        })
+        .map((row) => ({
+          id: row.id.toString(),
+          actorId: row.actorId,
+          meta: row.meta,
+          createdAt: row.createdAt.toISOString(),
+        }))
+      return reply.send({ events })
     },
   )
 
@@ -169,11 +239,17 @@ const meSoundShareRoutes: FastifyPluginAsync = async (fastify) => {
 
       const share = await fastify.prisma.soundShare.findFirst({
         where: { id: routeParams.shareId, sound: { channel: { userId: user.id } } },
-        select: { id: true },
+        select: { id: true, soundId: true },
       })
       if (!share) return reply.status(404).send({ error: 'Share not found' })
 
       await fastify.prisma.soundShare.delete({ where: { id: share.id } })
+      void auditLog(fastify.prisma, {
+        action: 'SOUND_SHARE_ACCESS',
+        actorId: user.id,
+        targetId: share.soundId,
+        meta: { shareId: share.id, kind: 'revoke' },
+      })
       return reply.status(204).send()
     },
   )

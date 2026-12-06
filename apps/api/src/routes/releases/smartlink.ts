@@ -108,6 +108,7 @@ const smartlinkRoutes: FastifyPluginAsync = async (fastify) => {
                   description: true,
                   coverUrl: true,
                   coverKey: true,
+                  isPublic: true,
                   _count: { select: publicCollectionItemCountSelect },
                 },
               },
