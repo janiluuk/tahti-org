@@ -207,7 +207,7 @@ export const WORKER_CRON_JOBS: CronJobSpec[] = [
     pattern: '17 * * * *',
     jobId: 'import-music-news-cron',
     description:
-      'Hourly: import new stories from approved Finnish music news feeds (Konekellari, Soundi, Rumba, Inferno, Kaaoszine) as unpublished drafts in Admin → News',
+      'Hourly: import new stories from Finnish music news feeds (Konekellari, Soundi, Rumba, Inferno, Kaaoszine, Mesta.net, Noise.fi, Metalliluola, Jazzrytmit, Radio Helsinki, Yle) into the public news feed shown on Discover (drafts in Admin → News when NEWS_IMPORT_PUBLISH is off)',
   },
   {
     name: 'import-helsinki-music-events',

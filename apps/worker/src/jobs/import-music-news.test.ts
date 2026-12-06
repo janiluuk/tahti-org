@@ -33,11 +33,13 @@ describe('processImportMusicNewsJob', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   })
 
-  it('adds new stories as unpublished drafts and skips known ones', async () => {
+  it('adds new stories as drafts when NEWS_IMPORT_PUBLISH is off and skips known ones', async () => {
     fetchText.mockResolvedValueOnce(feed(1, 2)).mockResolvedValueOnce(feed(3))
     findMany.mockResolvedValueOnce([{ externalId: 'g-1' }]).mockResolvedValueOnce([])
 
-    const result = await processImportMusicNewsJob(prisma, SOURCES)
+    const result = await processImportMusicNewsJob(prisma, SOURCES, {
+      NEWS_IMPORT_PUBLISH: 'off',
+    })
 
     expect(result).toEqual({ imported: 2, skipped: 1, failedSources: [] })
     expect(create).toHaveBeenCalledWith({
@@ -61,5 +63,19 @@ describe('processImportMusicNewsJob', () => {
     const result = await processImportMusicNewsJob(prisma, SOURCES)
 
     expect(result).toEqual({ imported: 1, skipped: 0, failedSources: ['a'] })
+  })
+
+  it('publishes new stories with the feed date by default', async () => {
+    fetchText.mockResolvedValueOnce(feed(1)).mockResolvedValueOnce(feed())
+    findMany.mockResolvedValue([])
+
+    await processImportMusicNewsJob(prisma, SOURCES, {})
+
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        externalId: 'g-1',
+        publishedAt: new Date('2026-11-23T10:00:00Z'),
+      }),
+    })
   })
 })

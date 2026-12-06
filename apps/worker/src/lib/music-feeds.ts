@@ -9,7 +9,7 @@ export interface MusicNewsSource {
   feedUrl: string
 }
 
-/** Finnish music news feeds the board approved. Only headline, a short
+/** Finnish music scene news feeds. Only headline, a short
  * plain-text excerpt and a link back are stored, never the article. */
 export const MUSIC_NEWS_SOURCES: readonly MusicNewsSource[] = [
   { key: 'konekellari', name: 'Konekellari', feedUrl: 'https://konekellari.fi/feed/' },
@@ -17,6 +17,12 @@ export const MUSIC_NEWS_SOURCES: readonly MusicNewsSource[] = [
   { key: 'rumba', name: 'Rumba', feedUrl: 'https://www.rumba.fi/feed/' },
   { key: 'inferno', name: 'Inferno', feedUrl: 'https://www.inferno.fi/feed/' },
   { key: 'kaaoszine', name: 'Kaaoszine', feedUrl: 'https://kaaoszine.fi/feed/' },
+  { key: 'mesta', name: 'Mesta.net', feedUrl: 'https://mesta.net/feed/' },
+  { key: 'noise', name: 'Noise.fi', feedUrl: 'https://www.noise.fi/feed/' },
+  { key: 'metalliluola', name: 'Metalliluola', feedUrl: 'https://metalliluola.fi/feed/' },
+  { key: 'jazzrytmit', name: 'Jazzrytmit', feedUrl: 'https://www.jazzrytmit.fi/feed/' },
+  { key: 'radiohelsinki', name: 'Radio Helsinki', feedUrl: 'https://www.radiohelsinki.fi/feed/' },
+  { key: 'yle-yhtyeet', name: 'Yle', feedUrl: 'https://yle.fi/rss/t/18-212265/fi' },
 ]
 
 export const EXCERPT_MAX_CHARS = 280

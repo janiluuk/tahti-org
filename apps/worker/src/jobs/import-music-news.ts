@@ -18,15 +18,25 @@ export interface ImportMusicNewsResult {
   failedSources: string[]
 }
 
+/** Imported stories go live in the public news feed (Discover) straight away
+ * unless `NEWS_IMPORT_PUBLISH` is off, in which case they wait as drafts for
+ * the board in Admin → News. */
+export function publishImportedNews(env: NodeJS.ProcessEnv = process.env): boolean {
+  const value = env.NEWS_IMPORT_PUBLISH?.trim().toLowerCase()
+  return !(value === 'off' || value === 'false' || value === '0' || value === 'no')
+}
+
 /**
- * Pulls the approved Finnish music news feeds into NewsPost as unpublished
- * drafts (publishedAt null) for the board to review in Admin → News. Each
- * story is keyed by (sourceKey, externalId), so re-runs only add new ones.
+ * Pulls the Finnish music news feeds into NewsPost, published with the feed's
+ * own date (drafts when `NEWS_IMPORT_PUBLISH` is off). Each story is keyed by
+ * (sourceKey, externalId), so re-runs only add new ones.
  */
 export async function processImportMusicNewsJob(
   prisma: PrismaClient,
   sources: readonly MusicNewsSource[] = MUSIC_NEWS_SOURCES,
+  env: NodeJS.ProcessEnv = process.env,
 ): Promise<ImportMusicNewsResult> {
+  const publish = publishImportedNews(env)
   let imported = 0
   let skipped = 0
   const failedSources: string[] = []
@@ -72,7 +82,7 @@ export async function processImportMusicNewsJob(
           authorName: source.name,
           sourceKey: source.key,
           externalId: entry.externalId,
-          publishedAt: null,
+          publishedAt: publish ? (entry.publishedAt ?? new Date()) : null,
           ...(entry.publishedAt ? { createdAt: entry.publishedAt } : {}),
         },
       })
@@ -83,7 +93,7 @@ export async function processImportMusicNewsJob(
   console.log(
     JSON.stringify({
       component: 'import-music-news',
-      msg: `imported ${imported} news draft(s)`,
+      msg: `imported ${imported} news ${publish ? 'post' : 'draft'}(s)`,
       imported,
       skipped,
       failedSources,
