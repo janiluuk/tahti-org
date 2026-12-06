@@ -45,6 +45,8 @@
     "fastify": "^4.29.1",
     "fastify-plugin": "^4.5.1",
     "geoip-lite": "^2.0.3",
+    "imapflow": "^2.12.2",
+    "mailparser": "^3.15.2",
     "nanoid": "^5.1.16",
     "node-vibrant": "^4.0.4",
     "nodemailer": "^6.10.1",
@@ -55,6 +57,7 @@
   "devDependencies": {
     "@types/archiver": "^8.0.0",
     "@types/geoip-lite": "^1.4.4",
+    "@types/mailparser": "^3.9.0",
     "@types/node": "^24.13.4",
     "@types/nodemailer": "^6.4.24",
     "@vitest/coverage-v8": "^1.6.1",

@@ -32,13 +32,14 @@ export interface MailOptions {
   subject: string
   text: string
   html?: string
+  from?: string
   replyTo?: string
   headers?: Record<string, string>
 }
 
 export async function sendMail(opts: MailOptions): Promise<void> {
   await getTransporter().sendMail({
-    from: config.email.from,
+    from: opts.from ?? config.email.from,
     to: opts.to,
     replyTo: opts.replyTo,
     subject: opts.subject,

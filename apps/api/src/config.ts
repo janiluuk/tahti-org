@@ -187,6 +187,15 @@ export const config = {
     supportInbox: process.env.SUPPORT_INBOX?.trim() || 'support@tahti.live',
     /** M13: shared secret for Postmark/SES bounce webhooks (`X-Tahti-Webhook-Secret`). */
     bounceWebhookSecret: process.env.EMAIL_BOUNCE_WEBHOOK_SECRET?.trim() ?? '',
+    /** Shared support mailbox (IMAP). Empty host/user/pass = admin mail UI
+     * reports unconfigured and returns empty lists (dev/CI). */
+    imap: {
+      host: process.env.SUPPORT_IMAP_HOST?.trim() ?? '',
+      port: parseInt(process.env.SUPPORT_IMAP_PORT ?? '993', 10),
+      user: process.env.SUPPORT_IMAP_USER?.trim() ?? '',
+      pass: readSecret('SUPPORT_IMAP_PASS', 'SUPPORT_IMAP_PASSWORD_FILE', ''),
+      tls: process.env.SUPPORT_IMAP_TLS !== '0',
+    },
   },
   appUrl: process.env.APP_URL ?? 'http://localhost:3000',
   apiUrl: process.env.API_URL ?? 'http://localhost:3001',
