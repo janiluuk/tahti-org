@@ -17,6 +17,7 @@
     "test": "vitest run",
     "openapi:export": "tsx scripts/export-openapi.ts",
     "openapi:gap-audit": "tsx scripts/openapi-route-gap-audit.ts",
+    "migrate:public-collection-covers": "tsx scripts/migrate-public-collection-covers.ts",
     "seed:e2e": "tsx scripts/seed-e2e.ts"
   },
   "dependencies": {

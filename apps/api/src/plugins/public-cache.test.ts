@@ -43,6 +43,25 @@ describe('public GET cache headers', () => {
       const res = await app.inject({ method: 'GET', url: '/api/top-lists' })
       expect(res.headers['cache-control']).toBe(PUBLIC_CACHE_CONTROL)
       expect(res.headers.vary).toBe('Cookie, Authorization')
+      expect(res.headers.etag).toMatch(/^W\//)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('answers 304 when If-None-Match matches the weak ETag', async () => {
+    const app = await probeApp()
+    try {
+      const first = await app.inject({ method: 'GET', url: '/api/top-lists' })
+      const etag = first.headers.etag
+      expect(etag).toBeTruthy()
+      const again = await app.inject({
+        method: 'GET',
+        url: '/api/top-lists',
+        headers: { 'if-none-match': String(etag) },
+      })
+      expect(again.statusCode).toBe(304)
+      expect(again.body).toBe('')
     } finally {
       await app.close()
     }

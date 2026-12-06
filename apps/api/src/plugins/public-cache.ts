@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
+import { createHash } from 'node:crypto'
 import fp from 'fastify-plugin'
 import type { FastifyPluginAsync } from 'fastify'
 
@@ -41,11 +42,22 @@ function mergeVary(existing: unknown, add: string[]): string {
   return current.join(', ')
 }
 
+function weakEtag(payload: unknown): string | null {
+  if (typeof payload === 'string') {
+    return `W/"${createHash('sha1').update(payload).digest('base64url')}"`
+  }
+  if (Buffer.isBuffer(payload)) {
+    return `W/"${createHash('sha1').update(payload).digest('base64url')}"`
+  }
+  return null
+}
+
 /**
  * Short shared-cache lifetime for allowlisted anonymous GETs. Skipped when the
  * request carries credentials (session user or Authorization header), the
  * response is not a plain 200, sets a cookie, or the route already chose its own
  * Cache-Control. `Vary: Cookie, Authorization` keeps signed-in variants apart.
+ * Weak ETag + If-None-Match → 304 when the body is a string/Buffer.
  */
 const publicCachePlugin: FastifyPluginAsync = async (fastify) => {
   fastify.addHook('onSend', async (request, reply, payload) => {
@@ -58,6 +70,17 @@ const publicCachePlugin: FastifyPluginAsync = async (fastify) => {
 
     reply.header('Cache-Control', PUBLIC_CACHE_CONTROL)
     reply.header('Vary', mergeVary(reply.getHeader('vary'), ['Cookie', 'Authorization']))
+
+    const etag = weakEtag(payload)
+    if (etag) {
+      reply.header('ETag', etag)
+      const inm = request.headers['if-none-match']
+      if (typeof inm === 'string' && inm.split(',').some((part) => part.trim() === etag)) {
+        reply.code(304)
+        return null
+      }
+    }
+
     return payload
   })
 }
