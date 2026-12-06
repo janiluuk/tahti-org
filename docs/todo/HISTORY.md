@@ -1,3 +1,15 @@
+## 2026-12-07 — Notification track cover thumbs (fold)
+
+From `notification-track-cover-thumbs.md`. Prisma `Notification.imageUrl`,
+create-path populate, GET enrichment (`attachNotificationImages`), OpenAPI —
+merged as PR #1223 (`2616342`). Production deploy
+[47716928402](https://github.com/janiluuk/tahti-org/actions/runs/47716928402)
+(workflow_dispatch, `fef3e93`, success). Live
+`https://api.tahti.live/api/version` → `fef3e93`; live OpenAPI
+`GET /api/me/notifications` items require nullable `imageUrl`. Compose
+`db-push` (`migrate deploy`) gated API start. Authenticated inbox curl
+left for a signed-in session (no prod credentials here).
+
 ## 2026-12-05 — Last 33 OpenAPI request bodies (audit clear)
 
 `openApiBody` + `handlerValidatedBody` on the remaining Zod bodies outside
