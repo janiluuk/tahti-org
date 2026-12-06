@@ -503,7 +503,7 @@ describe('fetchNowPlaying: FinnRadio', () => {
   })
 
   it('falls back to the BR Logic ICY StreamTitle when citrus3 is offline', async () => {
-    const fetchMock = vi.fn((url: string) => {
+    const fetchMock = vi.fn((url: string, _init?: RequestInit) => {
       if (url === FINNRADIO_CITRUS3) {
         return Promise.resolve({
           ok: true,
