@@ -134,4 +134,32 @@ describe('sound share links', () => {
     })
     expect(revoke.statusCode).toBe(404)
   })
+
+  it('lists audit events for a share after create', async () => {
+    const create = await app.inject({
+      method: 'POST',
+      url: `/api/me/sound/${soundId}/share`,
+      headers: { cookie },
+      payload: { permission: 'READ' },
+    })
+    expect(create.statusCode).toBe(201)
+    const share = create.json() as { id: string }
+
+    await expect
+      .poll(async () => {
+        const events = await app.inject({
+          method: 'GET',
+          url: `/api/me/sound/${soundId}/shares/${share.id}/events`,
+          headers: { cookie },
+        })
+        if (events.statusCode !== 200) return false
+        const body = events.json() as {
+          events: Array<{ meta: { kind?: string; shareId?: string } | null }>
+        }
+        return body.events.some(
+          (row) => row.meta?.kind === 'create' && row.meta?.shareId === share.id,
+        )
+      })
+      .toBe(true)
+  })
 })
