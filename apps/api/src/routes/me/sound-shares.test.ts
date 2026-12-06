@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { buildApp } from '../../server.js'
 import { prisma } from '@tahti/db'
 import {
@@ -145,21 +145,19 @@ describe('sound share links', () => {
     expect(create.statusCode).toBe(201)
     const share = create.json() as { id: string }
 
-    await expect
-      .poll(async () => {
-        const events = await app.inject({
-          method: 'GET',
-          url: `/api/me/sound/${soundId}/shares/${share.id}/events`,
-          headers: { cookie },
-        })
-        if (events.statusCode !== 200) return false
-        const body = events.json() as {
-          events: Array<{ meta: { kind?: string; shareId?: string } | null }>
-        }
-        return body.events.some(
-          (row) => row.meta?.kind === 'create' && row.meta?.shareId === share.id,
-        )
+    await vi.waitFor(async () => {
+      const events = await app.inject({
+        method: 'GET',
+        url: `/api/me/sound/${soundId}/shares/${share.id}/events`,
+        headers: { cookie },
       })
-      .toBe(true)
+      expect(events.statusCode).toBe(200)
+      const body = events.json() as {
+        events: Array<{ meta: { kind?: string; shareId?: string } | null }>
+      }
+      expect(
+        body.events.some((row) => row.meta?.kind === 'create' && row.meta?.shareId === share.id),
+      ).toBe(true)
+    })
   })
 })
