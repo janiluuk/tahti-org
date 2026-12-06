@@ -115,3 +115,23 @@ export async function pruneStaleWorkers(): Promise<string[]> {
   }
   return pruned
 }
+
+/** Every known worker with its lanes and last heartbeat, for lane coverage checks. */
+export async function listWorkers(): Promise<
+  { name: string; lanes: string; updatedAt: number | null }[]
+> {
+  const c = await getClient()
+  if (!c) throw new Error('worker registry unavailable')
+  const names = await c.sMembers(KNOWN_SET_KEY)
+  const workers = []
+  for (const name of names) {
+    const hash = await c.hGetAll(workerKey(name))
+    if (Object.keys(hash).length === 0) continue
+    workers.push({
+      name,
+      lanes: hash.lanes ?? '',
+      updatedAt: hash.updatedAt ? Number(hash.updatedAt) : null,
+    })
+  }
+  return workers
+}

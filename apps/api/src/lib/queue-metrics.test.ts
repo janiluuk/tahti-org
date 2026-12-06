@@ -30,6 +30,9 @@ describe('queue-metrics', () => {
           { name: 'newsletter-dispatch' },
         ])
       }
+      if (types[0] === 'delayed') {
+        return Promise.resolve([{ name: 'hearthis-embed-localize' }])
+      }
       return Promise.resolve([{ name: 'separate-stems' }])
     })
 
@@ -39,9 +42,9 @@ describe('queue-metrics', () => {
     expect(snapshot.activeTotal).toBe(1)
     expect(snapshot.delayedTotal).toBe(0)
     expect(snapshot.failedTotal).toBe(2)
-    expect(snapshot.byLane.transcode).toEqual({ waiting: 2, active: 1 })
-    expect(snapshot.byLane.light).toEqual({ waiting: 1, active: 0 })
-    expect(snapshot.byLane.media).toEqual({ waiting: 0, active: 0 })
+    expect(snapshot.byLane.transcode).toEqual({ waiting: 2, active: 1, delayed: 1 })
+    expect(snapshot.byLane.light).toEqual({ waiting: 1, active: 0, delayed: 0 })
+    expect(snapshot.byLane.media).toEqual({ waiting: 0, active: 0, delayed: 0 })
   })
 
   it('renders overall and per-lane gauge lines', () => {
@@ -51,11 +54,11 @@ describe('queue-metrics', () => {
       delayedTotal: 0,
       failedTotal: 1,
       byLane: {
-        transcode: { waiting: 2, active: 2 },
-        media: { waiting: 1, active: 0 },
-        dist: { waiting: 0, active: 0 },
-        light: { waiting: 2, active: 0 },
-        'edge-log': { waiting: 0, active: 0 },
+        transcode: { waiting: 2, active: 2, delayed: 0 },
+        media: { waiting: 1, active: 0, delayed: 0 },
+        dist: { waiting: 0, active: 0, delayed: 0 },
+        light: { waiting: 2, active: 0, delayed: 0 },
+        'edge-log': { waiting: 0, active: 0, delayed: 0 },
       },
     })
 

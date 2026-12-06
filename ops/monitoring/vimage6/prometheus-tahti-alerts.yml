@@ -135,6 +135,19 @@ groups:
   - name: tahti-worker-crons
     rules:
       # From the CronRun log; retries of one scheduled run count once, a success resets it.
+      - alert: TahtiWorkerLaneStalled
+        expr: |
+          tahti_queue_jobs_by_lane{state="delayed"} > 0
+          and on (lane) tahti_queue_jobs_by_lane{state="active"} == 0
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Worker lane {{ $labels.lane }} has jobs but no worker running them'
+          description: >-
+            {{ $value }} {{ $labels.lane }} jobs have been bouncing between workers for 15 minutes
+            with none active, so uploads or imports in that lane sit in "processing". Start a worker
+            with --queues={{ $labels.lane }}, or give vimage-main --fallback-lanes={{ $labels.lane }}.
       - alert: TahtiEventsImportFailing
         expr: |
           tahti_cron_consecutive_failures{job="tahti_api_metrics", cron="import-helsinki-music-events"} >= 3

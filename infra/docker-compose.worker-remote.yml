@@ -26,7 +26,21 @@ services:
       context: ..
       dockerfile: apps/worker/Dockerfile
     restart: unless-stopped
-    command: ['tsx', 'apps/worker/src/index.ts', '--queues=transcode']
+    # Every key in the env file reaches the worker, so light / dist jobs get
+    # the same mail and distribution settings they have on vimage. Copy
+    # vimage's infra/stack.env, then point the database, Redis and MinIO at
+    # vimage's LAN ports (see stack.env.worker-remote.example).
+    env_file: [stack.env.worker-remote]
+    # transcode,light,dist are the remote-safe lanes (Redis + Postgres + MinIO
+    # only). light and dist also run on vimage, so BullMQ balances them across
+    # both boxes; media stays on vimage (it needs the local HLS volumes).
+    command:
+      [
+        'tsx',
+        'apps/worker/src/index.ts',
+        '--queues=${WORKER_QUEUES:-transcode}',
+        '--fallback-lanes=${WORKER_FALLBACK_LANES:-light,dist}',
+      ]
     # Deliberately no depends_on: stem-separator's own startup can fail
     # (e.g. GPU toolkit not installed yet) without blocking this container —
     # matches the existing "not required to boot" resilience design; a
@@ -56,7 +70,7 @@ services:
       # Extra headroom on a dedicated transcode box (vimage7: 15 GB RAM).
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
       # Identifies this process on the /admin/workers status page.
-      WORKER_NAME: vimage7-transcode
+      WORKER_NAME: ${WORKER_NAME:-vimage7-transcode}
 
   # GPU-accelerated (see services/stem-separator/Dockerfile) — the only box
   # in the fleet with a GPU, so this doesn't run anywhere else. `docker

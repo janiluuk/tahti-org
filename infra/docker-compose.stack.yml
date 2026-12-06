@@ -206,6 +206,11 @@ services:
     restart: unless-stopped
     logging: *loki-logging
     image: redis:7-alpine
+    # Remote workers (infra/docker-compose.worker-remote.yml, e.g. tahti.local)
+    # reach the queue here. Bound to localhost unless TAHTI_LAN_BIND is set to
+    # vimage's LAN address in stack.env; host port 6379 belongs to giggi.
+    ports:
+      - '${TAHTI_LAN_BIND:-127.0.0.1}:16379:6379'
     # --maxmemory-policy noeviction: BullMQ requires this. Under allkeys-lru
     # Redis silently drops whichever queue/lock/repeatable keys look coldest
     # once maxmemory is hit, instead of erroring — jobs vanish with no trace
@@ -523,7 +528,16 @@ services:
     build:
       context: ..
       dockerfile: apps/worker/Dockerfile
-    command: ['tsx', 'apps/worker/src/index.ts', '--queues=media,light,dist']
+    # transcode normally runs on the remote worker (tahti.local); this one
+    # takes those jobs over whenever no live worker covers that lane, so
+    # uploads never sit in "processing" because one box is down.
+    command:
+      [
+        'tsx',
+        'apps/worker/src/index.ts',
+        '--queues=media,light,dist',
+        '--fallback-lanes=${WORKER_FALLBACK_LANES:-transcode}',
+      ]
     environment:
       <<: *app-env
       RECORDINGS_ROOT: /recordings
