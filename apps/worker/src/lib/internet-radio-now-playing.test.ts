@@ -119,6 +119,11 @@ describe('parserForUrl', () => {
     expect(parserForUrl('https://areena.yle.fi/podcastit/ohjelmat/57-JAprnp7W2')).not.toBeNull()
   })
 
+  it('matches FinnRadio', () => {
+    expect(parserForUrl('https://www.finnradio.live/ohjelmaopas')).not.toBeNull()
+    expect(parserForUrl('https://finnradio.live/')).not.toBeNull()
+  })
+
   it('returns null for an unsupported host', () => {
     expect(parserForUrl('https://www.example.com/radio')).toBeNull()
   })
@@ -438,5 +443,112 @@ describe('fetchNowPlaying: YleX', () => {
     vi.stubEnv('YLE_AREENA_APP_KEY', 'key')
     const fetchMock = respondByUrl({ feed: '<html>403</html>' })
     expect(await fetchNowPlaying(YLEX_PAGE, fetchMock as unknown as typeof fetch)).toBeNull()
+  })
+})
+
+const FINNRADIO_PAGE = 'https://www.finnradio.live/ohjelmaopas'
+const FINNRADIO_CITRUS3 = 'https://s11.citrus3.com:2020/json/stream/finnradio'
+const FINNRADIO_STREAM = 'https://servidor39-5.brlogic.com:7076/live'
+
+/** ICY body: `metaint` silent audio bytes, then one metadata block. */
+function icyBody(streamTitle: string, metaint = 16): Uint8Array {
+  const meta = `StreamTitle='${streamTitle}';`
+  const metaBlocks = Math.ceil(meta.length / 16)
+  const padded = meta.padEnd(metaBlocks * 16, '\0')
+  const body = new Uint8Array(metaint + 1 + metaBlocks * 16)
+  body[metaint] = metaBlocks
+  for (let i = 0; i < padded.length; i++) {
+    body[metaint + 1 + i] = padded.charCodeAt(i)
+  }
+  return body
+}
+
+function icyResponse(streamTitle: string, metaint = 16) {
+  const bytes = icyBody(streamTitle, metaint)
+  return {
+    ok: true,
+    headers: {
+      get: (name: string) => (name.toLowerCase() === 'icy-metaint' ? String(metaint) : null),
+    },
+    body: new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes)
+        controller.close()
+      },
+    }),
+  }
+}
+
+describe('fetchNowPlaying: FinnRadio', () => {
+  it('reads the citrus3 widget feed first, as Artist — Title like Helsinki', async () => {
+    const fetchMock = vi.fn((url: string) => {
+      if (url === FINNRADIO_CITRUS3) {
+        return Promise.resolve({
+          ok: true,
+          text: () =>
+            Promise.resolve(
+              JSON.stringify({
+                status: true,
+                nowplaying: 'Dead City Monkees - This day',
+              }),
+            ),
+        })
+      }
+      return Promise.resolve({ ok: false })
+    })
+    const result = await fetchNowPlaying(FINNRADIO_PAGE, fetchMock as unknown as typeof fetch)
+    expect(result).toEqual({ title: null, artist: 'Dead City Monkees — This day' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(FINNRADIO_CITRUS3)
+  })
+
+  it('falls back to the BR Logic ICY StreamTitle when citrus3 is offline', async () => {
+    const fetchMock = vi.fn((url: string) => {
+      if (url === FINNRADIO_CITRUS3) {
+        return Promise.resolve({
+          ok: true,
+          text: () =>
+            Promise.resolve(
+              JSON.stringify({
+                status: false,
+                nowplaying: '',
+              }),
+            ),
+        })
+      }
+      if (url === FINNRADIO_STREAM) {
+        return Promise.resolve(icyResponse('Abandon All - Forever yours'))
+      }
+      return Promise.resolve({ ok: false })
+    })
+    const result = await fetchNowPlaying(FINNRADIO_PAGE, fetchMock as unknown as typeof fetch)
+    expect(result).toEqual({ title: null, artist: 'Abandon All — Forever yours' })
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+      FINNRADIO_CITRUS3,
+      FINNRADIO_STREAM,
+    ])
+    expect(fetchMock.mock.calls[1]?.[1]).toEqual({
+      headers: {
+        'Icy-MetaData': '1',
+        'User-Agent': NOW_PLAYING_USER_AGENT,
+      },
+      signal: expect.any(AbortSignal),
+    })
+  })
+
+  it('answers nothing when citrus3 is empty and the stream has no title', async () => {
+    const fetchMock = vi.fn((url: string) => {
+      if (url === FINNRADIO_CITRUS3) {
+        return Promise.resolve({
+          ok: true,
+          text: () => Promise.resolve(JSON.stringify({ status: false, nowplaying: '' })),
+        })
+      }
+      if (url === FINNRADIO_STREAM) {
+        return Promise.resolve(icyResponse(''))
+      }
+      return Promise.resolve({ ok: false })
+    })
+    expect(await fetchNowPlaying(FINNRADIO_PAGE, fetchMock as unknown as typeof fetch)).toBeNull()
   })
 })

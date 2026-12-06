@@ -270,12 +270,128 @@ const parseYleFeed: Parser = (body) => {
   return title || artist ? { title: title ?? null, artist: artist ?? null } : null
 }
 
+/** "Artist - Title" (ICY / citrus3) → the same song line Radio Helsinki
+ * puts in `artist` (`Artist — Title`), with no programme name. */
+function parseArtistDashTitle(raw: string | undefined): NowPlaying | null {
+  const text = raw?.trim()
+  if (!text) return null
+  const parts = /^(.+?)\s+-\s+(.+)$/.exec(text)
+  if (parts) {
+    return { title: null, artist: `${parts[1].trim()} — ${parts[2].trim()}` }
+  }
+  return { title: text, artist: null }
+}
+
+/** FinnRadio's Wix ohjelmaopas is marketing copy — no schedule grid to
+ * scrape. The site embeds a citrus3 MCP widget that polls
+ * `/json/stream/finnradio` when that mount is up; the stream listeners
+ * actually hear is BR Logic Icecast, which announces the track as ICY
+ * `StreamTitle` ("Artist - Title"). Browsers cannot read `icy-metaint`
+ * (not CORS-exposed), so this feed runs server-side the same way Radio
+ * Helsinki's djonline.js does. */
+const FINNRADIO_CITRUS3_URL = 'https://s11.citrus3.com:2020/json/stream/finnradio'
+const FINNRADIO_STREAM_URL = 'https://servidor39-5.brlogic.com:7076/live'
+
+interface Citrus3StreamFeed {
+  status?: unknown
+  nowplaying?: unknown
+}
+
+const parseCitrus3Stream: Parser = (body) => {
+  let feed: Citrus3StreamFeed
+  try {
+    feed = JSON.parse(body) as Citrus3StreamFeed
+  } catch {
+    return null
+  }
+  if (feed?.status !== true) return null
+  return parseArtistDashTitle(trimmedString(feed.nowplaying))
+}
+
+async function readIcyStreamTitle(
+  streamUrl: string,
+  fetchImpl: typeof fetch,
+): Promise<string | null> {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 5_000)
+  try {
+    const res = await fetchImpl(streamUrl, {
+      headers: {
+        'Icy-MetaData': '1',
+        'User-Agent': NOW_PLAYING_USER_AGENT,
+      },
+      signal: controller.signal,
+    })
+    if (!res.ok || !res.body) return null
+    const metaint = Number(res.headers.get('icy-metaint'))
+    if (!Number.isFinite(metaint) || metaint <= 0) {
+      void Promise.resolve(res.body.cancel?.()).catch(() => {})
+      return null
+    }
+    const reader = res.body.getReader()
+    let buffered = new Uint8Array(0)
+    let audioBytesToSkip = metaint
+
+    const append = (chunk: Uint8Array) => {
+      const next = new Uint8Array(buffered.length + chunk.length)
+      next.set(buffered)
+      next.set(chunk, buffered.length)
+      buffered = next
+    }
+
+    while (audioBytesToSkip > 0) {
+      const { value, done } = await reader.read()
+      if (done || !value) return null
+      if (value.length <= audioBytesToSkip) {
+        audioBytesToSkip -= value.length
+      } else {
+        append(value.slice(audioBytesToSkip))
+        audioBytesToSkip = 0
+      }
+    }
+
+    while (buffered.length < 1) {
+      const { value, done } = await reader.read()
+      if (done || !value) return null
+      append(value)
+    }
+    const metaLength = buffered[0]! * 16
+    while (buffered.length < 1 + metaLength) {
+      const { value, done } = await reader.read()
+      if (done || !value) return null
+      append(value)
+    }
+    const metaText = new TextDecoder('latin1').decode(buffered.slice(1, 1 + metaLength))
+    void Promise.resolve(reader.cancel()).catch(() => {})
+    return /StreamTitle='([^']*)'/.exec(metaText)?.[1]?.trim() || null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+async function fetchFinnRadioNowPlaying(fetchImpl: typeof fetch): Promise<NowPlaying | null> {
+  const citrus = await fetchAndParse(
+    FINNRADIO_CITRUS3_URL,
+    new URL('https://www.finnradio.live/ohjelmaopas'),
+    parseCitrus3Stream,
+    fetchImpl,
+  )
+  if (citrus) return citrus
+  return parseArtistDashTitle(
+    (await readIcyStreamTitle(FINNRADIO_STREAM_URL, fetchImpl)) ?? undefined,
+  )
+}
+
 /** How to read one site: its programme page, and optionally a live feed
  * that is tried first because the page itself is cached or stale. A source
  * without `parse` has nothing readable on the page and is feed-only. */
 export interface NowPlayingSource {
   parse?: Parser
   liveFeed?: { url: (pageUrl: URL, now: number) => string | null; parse: Parser }
+  /** Binary or non-page live lookup (e.g. ICY), tried before `liveFeed`. */
+  resolveLive?: (fetchImpl: typeof fetch) => Promise<NowPlaying | null>
 }
 
 const radioHelsinkiSource: NowPlayingSource = {
@@ -294,6 +410,10 @@ const yleSource: NowPlayingSource = {
   liveFeed: { url: (pageUrl) => yleFeedUrl(pageUrl), parse: parseYleFeed },
 }
 
+const finnRadioSource: NowPlayingSource = {
+  resolveLive: fetchFinnRadioNowPlaying,
+}
+
 const SOURCES_BY_HOST: Record<string, NowPlayingSource> = {
   'www.radiorock.fi': nelonenRadioSource,
   'radiorock.fi': nelonenRadioSource,
@@ -307,6 +427,8 @@ const SOURCES_BY_HOST: Record<string, NowPlayingSource> = {
   'radioplay.fi': bauerRadioplaySource,
   'www.rayo.fi': bauerRadioplaySource,
   'rayo.fi': bauerRadioplaySource,
+  'www.finnradio.live': finnRadioSource,
+  'finnradio.live': finnRadioSource,
 }
 
 /** Sent with every programme page fetch, so a station can see who is
@@ -354,6 +476,10 @@ export async function fetchNowPlaying(
   const source = parserForUrl(programmingUrl)
   if (!source) return null
   const pageUrl = new URL(programmingUrl)
+  if (source.resolveLive) {
+    const resolved = await source.resolveLive(fetchImpl)
+    if (resolved) return resolved
+  }
   const feedUrl = source.liveFeed?.url(pageUrl, Date.now())
   if (source.liveFeed && feedUrl) {
     const live = await fetchAndParse(feedUrl, pageUrl, source.liveFeed.parse, fetchImpl)
