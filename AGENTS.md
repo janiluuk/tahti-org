@@ -175,6 +175,9 @@ Prefer `pnpm ci:check` after TypeScript changes. Fix Prettier with `pnpm format`
 | Discord bot credentials       | `docs/technical/discord-bot-credentials.md`          |
 | Grants + fan-subs             | `docs/engagement-and-fansubs.md`                     |
 | Infra / no CDN                | `docs/infra-strategy.md`                             |
+| Running costs (home + HEL1)   | `docs/running-costs.md`                              |
+| Home failover runbook         | `docs/failover-home-hetzner.md`                      |
+| Topology diagrams             | `ops/ARCHITECTURE.md`                                |
 | Design                        | `docs/design/README.md`, `docs/e2e-screenshots/`     |
 | User journeys                 | `docs/user-flows.md`, `docs/guides/`                 |
 

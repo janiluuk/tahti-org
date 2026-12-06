@@ -163,11 +163,25 @@ annual cost vs. the official colo (€8,460/yr) or Hetzner (€2,868/yr) plans i
 | Line item | Annual | Note |
 |---|---|---|
 | Electricity | **~€1,580** | 5 machines × ~180W avg × 24/7 × €0.20/kWh — recompute with your real machine count/wattage/rate; formula: `kW × 24 × 365 × €/kWh` |
-| UpCloud Helsinki (DR mirror + spillover) | **~€500** | Kept from official plan — data-loss protection matters *more* at a single home location, not less |
+| UpCloud Helsinki (legacy DR line) | **~€500** | Superseded for home failover by Hetzner HEL1 warm standby — see below |
 | UPS / power-protection upkeep | **~€150** | Battery replacement/expansion; assumes base UPS gear already exists |
 | Hardware maintenance/replacement contingency | **~€700** | Includes ~€300 for one 4 TB storage drive/year **at 2026 pricing** (see above — NAND/DRAM prices are up 30–50%+ YoY on AI-datacenter demand; don't budget storage at pre-2025 per-GB prices), plus ~€400 general parts/fans/PSU contingency for consumer-grade hardware that wasn't built for 24/7 server duty |
 | Domain, TLS (Let's Encrypt is free), misc | **~€50** | |
-| **Total (symmetric-connection case)** | **~€2,980/yr (~€248/mo)** | |
+| **Total (symmetric-connection case, pre-HEL1 DR)** | **~€2,980/yr (~€248/mo)** | |
+
+### Home + Hetzner HEL1 warm failover (current target)
+
+Replace the UpCloud-only DR line with always-on HEL1 (AX52 + AX41) and
+Cloudflare DNS-only flip. GPU hosts stay off the DR bill. Operator page:
+[`running-costs.md`](running-costs.md); runbook:
+[`failover-home-hetzner.md`](failover-home-hetzner.md).
+
+| Line item | Annual | Note |
+|---|---|---|
+| Home electricity + UPS + storage contingency + domain (no UpCloud DR) | **~€2,480** | Same home lines as above without the €500 UpCloud DR |
+| Hetzner AX52 + AX41 standby | **~€1,332** | €68 + €43 /mo; verify live HEL1 quote |
+| Cloudflare DNS | **€0–240** | Free unless paid health checks |
+| **Total with HEL1 DR (no GPU)** | **~€3.8–4.0k/yr (~€320–335/mo)** | Steady state; failover-month egress is €1/TB over included |
 
 Comparable to the Hetzner scenario (€2,868/yr) and **~€5,480/yr cheaper than the official
 colo plan** (€8,460/yr) — because there's no fiber contract and no hardware capex to
