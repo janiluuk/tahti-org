@@ -83,6 +83,9 @@ x-app-env: &app-env
   R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
   R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
   R2_BUCKET: ${R2_BUCKET:-tahti-user-storage}
+  R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+  R2_API_TOKEN: ${R2_API_TOKEN:-}
+  MINIO_USAGE_TARGETS: ${MINIO_USAGE_TARGETS:-tahti-local=tahti.local=http://192.168.2.107:9000}
   CENTRIFUGO_API_URL: http://chat:8000/api
   CENTRIFUGO_API_KEY: ${CENTRIFUGO_API_KEY:-dev}
   CENTRIFUGO_JWT_SECRET: ${CENTRIFUGO_JWT_SECRET:-dev_secret_do_not_use_in_prod}

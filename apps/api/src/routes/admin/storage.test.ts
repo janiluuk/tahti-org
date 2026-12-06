@@ -309,4 +309,28 @@ describe('PATCH /api/admin/storage/users/:id/quota', () => {
     })
     expect(res.statusCode).toBe(404)
   })
+
+  it('reports storage backend usage to the board only', async () => {
+    const anonymous = await app.inject({ method: 'GET', url: '/api/admin/storage/usage' })
+    expect(anonymous.statusCode).toBe(401)
+
+    const board = await createTestArtist(prisma, {
+      email: `${PREFIX}usage-board@example.com`,
+      username: `${PREFIX}usage-board`,
+      isBoard: true,
+    })
+    const cookie = await sessionCookieFor(prisma, board.id)
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/admin/storage/usage',
+      headers: { cookie },
+    })
+    expect(res.statusCode).toBe(200)
+    const body = res.json() as {
+      minio: Array<{ id: string; reachable: boolean }>
+      r2: { configured: boolean }
+    }
+    expect(body.minio.map((backend) => backend.id)).toContain('vimage')
+    expect(typeof body.r2.configured).toBe('boolean')
+  }, 20_000)
 })

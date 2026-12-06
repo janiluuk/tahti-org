@@ -4,6 +4,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import {
   AdminSetUserQuotaSchema,
+  AdminStorageUsageSchema,
   AdminStorageOverviewSchema,
   AdminUserFilesResponseSchema,
   IdParamSchema,
@@ -16,6 +17,8 @@ import { notifyUserOfBoardAccountChange } from '@tahti/db'
 import { requireBoard } from '../../plugins/auth.js'
 import { config } from '../../config.js'
 import { getHostDiskSpace } from '../../lib/host-disk.js'
+import { getCachedJson } from '../../lib/json-cache.js'
+import { parseMinioTargets, readMinioUsage, readR2Usage } from '../../lib/storage-usage.js'
 import { listUserFilesWithRunningTotal } from '../../lib/user-file-listing.js'
 import {
   computeAllUsersStorageUsedBytes,
@@ -108,6 +111,38 @@ const adminStorageRoutes: FastifyPluginAsync = async (fastify) => {
             : 'R2 is not configured on this environment — usage shown is 0.',
         },
       })
+    },
+  )
+
+  // Space, objects and traffic per storage backend: each self-hosted MinIO
+  // (cdn.tahti.live on vimage, tahti.local) from its own metrics, Cloudflare R2
+  // from the account analytics API (30 days, with a list-price estimate).
+  fastify.get(
+    '/api/admin/storage/usage',
+    {
+      preHandler: requireBoard,
+      schema: {
+        tags: ['admin'],
+        response: openApiResponse(AdminStorageUsageSchema, 'AdminStorageUsage'),
+      },
+    },
+    async (_request, reply) => {
+      const usage = await getCachedJson('admin:storage-usage', 300, async () => {
+        const credentials = {
+          accessKey: config.minio.accessKey,
+          secretKey: config.minio.secretKey,
+        }
+        const targets = [
+          { id: 'vimage', label: 'cdn.tahti.live', endpoint: config.minio.endpoint },
+          ...parseMinioTargets(config.minio.usageTargets),
+        ]
+        const [minio, r2] = await Promise.all([
+          Promise.all(targets.map((target) => readMinioUsage(target, credentials))),
+          readR2Usage({ accountId: config.r2.accountId, apiToken: config.r2.apiToken }),
+        ])
+        return { generatedAt: new Date().toISOString(), minio, r2 }
+      })
+      return reply.send(usage)
     },
   )
 
