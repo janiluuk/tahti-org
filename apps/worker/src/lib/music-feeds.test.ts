@@ -45,13 +45,19 @@ describe('plainExcerpt', () => {
 })
 
 describe('MUSIC_NEWS_SOURCES', () => {
-  it('lists the approved feeds over https with unique keys', () => {
+  it('lists the feeds over https with unique keys', () => {
     expect(MUSIC_NEWS_SOURCES.map((s) => s.key)).toEqual([
       'konekellari',
       'soundi',
       'rumba',
       'inferno',
       'kaaoszine',
+      'mesta',
+      'noise',
+      'metalliluola',
+      'jazzrytmit',
+      'radiohelsinki',
+      'yle-yhtyeet',
     ])
     expect(MUSIC_NEWS_SOURCES.every((s) => s.feedUrl.startsWith('https://'))).toBe(true)
   })

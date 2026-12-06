@@ -292,6 +292,7 @@ services:
       MINIO_ENDPOINT: http://minio:9000
       MINIO_PUBLIC_ENDPOINT: https://cdn.tahti.live
       MINIO_PUBLIC_COLLECTION_COVERS: ${MINIO_PUBLIC_COLLECTION_COVERS:-}
+      NEWS_IMPORT_PUBLISH: ${NEWS_IMPORT_PUBLISH:-}
       MINIO_ACCESS_KEY: tahti
       MINIO_SECRET_KEY_FILE: /run/secrets/minio_root_password
       CENTRIFUGO_HOST: chat
