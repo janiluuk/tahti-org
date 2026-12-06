@@ -1,0 +1,32 @@
+// Ships every container log on a remote Tahti host (tahti.local, vimage7) to
+// the Loki on vimage6 with the same labels as the main stack's Alloy
+// (job=tahti, service=<container name>) plus host=<HOST_LABEL>, so the Grafana
+// logs dashboard and the admin Logs page show these hosts too.
+
+discovery.docker "remote" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "remote" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "service"
+  }
+}
+
+loki.source.docker "remote" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.remote.targets
+  relabel_rules = discovery.relabel.remote.rules
+  labels        = { job = "tahti", host = sys.env("HOST_LABEL") }
+  forward_to    = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = sys.env("LOKI_PUSH_URL")
+  }
+}

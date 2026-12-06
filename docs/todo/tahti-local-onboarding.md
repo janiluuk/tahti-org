@@ -272,6 +272,23 @@ manual step on vimage6 itself, not a code change here.
       it.
 - [x] 2026-10-15: `ops/monitoring/vimage6/README.md`'s host list names
       `vimage7` and `tahti-local` too.
+- [x] 2026-12-06: Storage-disk panels on the infrastructure dashboard
+      ("Storage disks used %" and "used bytes", per `mountpoint` for
+      `/mnt/minio/*`, `/mnt/fast`, `/share/*`), so each MinIO disk and the
+      fast SSD shows up on its own. node-exporter confirmed exporting all six
+      mounts. Alerts: `TahtiStorageHostDown`, `TahtiMinioProbeDown`,
+      `TahtiStorageDiskFilling` (>85%).
+- [x] 2026-12-06: cAdvisor on tahti.local was unhealthy: Docker's root moved
+      to `/mnt/fast/docker` and the image's health check probes `:8080`.
+      Recreated with that path mounted and a `:8081` health check (command
+      in `ops/monitoring/vimage6/README.md`); now healthy.
+- [x] 2026-12-06: tahti.local and vimage7 container logs go to Loki through
+      their own `alloy` service (`host` label), so Grafana's logs dashboard
+      and the admin Logs page include them.
+- [ ] Deploy the Alloy services (`./scripts/deploy_minio_remote.sh`,
+      `./scripts/deploy_worker_remote.sh`) and the dashboard and alerts
+      (`./ops/monitoring/vimage6/deploy.sh`) once vimage6 is back (no route
+      to it on 2026-12-06).
 - [ ] Vital-metrics panels for tahti.local specifically: confirm `node`/
       `cadvisor` scrape gives disk **used space** (not just up/down — the
       5-disk MinIO pool + fast SSD + boot SSD each need their own
@@ -307,8 +324,11 @@ exposed Docker socket over the network.
 - [x] On vimage: add `DOZZLE_REMOTE_AGENT=192.168.2.107:7007` (default
       agent port) to the `dozzle` service's environment in
       `infra/docker-compose.stack.yml`, restart it.
-- [ ] Deploy: `up -d dozzle-agent` on tahti.local and vimage7, recreate
-      `dozzle` on vimage (compose changes are merged, hosts not yet touched).
+- [x] Deploy: `dozzle-agent` runs on tahti.local; `dozzle` on vimage has
+      `DOZZLE_REMOTE_AGENT` for both hosts. 2026-12-06: Dozzle started at
+      18:37 on 2026-12-05 while both hosts were unreachable and does not
+      retry agents, so logs.tahti.live misses tahti.local until Dozzle is
+      restarted on vimage.
 - [ ] Verify in the Dozzle UI (`http://192.168.2.100:18090` or wherever it's
       published) that tahti.local's `minio` container's logs show up
       alongside the main stack's containers.

@@ -89,3 +89,24 @@ services:
       - '7007:7007'
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  # Ships this host's container logs to the Loki on vimage6 (Grafana logs
+  # dashboard, admin Logs page), labelled host=vimage7. A dead Loki only
+  # costs missing graphs: Alloy reads the local json-file logs and retries.
+  alloy:
+    restart: unless-stopped
+    image: grafana/alloy:v1.5.1
+    command:
+      - run
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    environment:
+      HOST_LABEL: vimage7
+      LOKI_PUSH_URL: ${LOKI_PUSH_URL:-http://192.168.2.105:3100/loki/api/v1/push}
+    volumes:
+      - ./stack/alloy-remote-docker-logs.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy_data:/var/lib/alloy/data
+
+volumes:
+  alloy_data:

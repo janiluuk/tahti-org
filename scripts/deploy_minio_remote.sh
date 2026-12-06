@@ -38,8 +38,9 @@ cd "$ROOT"
 ssh_remote() { ssh "$REMOTE_HOST" "$@"; }
 
 echo "==> Syncing compose files → ${REMOTE_HOST}:${REMOTE_PATH}"
-ssh_remote "mkdir -p '${REMOTE_PATH}/infra'"
+ssh_remote "mkdir -p '${REMOTE_PATH}/infra/stack'"
 scp infra/docker-compose.minio-remote.yml "${REMOTE_HOST}:${REMOTE_PATH}/infra/"
+scp infra/stack/alloy-remote-docker-logs.alloy "${REMOTE_HOST}:${REMOTE_PATH}/infra/stack/"
 
 ENV_FILE="infra/stack.env.minio-remote"
 if [[ "$BOOTSTRAP_ENV" -eq 1 ]]; then
@@ -76,8 +77,8 @@ if ! ssh_remote "docker info >/dev/null 2>&1"; then
   fi
 fi
 
-echo "==> Pulling + starting minio on ${REMOTE_HOST}"
-ssh_remote "cd '${REMOTE_PATH}' && ${DOCKER} compose -f infra/docker-compose.minio-remote.yml --env-file ${ENV_FILE} up -d --remove-orphans minio"
+echo "==> Pulling + starting minio, dozzle-agent and alloy on ${REMOTE_HOST}"
+ssh_remote "cd '${REMOTE_PATH}' && ${DOCKER} compose -f infra/docker-compose.minio-remote.yml --env-file ${ENV_FILE} up -d --remove-orphans minio dozzle-agent alloy"
 
 echo "==> Remote logs (last 20 lines)"
 ssh_remote "cd '${REMOTE_PATH}' && ${DOCKER} compose -f infra/docker-compose.minio-remote.yml logs --tail 20 minio" || true

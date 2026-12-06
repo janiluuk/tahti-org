@@ -103,7 +103,7 @@ echo "==> Building stem-separator image on ${REMOTE_HOST} (large — torch + two
 ssh_remote "cd '${REMOTE_PATH}' && ${DOCKER} compose -f infra/docker-compose.worker-remote.yml --env-file ${ENV_FILE} build stem-separator"
 
 echo "==> Starting worker-transcode on ${REMOTE_HOST}"
-ssh_remote "cd '${REMOTE_PATH}' && ${DOCKER} compose -f infra/docker-compose.worker-remote.yml --env-file ${ENV_FILE} up -d --remove-orphans worker-transcode"
+ssh_remote "cd '${REMOTE_PATH}' && ${DOCKER} compose -f infra/docker-compose.worker-remote.yml --env-file ${ENV_FILE} up -d --remove-orphans worker-transcode dozzle-agent alloy"
 
 # Best-effort: no `set -e` abort here — a missing NVIDIA Container Toolkit
 # fails only this service (worker-transcode above is unaffected, no

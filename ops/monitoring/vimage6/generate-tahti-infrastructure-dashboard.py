@@ -8,6 +8,7 @@ from pathlib import Path
 
 DS = {"type": "prometheus", "uid": "P501B54A0D5548634"}
 LOKI_DS = {"type": "loki", "uid": "loki-main"}
+STORAGE_MOUNTS = 'mountpoint=~"/mnt/minio/.*|/mnt/fast|/share/.*",fstype!~"tmpfs|overlay|squashfs"'
 HOSTS = "vimage|vimage2|vimage3|vimage4|vimage5|vimage6|vimage7|tahti-local|pi4|pi5|web"
 NET_DEV = 'device!~"lo|veth.*|docker.*|br-.*|cali.*|flannel.*|cni.*"'
 # scripts/backup.sh (tahti) and /usr/local/sbin/backup-other-services.sh (sparkki, giggi)
@@ -217,6 +218,7 @@ def bargauge_panel(
     x: int = 0,
     unit: str = "percent",
     thresholds: list | None = None,
+    legend: str = "{{instance}}",
 ) -> dict:
     steps = thresholds or [
         {"color": "red", "value": None},
@@ -246,7 +248,7 @@ def bargauge_panel(
         "targets": [
             {
                 "expr": expr,
-                "legendFormat": "{{instance}}",
+                "legendFormat": legend,
                 "instant": True,
                 "refId": "A",
             }
@@ -595,6 +597,35 @@ def main() -> None:
             y,
             x=12,
             unit="percent",
+        )
+    )
+    pid += 1
+    y += 8
+    panels.append(
+        bargauge_panel(
+            pid,
+            "Storage disks used % (MinIO pools, backup disks)",
+            f'(1 - node_filesystem_avail_bytes{{instance=~"{HOSTS}",{STORAGE_MOUNTS}}} / node_filesystem_size_bytes{{instance=~"{HOSTS}",{STORAGE_MOUNTS}}}) * 100',
+            y,
+            legend="{{instance}} {{mountpoint}}",
+            thresholds=[
+                {"color": "green", "value": None},
+                {"color": "yellow", "value": 70},
+                {"color": "orange", "value": 80},
+                {"color": "red", "value": 90},
+            ],
+        )
+    )
+    pid += 1
+    panels.append(
+        timeseries_panel(
+            pid,
+            "Storage disks used bytes",
+            f'node_filesystem_size_bytes{{instance=~"{HOSTS}",{STORAGE_MOUNTS}}} - node_filesystem_avail_bytes{{instance=~"{HOSTS}",{STORAGE_MOUNTS}}}',
+            y,
+            x=12,
+            unit="bytes",
+            legend="{{instance}} {{mountpoint}}",
         )
     )
     pid += 1
