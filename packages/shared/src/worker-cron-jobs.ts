@@ -141,7 +141,7 @@ export const WORKER_CRON_JOBS: CronJobSpec[] = [
     pattern: '30 5 * * *',
     jobId: 'light-daily-cron',
     description:
-      'Daily 05:30 UTC (light lane): M18 sync Tor exit CIDRs to Redis, then M18 download velocity fraud scan, then engagement pattern detection (batch accounts / even intervals / network clusters / reciprocal rings), then roll recurring LiveShowSeries forward (generate missing ScheduledLiveShow occurrences up to each series’ horizon), then fill missing covers on embedded sounds (provider art, else an artwork preset; 100 oldest per run), then write missing image renditions, then delete ImageOriginal rows whose cropped image is gone and stored originals no row uses (older than a day), then prune CronRun history past CRON_RUN_RETENTION_DAYS (default 30), keeping the newest 20 runs per job, then delete Session and RefreshToken rows dead for more than AUTH_ROW_GRACE_DAYS (default 7), then delete read non-sticky Notification rows older than NOTIFICATION_READ_RETENTION_DAYS (default 180), then delete ChatMessage rows with removedAt older than CHAT_REMOVED_RETENTION_DAYS (default 30)',
+      'Daily 05:30 UTC (light lane): M18 sync Tor exit CIDRs to Redis, then M18 download velocity fraud scan, then engagement pattern detection (batch accounts / even intervals / network clusters / reciprocal rings), then roll recurring LiveShowSeries forward (generate missing ScheduledLiveShow occurrences up to each series’ horizon), then fill missing covers on embedded sounds (provider art, else an artwork preset; 100 oldest per run), then write missing image renditions, then delete ImageOriginal rows whose cropped image is gone and stored originals no row uses (older than a day), then prune CronRun history past CRON_RUN_RETENTION_DAYS (default 30), keeping the newest 20 runs per job, then delete Session and RefreshToken rows dead for more than AUTH_ROW_GRACE_DAYS (default 7), then delete read non-sticky Notification rows older than NOTIFICATION_READ_RETENTION_DAYS (default 180), then delete ChatMessage rows with removedAt older than CHAT_REMOVED_RETENTION_DAYS (default 30), then count SmartLinkClick and RadioPlayLog rows past SMART_LINK_CLICK_RETENTION_DAYS / RADIO_PLAY_LOG_RETENTION_DAYS (default 180) and delete them only when EVENT_RETENTION_APPLY=1',
     subTasks: [
       'tor-exit-list-sync',
       'download-fraud-scan',
@@ -154,6 +154,7 @@ export const WORKER_CRON_JOBS: CronJobSpec[] = [
       'auth-row-retention',
       'notification-read-retention',
       'chat-removed-retention',
+      'event-retention',
     ],
   },
   {

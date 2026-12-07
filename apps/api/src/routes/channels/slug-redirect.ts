@@ -10,7 +10,7 @@ import {
 } from '@tahti/shared'
 
 /** Resolves a channel's previous, renamed-away slug to its current one, while
- * the 30-day grace redirect from routes/me/channel-slug.ts is still active —
+ * the 90-day grace redirect from routes/me/channel-slug.ts is still active —
  * lets /c/[slug]/page.tsx send visitors of the old <slug>.tahti.live address
  * on to the new one instead of a bare 404. */
 const channelSlugRedirectRoute: FastifyPluginAsync = async (fastify) => {

@@ -3,9 +3,20 @@
 
 import type { FastifyReply } from 'fastify'
 
+const FORMULA_START = /^[=+\-@\t\r]/
+const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/
+
+/** Spreadsheets run a cell that starts with = + - @ as a formula, so a
+ * display name like `=HYPERLINK(...)` in a board export would execute.
+ * Such text gets a leading apostrophe; plain numbers stay as they are. */
+export function csvNeutralize(value: string): string {
+  return FORMULA_START.test(value) && !PLAIN_NUMBER.test(value) ? `'${value}` : value
+}
+
 export function csvEscape(value: string): string {
-  if (/[",\n\r]/.test(value)) return `"${value.replace(/"/g, '""')}"`
-  return value
+  const safe = csvNeutralize(value)
+  if (/[",\n\r]/.test(safe)) return `"${safe.replace(/"/g, '""')}"`
+  return safe
 }
 
 export function csvRow(cols: (string | number | null | undefined)[]): string {
