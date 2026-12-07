@@ -1130,7 +1130,8 @@ model User {
   supportTickets                 SupportTicket[]                 @relation("SupportTicketArtist")
   supportTicketsAssigned         SupportTicket[]                 @relation("SupportAssignee")
   supportTicketNotes             SupportTicketNote[]
-  contentReportsResolved         ContentReport[]
+  contentReportsResolved         ContentReport[]                 @relation("ContentReportResolver")
+  contentReportsFiled            ContentReport[]                 @relation("ContentReportReporter")
   accountRestrictions            AccountRestriction[]            @relation("AccountRestrictionUser")
   accountRestrictionsIssued      AccountRestriction[]            @relation("AccountRestrictionIssuedBy")
   missedLiveShowFlagsResolved    MissedLiveShowFlag[]            @relation("MissedLiveShowFlagResolvedBy")
@@ -4653,6 +4654,7 @@ enum ContentReportTargetType {
 
 enum ContentReportReason {
   COPYRIGHT
+  IMPERSONATION
   HARASSMENT
   SPAM
   ILLEGAL_CONTENT
@@ -4682,9 +4684,12 @@ model ContentReport {
   reason         ContentReportReason
   details        String?
   reporterIpHash String
+  /// Set when a signed-in user files the report, so they can follow it.
+  reporterId     String?
+  reporter       User?                   @relation("ContentReportReporter", fields: [reporterId], references: [id], onDelete: SetNull)
   status         ContentReportStatus     @default(OPEN)
   resolvedById   String?
-  resolvedBy     User?                   @relation(fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedBy     User?                   @relation("ContentReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
   resolutionNote String?
   resolvedAt     DateTime?
   createdAt      DateTime                @default(now())
@@ -4692,6 +4697,7 @@ model ContentReport {
   @@index([status, createdAt(sort: Desc)])
   @@index([targetType, targetId])
   @@index([resolvedById])
+  @@index([reporterId, createdAt(sort: Desc)])
   @@schema("admin")
 }
 
