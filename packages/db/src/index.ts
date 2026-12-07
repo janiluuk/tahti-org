@@ -99,6 +99,7 @@ export {
   patternFraudFlaggedCopy,
   patternFraudAppealFiledCopy,
   patternFraudAppealResolvedCopy,
+  contentReportResolvedCopy,
   type NotificationLocale,
 } from './notification-copy.js'
 export { closeStaleListenSessions } from './listen-sessions.js'

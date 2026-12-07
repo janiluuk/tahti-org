@@ -117,6 +117,27 @@ describe('spotify profile link/unlink', () => {
     expect(status.json().profile.artistId).toBe('06HL4z0CvFAxyc27GXpf02')
   })
 
+  it('refuses a Spotify artist that another Tahti account already linked', async () => {
+    const other = await createTestArtist(prisma, {
+      email: `${PREFIX}other@example.com`,
+      username: 'spotify-profile-other',
+    })
+    const otherCookie = await sessionCookieFor(prisma, other.id)
+    const res = await app.inject({
+      method: 'PUT',
+      url: '/api/me/spotify-profile',
+      headers: { cookie: otherCookie },
+      payload: { artistUrl: 'https://open.spotify.com/artist/06HL4z0CvFAxyc27GXpf02' },
+    })
+    expect(res.statusCode).toBe(409)
+    expect(res.json().error).toContain('impersonation')
+    const row = await prisma.user.findUnique({
+      where: { id: other.id },
+      select: { spotifyArtistId: true },
+    })
+    expect(row?.spotifyArtistId).toBeNull()
+  })
+
   it('unlinks the profile', async () => {
     const res = await app.inject({
       method: 'DELETE',

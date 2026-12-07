@@ -1,4 +1,7 @@
 -- AlterEnum
+ALTER TYPE "core"."NotificationType" ADD VALUE 'CONTENT_REPORT_RESOLVED';
+
+-- AlterEnum
 ALTER TYPE "governance"."AuditAction" ADD VALUE 'AI_DJ_SETTINGS_UPDATE';
 ALTER TYPE "governance"."AuditAction" ADD VALUE 'AI_DJ_SEGMENT_REVIEW';
 ALTER TYPE "governance"."AuditAction" ADD VALUE 'AI_DJ_TEMPLATE_UPDATE';

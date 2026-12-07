@@ -135,6 +135,76 @@ const reportsRoute: FastifyPluginAsync = async (fastify) => {
       return reply.send({ reports })
     },
   )
+
+  // Reports about the signed-in artist's own channel, tracks, releases and
+  // collections: what was reported and where it stands. Never who reported it,
+  // their details or the board's note.
+  fastify.get(
+    '/api/me/reports/about-me',
+    {
+      preHandler: requireAuth,
+      schema: {
+        tags: ['reports'],
+        description:
+          "Reports filed about the signed-in user's channel, tracks, releases and collections, newest first, with their status. No reporter, details or board note.",
+        response: openApiResponse(MyContentReportListSchema, 'MyContentReportList'),
+      },
+    },
+    async (request, reply) => {
+      const userId = request.sessionUser!.id
+      const [channel, sounds, releases, collections] = await Promise.all([
+        fastify.prisma.channel.findUnique({ where: { userId }, select: { id: true, slug: true } }),
+        fastify.prisma.sound.findMany({ where: { channel: { userId } }, select: { id: true } }),
+        fastify.prisma.release.findMany({ where: { userId }, select: { id: true } }),
+        fastify.prisma.collection.findMany({ where: { userId }, select: { id: true, slug: true } }),
+      ])
+      const or = [
+        ...(channel
+          ? [{ targetType: 'CHANNEL' as const, targetId: { in: [channel.id, channel.slug] } }]
+          : []),
+        { targetType: 'SOUND_ITEM' as const, targetId: { in: sounds.map((s) => s.id) } },
+        { targetType: 'RELEASE' as const, targetId: { in: releases.map((r) => r.id) } },
+        {
+          targetType: 'COLLECTION' as const,
+          targetId: { in: collections.flatMap((c) => [c.id, c.slug]) },
+        },
+      ]
+      const rows = await fastify.prisma.contentReport.findMany({
+        where: { OR: or },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+        select: {
+          id: true,
+          targetType: true,
+          targetId: true,
+          reason: true,
+          status: true,
+          createdAt: true,
+          resolvedAt: true,
+        },
+      })
+      const reports = await Promise.all(
+        rows.map(async (row) => {
+          const target = await resolveContentReportTarget(
+            fastify.prisma,
+            row.targetType,
+            row.targetId,
+          ).catch(() => null)
+          return {
+            id: row.id.toString(),
+            targetType: row.targetType,
+            targetLabel: target?.label ?? null,
+            targetUrl: target?.url ?? null,
+            reason: row.reason,
+            status: row.status,
+            createdAt: row.createdAt,
+            resolvedAt: row.resolvedAt,
+          }
+        }),
+      )
+      return reply.send({ reports })
+    },
+  )
 }
 
 export default reportsRoute

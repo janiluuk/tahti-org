@@ -71,7 +71,7 @@ const spotifyProfileRoute: FastifyPluginAsync = async (fastify) => {
         tags: ['imports'],
         summary: 'Link a Spotify artist profile',
         description:
-          'Saves User.spotifyArtistId after verifying the pasted artist URL against the Spotify catalog. Answers 503 when Spotify is not configured.',
+          'Saves User.spotifyArtistId after verifying the pasted artist URL against the Spotify catalog. A Spotify artist can be linked to one Tahti account only (409). Answers 503 when Spotify is not configured.',
         response: openApiResponse(SpotifyProfileStatusResponseSchema, 'SpotifyProfileStatus'),
       },
     },
@@ -101,6 +101,16 @@ const spotifyProfileRoute: FastifyPluginAsync = async (fastify) => {
       }
 
       const user = request.sessionUser!
+      const claimedBy = await fastify.prisma.user.findFirst({
+        where: { spotifyArtistId: artist.id, id: { not: user.id } },
+        select: { id: true },
+      })
+      if (claimedBy) {
+        return reply.status(409).send({
+          error:
+            'This Spotify artist is already linked to another Tahti account. If it is yours, report that account as impersonation.',
+        })
+      }
       await fastify.prisma.user.update({
         where: { id: user.id },
         data: { spotifyArtistId: artist.id },

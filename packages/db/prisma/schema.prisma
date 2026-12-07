@@ -807,6 +807,8 @@ enum NotificationType {
   PATTERN_FRAUD_APPEAL_FILED
   /// The board decided your pattern-fraud appeal.
   PATTERN_FRAUD_APPEAL_RESOLVED
+  /// The board closed a report you filed.
+  CONTENT_REPORT_RESOLVED
 
   @@schema("core")
 }
