@@ -300,3 +300,71 @@ export function guessMusicEvent(title: string, description?: string | null): boo
   if (MUSIC_EVENT.test(text)) return true
   return null
 }
+
+export interface AiDjSpliceSegment {
+  id: string
+  kind: AiDjSegmentKind
+  playbackKey: string
+  durationSec: number | null
+  targetSoundId: string | null
+}
+
+/**
+ * Puts AI DJ breaks into a finished playlist: at most one break every
+ * `breakEvery` tracks, each before a track. A segment written for that track
+ * (intro, artist fact, request shoutout) wins; otherwise the next general one
+ * (station ID, new releases, shows). Each segment airs at most once per list.
+ * Rows not in `trackIds` (human announcement clips) don't count as tracks.
+ */
+export function spliceAiDjSegments<
+  R extends { id: string; title: string; playbackKey: string; durationSec: number | null },
+>(
+  rows: R[],
+  trackIds: Set<string>,
+  segments: AiDjSpliceSegment[],
+  breakEvery: number,
+): (
+  | R
+  | {
+      id: string
+      title: string
+      playbackKey: string
+      durationSec: number | null
+    }
+)[] {
+  if (segments.length === 0 || rows.length === 0) return rows
+  const targeted = new Map<string, AiDjSpliceSegment[]>()
+  const general: AiDjSpliceSegment[] = []
+  for (const s of segments) {
+    if (s.targetSoundId) {
+      const list = targeted.get(s.targetSoundId) ?? []
+      list.push(s)
+      targeted.set(s.targetSoundId, list)
+    } else {
+      general.push(s)
+    }
+  }
+  const out: ReturnType<typeof spliceAiDjSegments<R>> = []
+  let tracksSinceBreak = breakEvery
+  let generalIdx = 0
+  for (const row of rows) {
+    if (trackIds.has(row.id)) {
+      if (tracksSinceBreak >= breakEvery) {
+        const forTrack = targeted.get(row.id)?.shift()
+        const pick = forTrack ?? (generalIdx < general.length ? general[generalIdx++] : undefined)
+        if (pick) {
+          out.push({
+            id: `ai-dj:${pick.id}`,
+            title: aiDjM3uTitle(pick.kind),
+            playbackKey: pick.playbackKey,
+            durationSec: pick.durationSec,
+          })
+          tracksSinceBreak = 0
+        }
+      }
+      tracksSinceBreak++
+    }
+    out.push(row)
+  }
+  return out
+}

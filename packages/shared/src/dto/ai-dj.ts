@@ -65,10 +65,15 @@ export const AiDjSegmentListSchema = z.object({
   counts: z.record(AiDjSegmentStatusSchema, z.number().int()),
 })
 
-export const ReviewAiDjSegmentSchema = z.discriminatedUnion('decision', [
-  z.object({ decision: z.literal('approve') }),
-  z.object({ decision: z.literal('reject'), reason: z.string().trim().min(1).max(300) }),
-])
+export const ReviewAiDjSegmentSchema = z
+  .object({
+    decision: z.enum(['approve', 'reject']),
+    reason: z.string().trim().max(300).optional(),
+  })
+  .refine((b) => b.decision === 'approve' || (b.reason ?? '').length > 0, {
+    message: 'Say why the segment is rejected',
+    path: ['reason'],
+  })
 
 export const AiDjPromptTemplateViewSchema = z.object({
   kind: AiDjSegmentKindSchema,

@@ -1,3 +1,8 @@
+-- AlterEnum
+ALTER TYPE "governance"."AuditAction" ADD VALUE 'AI_DJ_SETTINGS_UPDATE';
+ALTER TYPE "governance"."AuditAction" ADD VALUE 'AI_DJ_SEGMENT_REVIEW';
+ALTER TYPE "governance"."AuditAction" ADD VALUE 'AI_DJ_TEMPLATE_UPDATE';
+
 -- CreateEnum
 CREATE TYPE "channel"."AiDjSegmentKind" AS ENUM ('TRACK_INTRO', 'NEW_RELEASES', 'EVENTS', 'ARTIST_FACT', 'STATION_ID', 'REQUEST');
 

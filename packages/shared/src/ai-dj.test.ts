@@ -14,6 +14,7 @@ import {
   isGenericBio,
   parseAiDjFactCheck,
   parseAiDjText,
+  spliceAiDjSegments,
   spokenTahtiLink,
 } from './ai-dj.js'
 
@@ -126,5 +127,52 @@ describe('labels and pacing', () => {
     expect(guessMusicEvent('Leikkipuiston kesäohjelma')).toBe(false)
     expect(guessMusicEvent('Jazz-konsertti Savoyssa')).toBe(true)
     expect(guessMusicEvent('Illanvietto')).toBeNull()
+  })
+})
+
+describe('spliceAiDjSegments', () => {
+  const track = (id: string) => ({ id, title: id, playbackKey: `${id}.mp3`, durationSec: 200 })
+  const seg = (
+    id: string,
+    kind: 'TRACK_INTRO' | 'STATION_ID',
+    targetSoundId: string | null = null,
+  ) => ({
+    id,
+    kind,
+    playbackKey: `ai/${id}.mp3`,
+    durationSec: 8,
+    targetSoundId,
+  })
+
+  it('spaces breaks, prefers the intro for that track and airs each segment once', () => {
+    const rows = ['a', 'b', 'c', 'd', 'e'].map(track)
+    const out = spliceAiDjSegments(
+      rows,
+      new Set(rows.map((r) => r.id)),
+      [seg('s1', 'STATION_ID'), seg('i1', 'TRACK_INTRO', 'c'), seg('s2', 'STATION_ID')],
+      2,
+    )
+    expect(out.map((r) => r.id)).toEqual([
+      'ai-dj:s1',
+      'a',
+      'b',
+      'ai-dj:i1',
+      'c',
+      'd',
+      'ai-dj:s2',
+      'e',
+    ])
+    expect(out[0]!.title).toBe('AI DJ · Station ID')
+  })
+
+  it('does not count human clips as tracks', () => {
+    const rows = [track('a'), { ...track('clip'), title: 'Hello' }, track('b')]
+    const out = spliceAiDjSegments(
+      rows,
+      new Set(['a', 'b']),
+      [seg('s1', 'STATION_ID'), seg('s2', 'STATION_ID')],
+      2,
+    )
+    expect(out.map((r) => r.id)).toEqual(['ai-dj:s1', 'a', 'clip', 'b'])
   })
 })
