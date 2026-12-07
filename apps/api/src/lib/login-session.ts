@@ -66,7 +66,7 @@ export async function startLoginSession(
     ip,
   })
 
-  void recordSignIn(prisma, user, opts.deviceLabel, request.log)
+  void recordSignIn(prisma, user, opts.deviceLabel, request.log, ip)
 
   clearLegacyDomainCookies(reply)
   reply.setCookie(config.sessionCookieName, session.id, {

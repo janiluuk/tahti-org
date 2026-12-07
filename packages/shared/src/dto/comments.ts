@@ -5,6 +5,10 @@ import { z } from 'zod'
 
 export const CommentBodySchema = z.object({
   body: z.string().trim().min(1, 'Comment cannot be empty').max(2000),
+  /** Reply under this top-level comment on the same track, channel or event. */
+  parentId: z.string().min(1).max(64).optional(),
+  /** The commenter asks the artist something; shown first in Studio → Comments. */
+  isQuestion: z.boolean().optional(),
 })
 export type CommentBodyInput = z.infer<typeof CommentBodySchema>
 
@@ -15,8 +19,42 @@ export const CommentItemSchema = z.object({
   authorDisplayName: z.string(),
   authorAvatarUrl: z.string().nullable(),
   createdAt: z.coerce.date(),
+  parentId: z.string().nullable().optional(),
+  isQuestion: z.boolean().optional(),
 })
 export type CommentItem = z.infer<typeof CommentItemSchema>
+
+export const CommentInboxQuerySchema = z.object({
+  filter: z.enum(['all', 'questions', 'unanswered']).default('all'),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+})
+
+export const CommentInboxItemSchema = z.object({
+  id: z.string(),
+  body: z.string(),
+  createdAt: z.coerce.date(),
+  isQuestion: z.boolean(),
+  answered: z.boolean(),
+  unread: z.boolean(),
+  authorUsername: z.string(),
+  authorDisplayName: z.string(),
+  authorAvatarUrl: z.string().nullable(),
+  target: z.object({
+    kind: z.enum(['track', 'channel', 'event']),
+    id: z.string(),
+    title: z.string(),
+    url: z.string(),
+  }),
+  replies: z.array(CommentItemSchema),
+})
+export type CommentInboxItem = z.infer<typeof CommentInboxItemSchema>
+
+export const CommentInboxSchema = z.object({
+  items: z.array(CommentInboxItemSchema),
+  unreadCount: z.number().int(),
+  unansweredQuestionCount: z.number().int(),
+})
+export type CommentInboxResponse = z.infer<typeof CommentInboxSchema>
 
 export const CommentsListSchema = z.object({
   comments: z.array(CommentItemSchema),

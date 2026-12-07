@@ -24,6 +24,7 @@ import {
   soundShareGrantsAccess,
 } from '../../lib/sound-share-access.js'
 import { eventVisibilityWhere } from '../../lib/artist-event.js'
+import { notifyCommentReply, replyParent } from '../../lib/comment-thread.js'
 import { userName } from '../../lib/safe-names.js'
 import { isBlockedEitherWay } from '../../lib/user-blocks.js'
 
@@ -58,6 +59,8 @@ async function listComments(
       id: true,
       body: true,
       createdAt: true,
+      parentId: true,
+      isQuestion: true,
       author: { select: { username: true, displayName: true, avatarUrl: true } },
     },
   })
@@ -65,6 +68,8 @@ async function listComments(
     id: c.id,
     body: c.body,
     createdAt: c.createdAt,
+    parentId: c.parentId,
+    isQuestion: c.isQuestion,
     authorUsername: c.author.username,
     authorDisplayName: userName(c.author),
     authorAvatarUrl: c.author.avatarUrl,
@@ -176,19 +181,38 @@ const commentsRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.status(403).send(BLOCKED_COMMENT_BODY)
       }
 
+      const thread = await replyParent(fastify.prisma, parsed.data.parentId, {
+        soundId: routeParams.id,
+      })
+      if (!thread.ok)
+        return reply.status(400).send({ error: 'You can only reply to a comment here' })
+
       const comment = await fastify.prisma.comment.create({
         data: {
           body: parsed.data.body,
           authorId: request.sessionUser!.id,
           soundId: routeParams.id,
+          parentId: thread.parent?.id ?? null,
+          isQuestion: !thread.parent && (parsed.data.isQuestion ?? false),
         },
         select: {
           id: true,
           body: true,
           createdAt: true,
+          parentId: true,
+          isQuestion: true,
           author: { select: { username: true, displayName: true, avatarUrl: true } },
         },
       })
+      if (thread.parent) {
+        await notifyCommentReply(
+          fastify.prisma,
+          thread.parent.authorId,
+          request.sessionUser!,
+          comment.body,
+          `/t/${routeParams.id}`,
+        ).catch((err: unknown) => fastify.log.warn({ err }, 'comment reply notification failed'))
+      }
 
       await notifyArtistOfNewComment(
         fastify.prisma,
@@ -205,6 +229,8 @@ const commentsRoutes: FastifyPluginAsync = async (fastify) => {
         authorUsername: comment.author.username,
         authorDisplayName: userName(comment.author),
         authorAvatarUrl: comment.author.avatarUrl,
+        parentId: comment.parentId,
+        isQuestion: comment.isQuestion,
       })
     },
   )
@@ -268,19 +294,38 @@ const commentsRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.status(403).send(BLOCKED_COMMENT_BODY)
       }
 
+      const thread = await replyParent(fastify.prisma, parsed.data.parentId, {
+        channelId: channel.id,
+      })
+      if (!thread.ok)
+        return reply.status(400).send({ error: 'You can only reply to a comment here' })
+
       const comment = await fastify.prisma.comment.create({
         data: {
           body: parsed.data.body,
           authorId: request.sessionUser!.id,
           channelId: channel.id,
+          parentId: thread.parent?.id ?? null,
+          isQuestion: !thread.parent && (parsed.data.isQuestion ?? false),
         },
         select: {
           id: true,
           body: true,
           createdAt: true,
+          parentId: true,
+          isQuestion: true,
           author: { select: { username: true, displayName: true, avatarUrl: true } },
         },
       })
+      if (thread.parent) {
+        await notifyCommentReply(
+          fastify.prisma,
+          thread.parent.authorId,
+          request.sessionUser!,
+          comment.body,
+          `/c/${routeParams.slug}`,
+        ).catch((err: unknown) => fastify.log.warn({ err }, 'comment reply notification failed'))
+      }
 
       await notifyArtistOfNewComment(
         fastify.prisma,
@@ -297,6 +342,8 @@ const commentsRoutes: FastifyPluginAsync = async (fastify) => {
         authorUsername: comment.author.username,
         authorDisplayName: userName(comment.author),
         authorAvatarUrl: comment.author.avatarUrl,
+        parentId: comment.parentId,
+        isQuestion: comment.isQuestion,
       })
     },
   )
@@ -366,19 +413,38 @@ const commentsRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.status(403).send(BLOCKED_COMMENT_BODY)
       }
 
+      const thread = await replyParent(fastify.prisma, parsed.data.parentId, {
+        eventId: routeParams.id,
+      })
+      if (!thread.ok)
+        return reply.status(400).send({ error: 'You can only reply to a comment here' })
+
       const comment = await fastify.prisma.comment.create({
         data: {
           body: parsed.data.body,
           authorId: request.sessionUser!.id,
           eventId: routeParams.id,
+          parentId: thread.parent?.id ?? null,
+          isQuestion: !thread.parent && (parsed.data.isQuestion ?? false),
         },
         select: {
           id: true,
           body: true,
           createdAt: true,
+          parentId: true,
+          isQuestion: true,
           author: { select: { username: true, displayName: true, avatarUrl: true } },
         },
       })
+      if (thread.parent) {
+        await notifyCommentReply(
+          fastify.prisma,
+          thread.parent.authorId,
+          request.sessionUser!,
+          comment.body,
+          `/events/${routeParams.id}`,
+        ).catch((err: unknown) => fastify.log.warn({ err }, 'comment reply notification failed'))
+      }
 
       await notifyArtistOfNewComment(
         fastify.prisma,
@@ -395,6 +461,8 @@ const commentsRoutes: FastifyPluginAsync = async (fastify) => {
         authorUsername: comment.author.username,
         authorDisplayName: userName(comment.author),
         authorAvatarUrl: comment.author.avatarUrl,
+        parentId: comment.parentId,
+        isQuestion: comment.isQuestion,
       })
     },
   )

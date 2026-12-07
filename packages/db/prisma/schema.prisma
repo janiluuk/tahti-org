@@ -1176,6 +1176,8 @@ model User {
   radioStationSuggestionReviews  RadioStationSuggestion[]        @relation("RadioStationSuggestionReviewer")
   themes                         Theme[]
   integrationCredentials         IntegrationCredential[]
+  /// When the artist last opened Studio → Comments; newer comments count as unread.
+  commentsInboxSeenAt            DateTime?
 
   @@index([username(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([displayName(ops: raw("gin_trgm_ops"))], type: Gin)
@@ -1195,9 +1197,9 @@ enum ArtistEventStatus {
 }
 
 model ArtistEvent {
-  id          String            @id @default(cuid())
+  id          String                @id @default(cuid())
   userId      String
-  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   title       String
   description String?
   place       String
@@ -2576,9 +2578,9 @@ model SoundStemJob {
 // audioKey is enough, since Liquidsoap only ever needs one resolvable file
 // per playlist row (see packages/shared/src/sound-playback.ts).
 model AnnouncementClip {
-  id                   String                   @id @default(cuid())
+  id                   String                    @id @default(cuid())
   channelId            String?
-  channel              Channel?                 @relation("ChannelAnnouncementClips", fields: [channelId], references: [id], onDelete: Cascade)
+  channel              Channel?                  @relation("ChannelAnnouncementClips", fields: [channelId], references: [id], onDelete: Cascade)
   title                String
   audioKey             String
   // Never overwritten after upload — the trim editor always re-renders from
@@ -2594,23 +2596,23 @@ model AnnouncementClip {
   draftDurationSec     Int?
   draftStatus          AnnouncementRenderStatus?
   renderToken          String?
-  placement            String                   @default("BETWEEN")
+  placement            String                    @default("BETWEEN")
   targetSoundId        String?
   durationSec          Int?
   masterAudioKey       String?
-  isEnabled            Boolean                  @default(true)
-  scheduleMode         AnnouncementScheduleMode @default(RANDOM)
+  isEnabled            Boolean                   @default(true)
+  scheduleMode         AnnouncementScheduleMode  @default(RANDOM)
   everyNth             Int?
-  position             Int                      @default(0)
+  position             Int                       @default(0)
   // Trim-editor render state — READY means audioKey points at a playable
   // file right now; PROCESSING means a worker job is baking a trim/fade
   // edit and audioKey still points at the last-good file until it flips
   // back to READY (or ERROR, on failure — audioKey is left untouched).
-  renderStatus         AnnouncementRenderStatus @default(READY)
-  createdAt            DateTime                 @default(now())
-  updatedAt            DateTime                 @updatedAt
+  renderStatus         AnnouncementRenderStatus  @default(READY)
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
   // Inverse of Channel.profileBackgroundClip — at most one channel can point here.
-  profileBackgroundFor Channel?                 @relation("ChannelProfileBackgroundClip")
+  profileBackgroundFor Channel?                  @relation("ChannelProfileBackgroundClip")
 
   @@index([channelId])
   @@schema("channel")
@@ -3548,23 +3550,23 @@ enum ListenSource {
 /// ListenEvent above, which is a per-day play-count dedup for top-lists
 /// ranking, not a duration log.
 model ListenSession {
-  id            BigInt       @id @default(autoincrement())
-  channelId     String
-  soundId       String?
-  byUserId      String?
-  byFingerprint String
-  byIpHash      String
-  countryCode   String?
-  source        ListenSource
-  startedAt     DateTime     @default(now())
-  lastSeenAt    DateTime     @default(now())
-  endedAt       DateTime?
+  id             BigInt       @id @default(autoincrement())
+  channelId      String
+  soundId        String?
+  byUserId       String?
+  byFingerprint  String
+  byIpHash       String
+  countryCode    String?
+  source         ListenSource
+  startedAt      DateTime     @default(now())
+  lastSeenAt     DateTime     @default(now())
+  endedAt        DateTime?
   // Coarse device labels parsed from the User-Agent (never the raw UA).
   uaBrowser      String?
   uaOs           String?
   uaDeviceType   String?
   uaDeviceVendor String?
-  isBot          Boolean     @default(false)
+  isBot          Boolean      @default(false)
   // Host of the page the listener came from (document.referrer), host only.
   referrerHost   String?
   // Full origin URL (sanitized) when the client sends one; host column stays.
@@ -3758,22 +3760,29 @@ model Message {
 // when the target's commentsEnabled is false; existing comments are left in place
 // (toggling off just stops new ones, it isn't a moderation wipe).
 model Comment {
-  id        String       @id @default(cuid())
-  body      String
-  authorId  String
-  author    User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  soundId   String?
-  sound     Sound?       @relation(fields: [soundId], references: [id], onDelete: Cascade)
-  channelId String?
-  channel   Channel?     @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  eventId   String?
-  event     ArtistEvent? @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  createdAt DateTime     @default(now())
+  id         String       @id @default(cuid())
+  body       String
+  authorId   String
+  author     User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  soundId    String?
+  sound      Sound?       @relation(fields: [soundId], references: [id], onDelete: Cascade)
+  channelId  String?
+  channel    Channel?     @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  eventId    String?
+  event      ArtistEvent? @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// A reply sits under one top-level comment on the same target (one level).
+  parentId   String?
+  parent     Comment?     @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies    Comment[]    @relation("CommentReplies")
+  /// The commenter marked it as a question for the artist.
+  isQuestion Boolean      @default(false)
+  createdAt  DateTime     @default(now())
 
   @@index([soundId, createdAt])
   @@index([channelId, createdAt])
   @@index([eventId, createdAt])
   @@index([authorId])
+  @@index([parentId])
   @@schema("engagement")
 }
 
