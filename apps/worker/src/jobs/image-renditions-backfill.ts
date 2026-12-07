@@ -65,44 +65,65 @@ export async function imagesMissingRenditions(
   return missing
 }
 
+/** Where tonight's run starts in the list of images missing renditions.
+ * It moves on by one run's worth every day, so images that can never be
+ * rendered (broken files) cannot take the whole budget night after night. */
+export function backfillStartIndex(total: number, now: Date, perRun: number): number {
+  if (total <= perRun) return 0
+  const day = Math.floor(now.getTime() / 86_400_000)
+  return (day * perRun) % total
+}
+
 /** Nightly: writes renditions for images stored before uploads made them,
- * or by code paths that skip the upload check. */
-export async function processImageRenditionsBackfillJob(deps: BackfillDeps = storage): Promise<{
+ * or by code paths that skip the upload check. Oversized originals are
+ * skipped without being read and do not use up the run's budget. */
+export async function processImageRenditionsBackfillJob(
+  deps: BackfillDeps = storage,
+  opts: { now?: Date; perRun?: number } = {},
+): Promise<{
   rendered: number
   skipped: number
   remaining: number
 }> {
+  const perRun = opts.perRun ?? PER_RUN
+  const all: MissingRenditions[] = []
+  for (const prefix of IMAGE_PREFIXES) {
+    all.push(...(await imagesMissingRenditions(prefix, deps.list)))
+  }
+  const start = backfillStartIndex(all.length, opts.now ?? new Date(), perRun)
+  const ordered = [...all.slice(start), ...all.slice(0, start)]
+
   let rendered = 0
   let skipped = 0
+  let attempted = 0
   let remaining = 0
-  for (const prefix of IMAGE_PREFIXES) {
-    for (const { object, widths } of await imagesMissingRenditions(prefix, deps.list)) {
-      if (rendered + skipped >= PER_RUN) {
-        remaining += 1
-        continue
+  for (const { object, widths } of ordered) {
+    if (object.sizeBytes > MAX_IMAGE_BYTES) {
+      skipped += 1
+      continue
+    }
+    if (attempted >= perRun) {
+      remaining += 1
+      continue
+    }
+    attempted += 1
+    const bytes = await deps.read(object.key)
+    const check = await inspectImage(bytes)
+    if (!check.ok || !check.renderable) {
+      skipped += 1
+      continue
+    }
+    try {
+      for (const { width, body } of await renderRenditions(bytes, {
+        animated: check.animated,
+        widths,
+      })) {
+        await deps.write(renditionKey(object.key, width), body, 'image/webp')
       }
-      if (object.sizeBytes > MAX_IMAGE_BYTES) {
-        skipped += 1
-        continue
-      }
-      const bytes = await deps.read(object.key)
-      const check = await inspectImage(bytes)
-      if (!check.ok || !check.renderable) {
-        skipped += 1
-        continue
-      }
-      try {
-        for (const { width, body } of await renderRenditions(bytes, {
-          animated: check.animated,
-          widths,
-        })) {
-          await deps.write(renditionKey(object.key, width), body, 'image/webp')
-        }
-        rendered += 1
-      } catch (err) {
-        console.warn('[worker] image-renditions-backfill failed', object.key, err)
-        skipped += 1
-      }
+      rendered += 1
+    } catch (err) {
+      console.warn('[worker] image-renditions-backfill failed', object.key, err)
+      skipped += 1
     }
   }
   return { rendered, skipped, remaining }

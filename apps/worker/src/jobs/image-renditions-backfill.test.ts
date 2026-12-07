@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  backfillStartIndex,
   imagesMissingRenditions,
   processImageRenditionsBackfillJob,
   type BackfillDeps,
@@ -89,5 +90,32 @@ describe('processImageRenditionsBackfillJob', () => {
     })
     expect(store.objects.get('avatars/a/avatar-1.png.w256.webp')!.toString()).toBe('keep-256')
     expect(store.objects.get('avatars/a/avatar-1.png.w384.webp')!.length).toBeGreaterThan(8)
+  })
+})
+
+describe('backfill budget', () => {
+  it('rotates the start each day so broken images cannot block the rest', () => {
+    const day = (n: number) => new Date(n * 86_400_000)
+    expect(backfillStartIndex(50, day(3), 200)).toBe(0)
+    expect(backfillStartIndex(500, day(0), 200)).toBe(0)
+    expect(backfillStartIndex(500, day(1), 200)).toBe(200)
+    expect(backfillStartIndex(500, day(2), 200)).toBe(400)
+    expect(backfillStartIndex(500, day(3), 200)).toBe(100)
+  })
+
+  it('renders past broken files that sort first once the start moves on', async () => {
+    const store = memoryStorage({
+      'avatars/a/a-broken.jpg': Buffer.from('not an image'),
+      'avatars/a/b-broken.jpg': Buffer.from('not an image'),
+      'avatars/a/c-good.png': ONE_PIXEL_PNG,
+    })
+    const first = await processImageRenditionsBackfillJob(store, { now: new Date(0), perRun: 2 })
+    expect(first).toEqual({ rendered: 0, skipped: 2, remaining: 1 })
+    const next = await processImageRenditionsBackfillJob(store, {
+      now: new Date(86_400_000),
+      perRun: 2,
+    })
+    expect(next.rendered).toBe(1)
+    expect(store.objects.has('avatars/a/c-good.png.w384.webp')).toBe(true)
   })
 })
