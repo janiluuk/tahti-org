@@ -20,6 +20,7 @@ import meAutoplaySettings from '../routes/me/autoplay-settings.js'
 import mePublishSettings from '../routes/me/publish-settings.js'
 import commentsRoutes from '../routes/comments/index.js'
 import trackReactionsRoutes from '../routes/reactions/track.js'
+import trackPeaksRoutes from '../routes/reactions/track-peaks.js'
 import meNotificationPreferencesRoutes from '../routes/me/notification-preferences.js'
 import meModerators from '../routes/me/moderators.js'
 import meModerateMessages from '../routes/me/moderate-messages.js'
@@ -49,6 +50,7 @@ export async function registerChatRoutes(fastify: FastifyInstance): Promise<void
   await fastify.register(mePublishSettings)
   await fastify.register(commentsRoutes)
   await fastify.register(trackReactionsRoutes)
+  await fastify.register(trackPeaksRoutes)
   await fastify.register(meNotificationPreferencesRoutes)
   await fastify.register(meModerators)
   await fastify.register(meModerateMessages)

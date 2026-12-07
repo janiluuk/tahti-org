@@ -23,6 +23,7 @@ import {
 import { downloadSourceCached } from '../lib/source-cache.js'
 import { uploadFile } from '../lib/minio.js'
 import { extractWaveformPeaks } from '../lib/waveform.js'
+import { rowPeaksOrRetry } from '../lib/row-peaks.js'
 import { pruneSoundRevisions } from '../lib/sound-version-retention.js'
 
 function logLine(fields: Record<string, unknown>, msg: string): void {
@@ -136,13 +137,14 @@ export async function processTranscodeVersionJob(job: Job): Promise<void> {
     const sourceMeta = await ffprobeFormat(rawPath)
     const lossless = isLosslessSource(sourceMeta.format) || isLosslessCodec(sourceMeta.codec)
     // New audio: a failed extraction must not leave the previous audio's waveform.
-    const peaks = (await extractWaveformPeaks(rawPath)) ?? Prisma.DbNull
+    const firstPeaks = await extractWaveformPeaks(rawPath)
     const sourceFormat = sourceFormatLabel(sourceMeta.codec)
 
     if (lossless) {
       targetFormat = 'flac'
       const flacPath = join(tmpDir, 'output.flac')
       await ffmpegToFlac(rawPath, flacPath)
+      const peaks = (await rowPeaksOrRetry(firstPeaks, flacPath)) ?? Prisma.DbNull
       const flacKey = `flac/${slug}/${itemId}-v${version.versionNumber}.flac`
       await uploadFile(flacKey, flacPath, 'audio/flac')
 
@@ -167,6 +169,7 @@ export async function processTranscodeVersionJob(job: Job): Promise<void> {
       const outputBitrateKbps = chooseLossyOutputBitrateKbps(sourceMeta.bitrateKbps)
       const mp3Path = join(tmpDir, 'output.mp3')
       await ffmpegToMp3(rawPath, mp3Path, outputBitrateKbps)
+      const peaks = (await rowPeaksOrRetry(firstPeaks, mp3Path)) ?? Prisma.DbNull
       const mp3Key = `mp3/${slug}/${itemId}-v${version.versionNumber}.mp3`
       await uploadFile(mp3Key, mp3Path, 'audio/mpeg')
 

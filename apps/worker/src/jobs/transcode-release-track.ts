@@ -11,6 +11,7 @@ import { downloadToFile, uploadFile } from '../lib/minio.js'
 import { writeThroughToR2 } from '../lib/release-r2-sync.js'
 import { fingerprintAndIdentify } from '../lib/track-fingerprint.js'
 import { extractWaveformPeaks } from '../lib/waveform.js'
+import { rowPeaksOrRetry } from '../lib/row-peaks.js'
 import { isFinalAttempt } from '../lib/sound-processing-error.js'
 
 function logLine(fields: Record<string, unknown>, msg: string): void {
@@ -126,7 +127,7 @@ export async function processTranscodeReleaseTrackJob(job: Job): Promise<void> {
     if (meta.duration < 1) throw new Error('Audio too short (< 1 second)')
     if (meta.duration > 8 * 3600) throw new Error('Audio too long (> 8 hours)')
 
-    const peaks = await extractWaveformPeaks(srcPath)
+    let peaks = await extractWaveformPeaks(srcPath)
 
     await prisma.releaseTrack.update({
       where: { id: trackId },
@@ -144,6 +145,7 @@ export async function processTranscodeReleaseTrackJob(job: Job): Promise<void> {
     const streamKey = `${base}/stream.ogg`
 
     await transcodeOpus(srcPath, opusPath)
+    peaks = await rowPeaksOrRetry(peaks, opusPath)
     await uploadFile(streamKey, opusPath, 'audio/ogg')
 
     let flacKey: string | undefined

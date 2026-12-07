@@ -28,6 +28,7 @@ import {
 import { announceNewPublicTrack, isFirstTranscode } from '../lib/new-track-announcement.js'
 import { analyzeAudioAcoustics, prepareAnalysisWav } from '../lib/audio-analysis.js'
 import { extractWaveformPeaks } from '../lib/waveform.js'
+import { rowPeaksOrRetry } from '../lib/row-peaks.js'
 import {
   extractAndStoreFinePeaks,
   extractEditorPeaksPyramid,
@@ -228,7 +229,7 @@ export async function processTranscodeJob(job: Job): Promise<void> {
     const embeddedTags = await ffprobeEmbeddedTags(rawPath).catch(() => ({}))
     const tagPatch = await buildTagPatch(item, embeddedTags, rawPath, tmpDir, sourceMeta.duration)
     const lossless = isLosslessSource(sourceMeta.format) || isLosslessCodec(sourceMeta.codec)
-    const peaks = await extractWaveformPeaks(rawPath)
+    let peaks = await extractWaveformPeaks(rawPath)
     const editorPeaks = await extractEditorPeaksPyramid(rawPath, sourceMeta.duration)
     if (editorPeaks && sourceMeta.duration >= FINE_PEAKS_MIN_DURATION_SEC) {
       const fine = await extractAndStoreFinePeaks(
@@ -243,6 +244,7 @@ export async function processTranscodeJob(job: Job): Promise<void> {
     if (lossless) {
       const flacPath = join(tmpDir, 'output.flac')
       await ffmpegToFlac(rawPath, flacPath)
+      peaks = await rowPeaksOrRetry(peaks, flacPath)
       const flacKey = `flac/${item.channel.slug}/${itemId}.flac`
       stage = 'store'
       await withDeadline(uploadFile(flacKey, flacPath, 'audio/flac'), STORE_TIMEOUT_MS, 'store')
@@ -293,6 +295,7 @@ export async function processTranscodeJob(job: Job): Promise<void> {
     const outputBitrateKbps = chooseLossyOutputBitrateKbps(sourceMeta.bitrateKbps)
     const mp3Path = join(tmpDir, 'output.mp3')
     await ffmpegToMp3(rawPath, mp3Path, outputBitrateKbps)
+    peaks = await rowPeaksOrRetry(peaks, mp3Path)
     const mp3Key = `mp3/${item.channel.slug}/${itemId}.mp3`
     stage = 'store'
     await withDeadline(uploadFile(mp3Key, mp3Path, 'audio/mpeg'), STORE_TIMEOUT_MS, 'store')
