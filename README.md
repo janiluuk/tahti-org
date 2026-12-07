@@ -137,6 +137,15 @@ One worker image runs as several lanes (`--queues=<lane>`), so each kind of load
 
 A single `cron-runner` owns the repeatable-job schedule. Node roles, remote MinIO, transcode and Liquidsoap layouts: [`docs/scaling-node-distribution.md`](docs/scaling-node-distribution.md), [`docs/technical/streaming-architecture.md`](docs/technical/streaming-architecture.md), [`ops/ARCHITECTURE.md`](ops/ARCHITECTURE.md).
 
+## Artist protection
+
+The API enforces the identity and money protections members rely on:
+
+- Only the channel owner publishes to their channel; credits link artists by username and never post to their page or feeds.
+- `artistName` on a sound can't be another account's username or display name unless that artist is credited by profile (`lib/artist-name-claim.ts`, 400 `artist_name_claimed`).
+- Security emails (`lib/security-email.ts`, copy in `@tahti/shared` `account-email-copy.ts`): new device from a new city or country (`lib/sign-in-notice.ts`, IP never stored), password, email, two-step sign-in, API tokens, and payout account created, enabled, paused or bank changed (`lib/payout-notice.ts`, Stripe Connect webhooks).
+- Plays never pay out; grant units count downloads and real payments, and pattern flags only pause units with a board appeal.
+
 ## Quick start
 
 Node.js 24+ (`nvm install && nvm use`), pnpm and Docker.
