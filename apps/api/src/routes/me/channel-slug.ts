@@ -72,7 +72,7 @@ const channelSlugRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.send({ available: false, reason: 'taken' })
       }
 
-      // Slugs stay reserved to the channel that just moved off them for 30
+      // Slugs stay reserved to the channel that just moved off them for 90
       // days — blocks a squatter grabbing an artist's old address while
       // their redirect is still live, but the artist can reclaim their own.
       const redirect = await fastify.prisma.channelSlugRedirect.findFirst({
