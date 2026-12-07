@@ -7,6 +7,7 @@ import {
   passwordResetEmail,
   securityNotice,
   securityNoticeCopy,
+  signInPlaceLabel,
   securityNoticeText,
   type SecurityNotice,
 } from './account-email-copy.js'
@@ -164,5 +165,23 @@ describe('emailChangeLinkEmail', () => {
     expect(mail.text).toContain('Hei Aino,')
     expect(mail.text).toContain(opts.confirmUrl)
     expect(mail.text).toContain('Linkki vanhenee 24 tunnin kuluttua.')
+  })
+})
+
+describe('new sign-in place', () => {
+  it("names the city and country in the reader's language", () => {
+    const notice = {
+      kind: 'new-sign-in' as const,
+      deviceLabel: 'Safari on iPhone',
+      countryCode: 'FI',
+      city: 'Tampere',
+    }
+    expect(securityNoticeCopy('en', notice).what).toContain('Safari on iPhone, in Tampere, Finland')
+    expect(securityNoticeCopy('fi', notice).what).toContain('Safari on iPhone (Tampere, Suomi)')
+    expect(signInPlaceLabel('en', 'SE', null)).toBe('Sweden')
+    expect(signInPlaceLabel('en', null, 'Oslo')).toBeNull()
+    expect(securityNoticeCopy('en', { kind: 'new-sign-in', deviceLabel: 'X' }).what).toContain(
+      "hasn't used before: X.",
+    )
   })
 })

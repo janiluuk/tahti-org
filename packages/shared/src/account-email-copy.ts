@@ -10,7 +10,12 @@ import {
 } from './email-locale.js'
 
 export type SecurityNotice =
-  | { kind: 'new-sign-in'; deviceLabel: string }
+  | {
+      kind: 'new-sign-in'
+      deviceLabel: string
+      countryCode?: string | null
+      city?: string | null
+    }
   | { kind: 'password-reset' }
   | { kind: 'password-changed' }
   | { kind: 'password-added' }
@@ -22,22 +27,40 @@ export type SecurityNotice =
 
 export type SecurityNoticeCopy = { subject: string; what: string }
 
+/** "Helsinki, Finland" / "Helsinki, Suomi"; null when the country is unknown. */
+export function signInPlaceLabel(
+  locale: EmailLocale,
+  countryCode: string | null | undefined,
+  city: string | null | undefined,
+): string | null {
+  if (!countryCode) return null
+  let country = countryCode
+  try {
+    country = new Intl.DisplayNames([locale], { type: 'region' }).of(countryCode) ?? countryCode
+  } catch {
+    country = countryCode
+  }
+  return city ? `${city}, ${country}` : country
+}
+
 export function securityNoticeCopy(
   locale: EmailLocale,
   notice: SecurityNotice,
 ): SecurityNoticeCopy {
   const fi = locale === 'fi'
   switch (notice.kind) {
-    case 'new-sign-in':
+    case 'new-sign-in': {
+      const place = signInPlaceLabel(locale, notice.countryCode, notice.city)
       return fi
         ? {
             subject: 'Uusi kirjautuminen Tahti-tilillesi',
-            what: `Tahti-tilillesi kirjauduttiin juuri laitteelta, jota se ei ole ennen käyttänyt: ${notice.deviceLabel}. Voit kirjata muut laitteet ulos kohdassa Asetukset → Tili → Laitteet.`,
+            what: `Tahti-tilillesi kirjauduttiin juuri laitteelta, jota se ei ole ennen käyttänyt: ${notice.deviceLabel}${place ? ` (${place})` : ''}. Voit kirjata muut laitteet ulos kohdassa Asetukset → Tili → Laitteet.`,
           }
         : {
             subject: 'New sign-in to your Tahti account',
-            what: `Your Tahti account was just signed in to from a device it hasn't used before: ${notice.deviceLabel}. You can sign other devices out in Settings → Account → Devices.`,
+            what: `Your Tahti account was just signed in to from a device it hasn't used before: ${notice.deviceLabel}${place ? `, in ${place}` : ''}. You can sign other devices out in Settings → Account → Devices.`,
           }
+    }
     case 'password-reset':
       return fi
         ? {
