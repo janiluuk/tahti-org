@@ -19,6 +19,7 @@ import { recordPurchasePayment } from '../../lib/purchase-tiers.js'
 import { notifyFanOfFailedPayment } from '../../lib/fan-payment-failed.js'
 import { config } from '../../config.js'
 import { auditLog } from '../../lib/audit.js'
+import { notifyPayoutChange } from '../../lib/payout-notice.js'
 import {
   recordStripeWebhookHandlerFailure,
   recordStripeWebhookVerifyFailure,
@@ -201,10 +202,36 @@ const stripeWebhookRoutes: FastifyPluginAsync = async (fastify) => {
           case 'account.updated': {
             const accountId = String(obj.id ?? '')
             if (!accountId) break
+            const enabled = obj.charges_enabled === true
+            const before = await fastify.prisma.user.findFirst({
+              where: { stripeConnectAccountId: accountId },
+              select: { stripeConnectChargesEnabled: true },
+            })
             await fastify.prisma.user.updateMany({
               where: { stripeConnectAccountId: accountId },
-              data: { stripeConnectChargesEnabled: obj.charges_enabled === true },
+              data: { stripeConnectChargesEnabled: enabled },
             })
+            if (before && before.stripeConnectChargesEnabled !== enabled) {
+              await notifyPayoutChange(
+                fastify.prisma,
+                { accountId },
+                enabled ? 'payouts-enabled' : 'payouts-paused',
+                request.log,
+              )
+            }
+            break
+          }
+
+          case 'account.external_account.created':
+          case 'account.external_account.updated': {
+            const accountId = String(obj.account ?? event.account ?? '')
+            if (!accountId) break
+            await notifyPayoutChange(
+              fastify.prisma,
+              { accountId },
+              'payout-bank-changed',
+              request.log,
+            )
             break
           }
 

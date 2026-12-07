@@ -10,6 +10,7 @@ import {
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { config } from '../../config.js'
+import { notifyPayoutChange } from '../../lib/payout-notice.js'
 import {
   stripeEnabled,
   createConnectExpressAccount,
@@ -115,6 +116,12 @@ const fanConnectRoutes: FastifyPluginAsync = async (fastify) => {
               stripeConnectChargesEnabled: account.chargesEnabled,
             },
           })
+          await notifyPayoutChange(
+            fastify.prisma,
+            { userId: user.id },
+            'payout-account-created',
+            request.log,
+          )
         }
 
         const onboardingUrl = await createConnectAccountLink({

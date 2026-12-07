@@ -7,6 +7,7 @@ import { prisma } from '@tahti/db'
 import { hashPassword } from '../../lib/password.js'
 import { cleanupUsersByEmailPrefix, createTestArtist } from '../../test/helpers.js'
 import * as membership from '../../lib/membership.js'
+import { sendMail } from '../../lib/email.js'
 
 vi.mock('../../lib/email.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/email.js')>()),
@@ -71,6 +72,45 @@ describe('Stripe webhooks', () => {
 
     const user = await prisma.user.findUnique({ where: { id: artistId } })
     expect(user?.stripeConnectChargesEnabled).toBe(true)
+  })
+
+  it('emails the artist when payouts turn on, pause, or the bank account changes', async () => {
+    const send = (body: unknown) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/webhooks/stripe',
+        headers: { 'content-type': 'application/json' },
+        payload: JSON.stringify(body),
+      })
+    const subjects = () =>
+      vi
+        .mocked(sendMail)
+        .mock.calls.filter(([mail]) => mail.to === `${PREFIX}artist@example.com`)
+        .map(([mail]) => mail.subject)
+
+    expect(subjects()).toContain('Payouts are on for your Tahti account')
+
+    vi.mocked(sendMail).mockClear()
+    await send({
+      type: 'account.updated',
+      data: { object: { id: 'acct_wh_test', charges_enabled: true } },
+    })
+    expect(subjects()).toEqual([])
+
+    await send({
+      type: 'account.updated',
+      data: { object: { id: 'acct_wh_test', charges_enabled: false } },
+    })
+    expect(subjects()).toEqual(['Payouts are paused on your Tahti account'])
+
+    vi.mocked(sendMail).mockClear()
+    const res = await send({
+      type: 'account.external_account.updated',
+      account: 'acct_wh_test',
+      data: { object: { id: 'ba_1', object: 'bank_account' } },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(subjects()).toEqual(['The bank account for your Tahti payouts changed'])
   })
 
   it('checkout.session.completed activates membership from metadata', async () => {
