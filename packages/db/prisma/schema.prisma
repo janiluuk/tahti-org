@@ -1710,6 +1710,8 @@ model Channel {
   // (admin-managed) are unaffected by this — they play regardless, gated only
   // by AnnouncementSettings.systemEnabled.
   announcementsEnabled          Boolean               @default(true)
+  /// Artist opted out of being talked about by the AI DJ on Tahti stations.
+  aiDjOptOut                    Boolean               @default(false)
   announcementClips             AnnouncementClip[]    @relation("ChannelAnnouncementClips")
   // Optional ≤60s clip used as looping ambient music on the public artist page
   // (/u/:username). Independent of rotation `isEnabled` — SetNull if the clip
@@ -2616,6 +2618,109 @@ model AnnouncementClip {
   profileBackgroundFor Channel?                  @relation("ChannelProfileBackgroundClip")
 
   @@index([channelId])
+  @@schema("channel")
+}
+
+// AI DJ (docs: tahti-player docs/todo/ai-dj-radio-dj-port.md). Talk segments
+// written by a local LLM from real Tahti data, voiced by TTS and spliced into the
+// 24/7 rotation of platform stations. Kept apart from AnnouncementClip so AI talk
+// is never mistaken for a person's recording.
+enum AiDjSegmentKind {
+  TRACK_INTRO
+  NEW_RELEASES
+  EVENTS
+  ARTIST_FACT
+  STATION_ID
+  REQUEST
+
+  @@schema("channel")
+}
+
+enum AiDjSegmentStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  FAILED
+
+  @@schema("channel")
+}
+
+enum SongRequestStatus {
+  PENDING
+  SCHEDULED
+  PLAYED
+  DECLINED
+
+  @@schema("channel")
+}
+
+// Singleton (id "global"). enabled is the off switch: false stops generation and
+// drops every AI segment from the rotation on the next playlist fetch.
+model AiDjSettings {
+  id            String   @id @default("global")
+  enabled       Boolean  @default(false)
+  /// 0 = quiet (a break every 8 tracks), 1 = normal (every 4), 2 = chatty (every 2).
+  chattiness    Int      @default(1)
+  stationSlugs  String[] @default(["tahti-radio"])
+  languages     String[] @default(["en"])
+  requireReview Boolean  @default(true)
+  requestsOpen  Boolean  @default(false)
+  updatedAt     DateTime @updatedAt
+
+  @@schema("channel")
+}
+
+model AiDjSegment {
+  id            String                    @id @default(cuid())
+  channelId     String
+  kind          AiDjSegmentKind
+  language      String                    @default("en")
+  text          String
+  facts         Json
+  status        AiDjSegmentStatus         @default(PENDING_REVIEW)
+  rejectReason  String?
+  targetSoundId String?
+  requestId     String?
+  audioKey      String?
+  durationSec   Int?
+  renderStatus  AnnouncementRenderStatus?
+  renderError   String?
+  reviewedById  String?
+  reviewedAt    DateTime?
+  expiresAt     DateTime
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+
+  @@index([channelId, status, expiresAt])
+  @@index([status, createdAt(sort: Desc)])
+  @@schema("channel")
+}
+
+model AiDjPromptTemplate {
+  kind        AiDjSegmentKind
+  language    String
+  body        String
+  tone        String?
+  updatedById String?
+  updatedAt   DateTime        @updatedAt
+
+  @@id([kind, language])
+  @@schema("channel")
+}
+
+model SongRequest {
+  id            String            @id @default(cuid())
+  channelId     String
+  soundId       String
+  requesterId   String?
+  requesterName String
+  message       String?
+  status        SongRequestStatus @default(PENDING)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([channelId, status, createdAt])
+  @@index([requesterId, createdAt])
   @@schema("channel")
 }
 
