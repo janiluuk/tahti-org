@@ -41,6 +41,7 @@ import {
   metadataPatchFromBody,
   serializeSound,
 } from '../../lib/sound-metadata.js'
+import { ARTIST_NAME_CLAIMED, artistNameClaimedByOther } from '../../lib/artist-name-claim.js'
 import {
   SOUND_BULK_MAX_ERRORS,
   SOUND_BULK_MAX_IDS,
@@ -912,6 +913,7 @@ const meSoundCrudRoutes: FastifyPluginAsync = async (fastify) => {
           id: true,
           channelId: true,
           isFallback: true,
+          credits: true,
           isPublic: true,
           venueId: true,
           backgroundUrl: true,
@@ -921,6 +923,18 @@ const meSoundCrudRoutes: FastifyPluginAsync = async (fastify) => {
 
       const patch = metadataPatchFromBody(request.body)
       if (!patch.ok) return reply.status(400).send({ error: patch.error })
+
+      if (
+        patch.data.artistName &&
+        (await artistNameClaimedByOther(
+          fastify.prisma,
+          patch.data.artistName,
+          user.id,
+          patch.data.credits ?? item.credits,
+        ))
+      ) {
+        return reply.status(400).send(ARTIST_NAME_CLAIMED)
+      }
 
       const venueId = patch.data.venueId
       if (
