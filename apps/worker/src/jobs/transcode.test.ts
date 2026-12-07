@@ -47,6 +47,8 @@ vi.mock('../lib/editor-peaks.js', () => ({
   finePeaksKey: vi.fn(),
 }))
 
+import { extractWaveformPeaks } from '../lib/waveform.js'
+import { rowPeaksOrRetry } from '../lib/row-peaks.js'
 import { freshPeaksData, isKilledFfmpeg, processTranscodeJob } from './transcode.js'
 
 function jobFor(attemptsMade: number, attempts = 3): Job {
@@ -215,5 +217,28 @@ describe('freshPeaksData', () => {
       editorPeaks: pyramid,
       editorPeaksFailures: 0,
     })
+  })
+})
+
+describe('rowPeaksOrRetry', () => {
+  beforeEach(() => {
+    vi.mocked(extractWaveformPeaks).mockReset()
+  })
+
+  it('keeps peaks read from the upload', async () => {
+    expect(await rowPeaksOrRetry([0.1, 0.5], '/tmp/out.mp3')).toEqual([0.1, 0.5])
+    expect(extractWaveformPeaks).not.toHaveBeenCalled()
+  })
+
+  it('reads the waveform from the encoded copy when the upload gave none', async () => {
+    vi.mocked(extractWaveformPeaks).mockResolvedValue([0.2, 0.4])
+    expect(await rowPeaksOrRetry(null, '/tmp/out.flac')).toEqual([0.2, 0.4])
+    expect(await rowPeaksOrRetry([], '/tmp/out.flac')).toEqual([0.2, 0.4])
+    expect(extractWaveformPeaks).toHaveBeenCalledWith('/tmp/out.flac')
+  })
+
+  it('leaves null for the backfill when both reads fail', async () => {
+    vi.mocked(extractWaveformPeaks).mockResolvedValue(null)
+    expect(await rowPeaksOrRetry(null, '/tmp/out.mp3')).toBeNull()
   })
 })
