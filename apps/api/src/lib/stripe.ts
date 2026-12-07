@@ -376,6 +376,8 @@ export async function setStripeSubscriptionCancelAtPeriodEnd(
 export interface StripeEvent {
   id?: string
   type: string
+  /** Connected account id on Connect events. */
+  account?: string
   data: { object: Record<string, unknown> }
 }
 

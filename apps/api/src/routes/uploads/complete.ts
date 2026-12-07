@@ -14,6 +14,7 @@ import {
 import { requireAuth } from '../../plugins/auth.js'
 import { enqueueTranscode } from '../../lib/queue.js'
 import { metadataForNewUpload } from '../../lib/sound-metadata.js'
+import { ARTIST_NAME_CLAIMED, artistNameClaimedByOther } from '../../lib/artist-name-claim.js'
 import { assignPresetCovers } from '../../lib/artwork-presets.js'
 import { UNKNOWN_VENUE_BODY, canAttachVenue } from '../../lib/sound-venue.js'
 import { headObjectSize } from '../../lib/minio.js'
@@ -71,6 +72,17 @@ const completeUploadRoute: FastifyPluginAsync = async (fastify) => {
 
       if (metadata?.venueId && !(await canAttachVenue(fastify.prisma, metadata.venueId, user.id))) {
         return reply.status(400).send(UNKNOWN_VENUE_BODY)
+      }
+
+      if (
+        await artistNameClaimedByOther(
+          fastify.prisma,
+          metadata?.artistName,
+          user.id,
+          metadata?.credits,
+        )
+      ) {
+        return reply.status(400).send(ARTIST_NAME_CLAIMED)
       }
 
       // The presigned PUT takes any bytes; refuse a file that isn't audio

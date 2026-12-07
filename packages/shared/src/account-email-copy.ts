@@ -24,6 +24,10 @@ export type SecurityNotice =
   | { kind: 'email-changed'; newEmail: string }
   | { kind: 'totp-enabled' }
   | { kind: 'totp-disabled' }
+  | { kind: 'payout-account-created' }
+  | { kind: 'payouts-enabled' }
+  | { kind: 'payouts-paused' }
+  | { kind: 'payout-bank-changed' }
 
 export type SecurityNoticeCopy = { subject: string; what: string }
 
@@ -142,6 +146,46 @@ export function securityNoticeCopy(
         : {
             subject: 'Two-step sign-in is off for your Tahti account',
             what: 'Two-step sign-in was just turned off for your Tahti account. Signing in now needs only your password.',
+          }
+    case 'payout-account-created':
+      return fi
+        ? {
+            subject: 'Tahti-tilillesi aloitettiin maksutilin liittäminen',
+            what: 'Tahti-tilillesi luotiin juuri Stripe-maksutili, jolle fanitukien ja ostosten tulot maksetaan. Tilin tiedot täytetään Stripen sivulla.',
+          }
+        : {
+            subject: 'A payout account was started on your Tahti account',
+            what: 'A Stripe payout account, where fan support and sales are paid out, was just created for your Tahti account. Its details are filled in on Stripe.',
+          }
+    case 'payouts-enabled':
+      return fi
+        ? {
+            subject: 'Maksut ovat päällä Tahti-tililläsi',
+            what: 'Stripe hyväksyi juuri Tahti-tilisi maksutilin, joten fanituet ja ostokset maksetaan nyt sille.',
+          }
+        : {
+            subject: 'Payouts are on for your Tahti account',
+            what: 'Stripe just approved the payout account on your Tahti account, so fan support and sales are now paid out to it.',
+          }
+    case 'payouts-paused':
+      return fi
+        ? {
+            subject: 'Tahti-tilisi maksut on keskeytetty',
+            what: 'Stripe keskeytti juuri Tahti-tilisi maksutilin. Uusia fanitukia ja ostoksia ei voi maksaa ennen kuin Stripe pyytämät tiedot on täydennetty kohdassa Studio → Fanit → Tulot.',
+          }
+        : {
+            subject: 'Payouts are paused on your Tahti account',
+            what: 'Stripe just paused the payout account on your Tahti account. New fan support and sales cannot be paid until the details Stripe asks for are filled in under Studio → Fans → Earnings.',
+          }
+    case 'payout-bank-changed':
+      return fi
+        ? {
+            subject: 'Tahti-maksutilisi pankkitili vaihtui',
+            what: 'Tahti-tilisi maksutilin pankkitili lisättiin tai vaihdettiin juuri Stripessä. Tulot maksetaan tästä lähtien sille.',
+          }
+        : {
+            subject: 'The bank account for your Tahti payouts changed',
+            what: 'The bank account on your Tahti payout account was just added or changed on Stripe. Earnings are paid there from now on.',
           }
   }
 }
