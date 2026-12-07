@@ -1437,6 +1437,8 @@ model Session {
   userId        String
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   deviceLabel   String?
+  ipAddress     String?
+  countryCode   String?
   expiresAt     DateTime
   createdAt     DateTime       @default(now())
   refreshTokens RefreshToken[]

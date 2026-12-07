@@ -5,10 +5,12 @@ import type { FastifyPluginAsync } from 'fastify'
 import {
   AuthMessageResponseSchema,
   AuthSessionListResponseSchema,
+  clientIpFromHeaders,
   openApiResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { config } from '../../config.js'
+import { countryFromIp } from '../../lib/geoip.js'
 import { deleteSession, revokeAllSessions } from '../../lib/session.js'
 import { revokeAllRefreshForUser, revokeRefreshForSession } from '../../auth/tokens/refresh.js'
 import { clearRefreshCookie } from '../../auth/tokens/cookies.js'
@@ -47,14 +49,24 @@ const sessionsRoute: FastifyPluginAsync = async (fastify) => {
         },
       })
 
+      const requestIp = clientIpFromHeaders(request.headers, request.ip ?? '')
+      const requestCountry = requestIp ? countryFromIp(requestIp) : null
+
       return reply.send({
-        sessions: sessions.map((s) => ({
-          id: s.id,
-          deviceLabel: s.deviceLabel ?? s.refreshTokens[0]?.deviceLabel ?? null,
-          createdAt: s.createdAt,
-          lastUsedAt: s.refreshTokens[0]?.lastUsedAt ?? null,
-          current: currentIds.has(s.id),
-        })),
+        sessions: sessions.map((s) => {
+          const current = currentIds.has(s.id)
+          const ipAddress = s.ipAddress ?? (current && requestIp ? requestIp : null)
+          const countryCode = s.countryCode ?? (current && !s.ipAddress ? requestCountry : null)
+          return {
+            id: s.id,
+            deviceLabel: s.deviceLabel ?? s.refreshTokens[0]?.deviceLabel ?? null,
+            createdAt: s.createdAt,
+            lastUsedAt: s.refreshTokens[0]?.lastUsedAt ?? null,
+            current,
+            ipAddress,
+            countryCode,
+          }
+        }),
       })
     },
   )

@@ -7,6 +7,7 @@ import {
   SetupPasswordInfoSchema,
   SetupPasswordQuerySchema,
   SetupPasswordResponseSchema,
+  clientIpFromHeaders,
   openApiBody,
   openApiResponse,
   openApiResponses,
@@ -128,7 +129,9 @@ const setupPasswordRoute: FastifyPluginAsync = async (fastify) => {
         }),
       ])
 
-      const session = await createSession(fastify.prisma, setup.userId)
+      const session = await createSession(fastify.prisma, setup.userId, {
+        ip: clientIpFromHeaders(request.headers, request.ip ?? ''),
+      })
       reply.setCookie(config.sessionCookieName, session.id, {
         httpOnly: true,
         secure: config.isProd,

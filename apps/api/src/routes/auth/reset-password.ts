@@ -7,6 +7,7 @@ import {
   ResetPasswordInfoSchema,
   ResetPasswordQuerySchema,
   ResetPasswordResponseSchema,
+  clientIpFromHeaders,
   openApiBody,
   openApiResponse,
   openApiResponses,
@@ -134,7 +135,9 @@ const resetPasswordRoute: FastifyPluginAsync = async (fastify) => {
         },
         request.log,
       )
-      const session = await createSession(fastify.prisma, reset.userId)
+      const session = await createSession(fastify.prisma, reset.userId, {
+        ip: clientIpFromHeaders(request.headers, request.ip ?? ''),
+      })
       reply.setCookie(config.sessionCookieName, session.id, {
         httpOnly: true,
         secure: config.isProd,

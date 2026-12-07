@@ -4,6 +4,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { PrismaClient, User } from '@tahti/db'
 import { restrictionErrorMessage } from '@tahti/db'
+import { clientIpFromHeaders } from '@tahti/shared'
 import { config } from '../config.js'
 import { issueAuthTokens, type IssuedAuthTokens } from '../auth/tokens/issue.js'
 import { createSession } from './session.js'
@@ -59,7 +60,11 @@ export async function startLoginSession(
   user: LoginUser,
   opts: { deviceLabel: string | null; includeRefreshInBody?: boolean },
 ): Promise<IssuedAuthTokens> {
-  const session = await createSession(prisma, user.id, { deviceLabel: opts.deviceLabel })
+  const ip = clientIpFromHeaders(request.headers, request.ip ?? '')
+  const session = await createSession(prisma, user.id, {
+    deviceLabel: opts.deviceLabel,
+    ip,
+  })
 
   void recordSignIn(prisma, user, opts.deviceLabel, request.log)
 
