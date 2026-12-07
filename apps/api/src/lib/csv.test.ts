@@ -29,6 +29,17 @@ describe('csv helpers', () => {
     expect(csvEscape('line\nbreak')).toBe('"line\nbreak"')
   })
 
+  it('csvEscape keeps spreadsheet formulas from running', () => {
+    expect(csvEscape('=HYPERLINK("http://x","y")')).toBe('"\'=HYPERLINK(""http://x"",""y"")"')
+    expect(csvEscape('+1 call me')).toBe("'+1 call me")
+    expect(csvEscape('@SUM(A1)')).toBe("'@SUM(A1)")
+    expect(csvEscape('-cmd')).toBe("'-cmd")
+    expect(csvEscape('\tTab')).toBe("'\tTab")
+    expect(csvEscape('-12.5')).toBe('-12.5')
+    expect(csvEscape('-3')).toBe('-3')
+    expect(csvRow([-4, 'ok'])).toBe('-4,ok')
+  })
+
   it('csvRow joins columns and handles nulls', () => {
     expect(csvRow(['a', 1, null, undefined])).toBe('a,1,,')
     expect(csvRow(['name', 'O"Brien, Jr.'])).toBe('name,"O""Brien, Jr."')
