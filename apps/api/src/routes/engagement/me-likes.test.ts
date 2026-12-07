@@ -52,7 +52,7 @@ describe('GET /api/me/likes', () => {
           ...data,
         },
       })
-    olderId = (await track('liked-older')).id
+    olderId = (await track('liked-older', { contentType: 'DJ_SET' })).id
     newerId = (await track('liked-newer')).id
     gatedId = (await track('liked-gated', { accessMode: 'SUBSCRIBERS_ONLY' })).id
     privateId = (await track('liked-private', { isPublic: false })).id
@@ -102,6 +102,8 @@ describe('GET /api/me/likes', () => {
     })
     expect(items[0]!.createdAt).toEqual(expect.any(String))
     expect(items[1]!.audioUrl).toBeNull()
+    expect(items[0]).toMatchObject({ contentType: 'TRACK' })
+    expect(items[2]).toMatchObject({ contentType: 'DJ_SET' })
   })
 
   it('honours ?limit and rejects a bad one', async () => {
