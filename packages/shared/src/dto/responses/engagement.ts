@@ -30,6 +30,8 @@ export const LikedTrackSchema = z.object({
    * public totals. */
   durationSec: z.number().int().nullable().optional(),
   genre: z.string().nullable().optional(),
+  /** `TRACK`, `DJ_SET`, … so clients can list DJ sets apart. */
+  contentType: z.string().optional(),
   peaks: z.array(z.number()).nullable().optional(),
   createdAt: z.string().optional(),
   downloadsEnabled: z.boolean().optional(),

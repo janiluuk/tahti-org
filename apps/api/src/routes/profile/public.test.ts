@@ -218,6 +218,24 @@ describe('GET /api/v1/u/:username/profile', () => {
     expect(track!.pinned).toBe(true)
   })
 
+  it('gives each track its content type so DJ sets can be listed apart', async () => {
+    const artist = await prisma.user.findUniqueOrThrow({
+      where: { username: 'public-profile-artist' },
+      select: { channel: { select: { id: true } } },
+    })
+    const mix = await createReadySound(prisma, artist.channel!.id, 'Content type mix')
+    await prisma.sound.update({ where: { id: mix.id }, data: { contentType: 'DJ_SET' } })
+    const song = await createReadySound(prisma, artist.channel!.id, 'Content type song')
+
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/u/public-profile-artist/profile',
+    })
+    const tracks = (res.json() as { tracks: Array<{ id: string; contentType: string }> }).tracks
+    expect(tracks.find((t) => t.id === mix.id)?.contentType).toBe('DJ_SET')
+    expect(tracks.find((t) => t.id === song.id)?.contentType).toBe('TRACK')
+  })
+
   it('gives each track its genre, plays, likes and counted downloads', async () => {
     const artist = await prisma.user.findUniqueOrThrow({
       where: { username: 'public-profile-artist' },
