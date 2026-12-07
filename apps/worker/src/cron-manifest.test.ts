@@ -91,6 +91,7 @@ describe('WORKER_CRON_JOBS', () => {
       'auth-row-retention',
       'notification-read-retention',
       'chat-removed-retention',
+      'event-retention',
     ])
   })
 })

@@ -24,6 +24,7 @@ import { processImageOriginalsCleanupJob } from './jobs/image-originals-cleanup.
 import { processCronRunRetentionJob } from './jobs/cron-run-retention.js'
 import { processAuthRowRetentionJob } from './jobs/auth-row-retention.js'
 import { processNotificationReadRetentionJob } from './jobs/notification-read-retention.js'
+import { processEventRetentionJob } from './jobs/event-retention.js'
 import { processChatRemovedRetentionJob } from './jobs/chat-removed-retention.js'
 import { processMissedLiveShowScanJob } from './jobs/missed-live-show-scan.js'
 import { processBackfillEditorPeaksJob } from './jobs/backfill-editor-peaks.js'
@@ -351,6 +352,7 @@ const worker = new Worker(
           'auth-row-retention': () => processAuthRowRetentionJob(prisma),
           'notification-read-retention': () => processNotificationReadRetentionJob(prisma),
           'chat-removed-retention': () => processChatRemovedRetentionJob(prisma),
+          'event-retention': () => processEventRetentionJob(prisma),
         })
       } else if (job.name === 'missed-live-show-scan') {
         const summary = await processMissedLiveShowScanJob(job)
