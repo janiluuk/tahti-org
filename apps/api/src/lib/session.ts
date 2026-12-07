@@ -2,8 +2,17 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { PrismaClient, User, Session } from '@tahti/db'
+import { countryFromIp } from './geoip.js'
 import { generateSessionId, sessionExpiresAt } from './token.js'
 import { getCachedJson, invalidateCachedJson } from './json-cache.js'
+
+const IP_MAX_LEN = 64
+
+function normalizeStoredIp(ip: string | null | undefined): string | null {
+  const trimmed = ip?.trim()
+  if (!trimmed) return null
+  return trimmed.slice(0, IP_MAX_LEN)
+}
 
 export interface SessionWithUser extends Session {
   user: User
@@ -64,12 +73,21 @@ function sessionCacheKey(sessionId: string): string {
 export async function createSession(
   prisma: PrismaClient,
   userId: string,
-  opts?: { deviceLabel?: string | null },
+  opts?: { deviceLabel?: string | null; ip?: string | null },
 ): Promise<Session> {
   const id = generateSessionId()
   const expiresAt = sessionExpiresAt()
+  const ipAddress = normalizeStoredIp(opts?.ip)
+  const countryCode = ipAddress ? countryFromIp(ipAddress) : null
   return prisma.session.create({
-    data: { id, userId, expiresAt, deviceLabel: opts?.deviceLabel ?? null },
+    data: {
+      id,
+      userId,
+      expiresAt,
+      deviceLabel: opts?.deviceLabel ?? null,
+      ipAddress,
+      countryCode,
+    },
   })
 }
 

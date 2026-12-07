@@ -71,6 +71,8 @@ export const AuthSessionListItemSchema = z.object({
   createdAt: z.coerce.date(),
   lastUsedAt: z.coerce.date().nullable(),
   current: z.boolean(),
+  ipAddress: z.string().nullable().optional(),
+  countryCode: z.string().length(2).nullable().optional(),
 })
 
 export const AuthSessionListResponseSchema = z.object({
