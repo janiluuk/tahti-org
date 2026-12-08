@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { PrismaClient } from '@tahti/db'
+import { importClutterReason } from '../lib/event-import-filter.js'
 import { fetchText, plainExcerpt } from '../lib/music-feeds.js'
 
 const SOURCE_PREFIX = 'linkedevents-'
@@ -80,6 +81,19 @@ export function isNotAShow(event: LinkedEvent): boolean {
 
 function pick(value: Localized | undefined): string {
   return (value?.fi || value?.en || value?.sv || '').trim()
+}
+
+/** Baby, children and family programme, care-home sing-alongs, courses and
+ * other community items that carry a music tag but are not shows. */
+export function isImportClutter(event: LinkedEvent): boolean {
+  return (
+    importClutterReason({
+      title: pick(event.name),
+      description: pick(event.short_description),
+      place: pick(event.location?.name),
+      keywordIds: keywordIds(event),
+    }) !== null
+  )
 }
 
 export interface LinkedEventsSource {
@@ -185,6 +199,7 @@ export function toImportedEvent(
   const title = pick(event.name)
   const place = pick(event.location?.name)
   if (!title || !place || !event.start_time) return null
+  if (isImportClutter(event)) return null
   const startAt = new Date(event.start_time)
   if (Number.isNaN(startAt.getTime())) return null
   const endAt = event.end_time ? new Date(event.end_time) : null
@@ -210,6 +225,8 @@ export interface ImportHelsinkiEventsResult {
   updated: number
   cancelled: number
   removed: number
+  /** Listings imported earlier that are baby, children, care-home or community programme and were deleted. */
+  clutterRemoved: number
   /** Drafts from earlier runs that went live now that imports publish. */
   published: number
   /** New listings linked to a verified venue in Tahti's directory. */
@@ -265,6 +282,7 @@ interface KnownRow {
   endAt: Date | null
   place: string | null
   location: string | null
+  description?: string | null
   /** Set on a listing that was live; a draft that has one was hidden by the
    * board and is never published again by the import. */
   publishedAt?: Date | null
@@ -280,7 +298,7 @@ async function refreshKnownRow(
   upstream: (LinkedEvent & { deleted?: boolean }) | null,
   now: Date,
   origin: EventOrigin,
-): Promise<'updated' | 'cancelled' | 'removed' | 'unchanged'> {
+): Promise<'updated' | 'cancelled' | 'removed' | 'clutter' | 'unchanged'> {
   if (!upstream || isCancelled(upstream)) {
     if (!upstream && row.status === 'CANCELLED') return 'unchanged'
     if (row.status === 'DRAFT') {
@@ -294,6 +312,12 @@ async function refreshKnownRow(
     return 'unchanged'
   }
   if (row.status === 'CANCELLED') return 'unchanged'
+  if (isImportClutter(upstream)) {
+    const deleted = await prisma.artistEvent.deleteMany({
+      where: { id: row.id, comments: { none: {} } },
+    })
+    return deleted.count > 0 ? 'clutter' : 'unchanged'
+  }
   const fields = toImportedEvent(upstream, origin)
   if (!fields || fields.startAt < now) return 'unchanged'
   // A collapsed multi-night run ends with its last night; keep that end while
@@ -562,6 +586,7 @@ export async function processImportHelsinkiMusicEventsJob(
       updated: 0,
       cancelled: 0,
       removed: 0,
+      clutterRemoved: 0,
       published: 0,
       linkedToVenue: 0,
       sources: sourceCounts,
@@ -603,6 +628,7 @@ export async function processImportHelsinkiMusicEventsJob(
       endAt: true,
       place: true,
       location: true,
+      description: true,
       publishedAt: true,
     },
   })) as KnownRow[]
@@ -643,7 +669,36 @@ export async function processImportHelsinkiMusicEventsJob(
   )
   let lookups = 0
   const closed = new Set<string>()
+  const clutterIds = rows
+    .filter(
+      (row) =>
+        row.status !== 'CANCELLED' &&
+        importClutterReason({
+          title: row.title,
+          place: row.place,
+          description: row.description,
+        }) !== null,
+    )
+    .map((row) => row.id)
+  let clutterRemoved = 0
+  if (clutterIds.length > 0) {
+    const gone = await prisma.artistEvent.findMany({
+      where: {
+        id: { in: clutterIds },
+        externalSource: { startsWith: SOURCE_PREFIX },
+        comments: { none: {} },
+      },
+      select: { id: true },
+    })
+    const removable = gone.map((row) => row.id)
+    if (removable.length > 0) {
+      const deleted = await prisma.artistEvent.deleteMany({ where: { id: { in: removable } } })
+      clutterRemoved += deleted.count
+      for (const id of removable) closed.add(id)
+    }
+  }
   for (const row of rows) {
+    if (closed.has(row.id)) continue
     const covered = row.externalSource ? coverage.get(row.externalSource) : undefined
     // A source that returned nothing (or is switched off) never changes its rows.
     if (!covered || !row.externalId || row.startAt < now) continue
@@ -667,7 +722,10 @@ export async function processImportHelsinkiMusicEventsJob(
       }
     }
     const outcome = await refreshKnownRow(prisma, row, upstream, now, covered.source)
-    if (outcome !== 'unchanged') counts[outcome]++
+    if (outcome === 'clutter') {
+      clutterRemoved++
+      closed.add(row.id)
+    } else if (outcome !== 'unchanged') counts[outcome]++
     if (outcome === 'cancelled' || outcome === 'removed') closed.add(row.id)
   }
 
@@ -727,9 +785,10 @@ export async function processImportHelsinkiMusicEventsJob(
   console.log(
     JSON.stringify({
       component: 'import-helsinki-music-events',
-      msg: `imported ${imported} ${publish ? 'published' : 'draft'} event(s), published ${published} earlier draft(s), updated ${counts.updated}, cancelled ${counts.cancelled}, removed ${counts.removed}`,
+      msg: `imported ${imported} ${publish ? 'published' : 'draft'} event(s), published ${published} earlier draft(s), updated ${counts.updated}, cancelled ${counts.cancelled}, removed ${counts.removed}, clutter removed ${clutterRemoved}`,
       imported,
       published,
+      clutterRemoved,
       linkedToVenue,
       skipped,
       collapsed: runs.collapsed,
@@ -744,6 +803,7 @@ export async function processImportHelsinkiMusicEventsJob(
     collapsed: runs.collapsed,
     overCap,
     ...counts,
+    clutterRemoved,
     published,
     linkedToVenue,
     sources: sourceCounts,
