@@ -158,7 +158,14 @@ describe('toImportedEvent', () => {
   })
 })
 
-const NO_CHANGES = { updated: 0, cancelled: 0, removed: 0, published: 0, linkedToVenue: 0 }
+const NO_CHANGES = {
+  updated: 0,
+  cancelled: 0,
+  removed: 0,
+  clutterRemoved: 0,
+  published: 0,
+  linkedToVenue: 0,
+}
 
 function row(externalId: string, patch: Record<string, unknown> = {}) {
   return {
@@ -384,14 +391,17 @@ function fixtureFetch(url: string): Promise<unknown> {
 
 function candidatesFrom(division: keyof typeof FIXTURE): Candidate[] {
   const [source] = linkedEventsSources({ LINKED_EVENTS_DIVISIONS: division })
-  return FIXTURE[division].data.map((upstream) => {
-    const fields = toImportedEvent(upstream, source!)!
-    return {
-      id: upstream.id,
-      source: source!,
-      fields,
-      hasLink: Boolean(upstream.info_url?.fi || fields.ticketUrl),
-    }
+  return FIXTURE[division].data.flatMap((upstream) => {
+    const fields = toImportedEvent(upstream, source!)
+    if (!fields) return []
+    return [
+      {
+        id: upstream.id,
+        source: source!,
+        fields,
+        hasLink: Boolean(upstream.info_url?.fi || fields.ticketUrl),
+      },
+    ]
   })
 }
 
@@ -452,13 +462,10 @@ describe('ranking and multi-night runs (recorded 2026-12-02)', () => {
       // Second event at Soiva.
       'helsinki:agrbz3afki',
       // Image, no link.
-      'helsinki:agq3kxvfla',
       'helsinki:agrbfgyjiu',
       'helsinki:agqygkhkae',
       'helsinki:agq2y3rxrm',
       'helsinki:agqsbb37wy',
-      // Neither.
-      'helsinki:agq3bye4oy',
     ])
   })
 })
@@ -496,11 +503,11 @@ describe('importing several sources (recorded 2026-12-02)', () => {
       'vantaa',
     ])
     expect(result.sources).toEqual({
-      'linkedevents-helsinki': { fetched: 14, imported: 12 },
-      'linkedevents-espoo': { fetched: 4, imported: 4 },
-      'linkedevents-vantaa': { fetched: 5, imported: 5 },
+      'linkedevents-helsinki': { fetched: 14, imported: 10 },
+      'linkedevents-espoo': { fetched: 4, imported: 3 },
+      'linkedevents-vantaa': { fetched: 5, imported: 2 },
     })
-    expect(result).toMatchObject({ imported: 21, collapsed: 2, overCap: 0 })
+    expect(result).toMatchObject({ imported: 15, collapsed: 2, overCap: 0 })
     const espoo = create.mock.calls.find(
       (call) => call[0].data.externalId === 'espoo_le:agqzcefcki',
     )![0].data
@@ -557,7 +564,7 @@ describe('importing several sources (recorded 2026-12-02)', () => {
       FIXTURE_SOURCES,
     )
     expect(createdIds()).not.toContain('helsinki:agqoojfdm4')
-    expect(result.sources['linkedevents-espoo']).toEqual({ fetched: 4, imported: 3 })
+    expect(result.sources['linkedevents-espoo']).toEqual({ fetched: 4, imported: 2 })
   })
 })
 
@@ -770,5 +777,111 @@ describe('isNotAShow', () => {
       ),
     ).toBe(false)
     expect(toImportedEvent(event('g', { keywords: [keyword('yso:p5121')] }))).toBeNull()
+  })
+})
+
+describe('baby, children and community programme (2026-12-07)', () => {
+  const keyword = (id: string) => ({ '@id': `https://api.hel.fi/linkedevents/v1/keyword/${id}/` })
+
+  it('skips family keywords, playparks, care homes and sing-alongs', () => {
+    const family = event('k1', { keywords: [keyword('yso:p1808'), keyword('yso:p13050')] })
+    expect(toImportedEvent(family)).toBeNull()
+    const playpark = event('k2', {
+      name: { fi: 'Musiikkituokio' },
+      location: { name: { fi: 'Leikkipuisto Brahe' }, address_locality: { fi: 'Helsinki' } },
+    })
+    expect(toImportedEvent(playpark)).toBeNull()
+    const babies = event('k3', { name: { fi: 'Vauvamuskari' } })
+    expect(toImportedEvent(babies)).toBeNull()
+    const careHome = event('k4', {
+      location: {
+        name: { fi: 'Kampin palvelukeskus' },
+        address_locality: { fi: 'Helsinki' },
+      },
+    })
+    expect(toImportedEvent(careHome)).toBeNull()
+    expect(toImportedEvent(event('k5', { name: { fi: 'Avoin karaokeryhmä' } }))).toBeNull()
+  })
+
+  it('keeps real gigs, choirs and church concerts', () => {
+    for (const [title, place] of [
+      ['Käärijä', 'Tavastia-klubi'],
+      ['HKO: Pieni alkusoitto', 'Musiikkitalo'],
+      ['Kilven Kuoro: Valoa! -joulukonsertti', 'Uspenskin katedraali'],
+      ['Rajaton Joulu 2026', 'Finlandia-talo'],
+    ] as const) {
+      const kept = toImportedEvent(
+        event('keep', {
+          name: { fi: title },
+          location: { name: { fi: place }, address_locality: { fi: 'Helsinki' } },
+        }),
+      )
+      expect(kept?.title).toBe(title)
+    }
+  })
+
+  describe('clearing listings imported earlier', () => {
+    const findUnique = vi.fn()
+    const findMany = vi.fn()
+    const deleteMany = vi.fn()
+    const prisma = {
+      user: { findUnique },
+      venue: { findMany: vi.fn().mockResolvedValue([]) },
+      artistEvent: {
+        findMany,
+        create: vi.fn(),
+        update: vi.fn(),
+        updateMany: vi.fn(),
+        delete: vi.fn(),
+        deleteMany,
+      },
+    } as never
+
+    beforeEach(() => {
+      vi.clearAllMocks()
+      vi.spyOn(console, 'log').mockImplementation(() => undefined)
+      findUnique.mockResolvedValue({ id: 'tahti-user' })
+    })
+
+    it('deletes upcoming baby and care-home listings that have no comments', async () => {
+      const baby = row('baby', { title: 'Vauva-aamu', place: 'Leikkipuisto Strömberg' })
+      const concert = row('concert')
+      findMany.mockResolvedValueOnce([baby, concert]).mockResolvedValueOnce([{ id: 'row-baby' }])
+      deleteMany.mockResolvedValue({ count: 1 })
+      const fetchJson = vi
+        .fn()
+        .mockResolvedValue({ data: [event('concert')], meta: { next: null } })
+      const result = await processImportHelsinkiMusicEventsJob(
+        prisma,
+        NOW,
+        fetchJson,
+        HELSINKI_ONLY,
+      )
+      expect(findMany.mock.calls[1]![0].where).toMatchObject({
+        id: { in: ['row-baby'] },
+        comments: { none: {} },
+      })
+      expect(deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['row-baby'] } } })
+      expect(result.clutterRemoved).toBe(1)
+    })
+
+    it('deletes a listing whose upstream copy is now tagged for families', async () => {
+      const kidsUpstream = event('late-tag', {
+        keywords: [keyword('yso:p1808'), keyword('yso:p4354')],
+      })
+      findMany.mockResolvedValueOnce([row('late-tag')])
+      deleteMany.mockResolvedValue({ count: 1 })
+      const fetchJson = vi.fn().mockResolvedValue({ data: [kidsUpstream], meta: { next: null } })
+      const result = await processImportHelsinkiMusicEventsJob(
+        prisma,
+        NOW,
+        fetchJson,
+        HELSINKI_ONLY,
+      )
+      expect(deleteMany).toHaveBeenCalledWith({
+        where: { id: 'row-late-tag', comments: { none: {} } },
+      })
+      expect(result.clutterRemoved).toBe(1)
+    })
   })
 })
