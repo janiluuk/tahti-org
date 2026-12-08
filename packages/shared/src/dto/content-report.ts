@@ -15,6 +15,7 @@ export const ContentReportTargetTypeSchema = z.enum([
 
 export const ContentReportReasonSchema = z.enum([
   'COPYRIGHT',
+  'IMPERSONATION',
   'HARASSMENT',
   'SPAM',
   'ILLEGAL_CONTENT',
@@ -33,6 +34,24 @@ export const SubmitContentReportSchema = z.object({
 export const SubmitContentReportResponseSchema = z.object({
   ok: z.literal(true),
   reportId: z.string(),
+})
+
+/** A report the signed-in user filed, with where it stands. The board's
+ * internal note is not shown. */
+export const MyContentReportSchema = z.object({
+  id: z.string(),
+  targetType: ContentReportTargetTypeSchema,
+  /** Title of the reported thing; null once it's gone. */
+  targetLabel: z.string().nullable(),
+  targetUrl: z.string().nullable(),
+  reason: ContentReportReasonSchema,
+  status: ContentReportStatusSchema,
+  createdAt: z.coerce.date(),
+  resolvedAt: z.coerce.date().nullable(),
+})
+
+export const MyContentReportListSchema = z.object({
+  reports: z.array(MyContentReportSchema),
 })
 
 export const AdminContentReportListQuerySchema = z.object({

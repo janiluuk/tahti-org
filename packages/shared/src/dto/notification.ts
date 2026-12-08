@@ -81,6 +81,7 @@ export const NotificationTypeSchema = z.enum([
   'PATTERN_FRAUD_FLAGGED',
   'PATTERN_FRAUD_APPEAL_FILED',
   'PATTERN_FRAUD_APPEAL_RESOLVED',
+  'CONTENT_REPORT_RESOLVED',
 ])
 
 export const NotificationSchema = z.object({

@@ -25,6 +25,7 @@ import { processCronRunRetentionJob } from './jobs/cron-run-retention.js'
 import { processAuthRowRetentionJob } from './jobs/auth-row-retention.js'
 import { processNotificationReadRetentionJob } from './jobs/notification-read-retention.js'
 import { processEventRetentionJob } from './jobs/event-retention.js'
+import { processAiDjGenerateJob, processAiDjRenderJob } from './jobs/ai-dj.js'
 import { processChatRemovedRetentionJob } from './jobs/chat-removed-retention.js'
 import { processMissedLiveShowScanJob } from './jobs/missed-live-show-scan.js'
 import { processBackfillEditorPeaksJob } from './jobs/backfill-editor-peaks.js'
@@ -356,6 +357,11 @@ const worker = new Worker(
           'notification-read-retention': () => processNotificationReadRetentionJob(prisma),
           'chat-removed-retention': () => processChatRemovedRetentionJob(prisma),
           'event-retention': () => processEventRetentionJob(prisma),
+        })
+      } else if (job.name === 'ai-dj') {
+        return await runCronTasks({
+          'ai-dj-generate': () => processAiDjGenerateJob(prisma),
+          'ai-dj-render': () => processAiDjRenderJob(prisma),
         })
       } else if (job.name === 'missed-live-show-scan') {
         const summary = await processMissedLiveShowScanJob(job)

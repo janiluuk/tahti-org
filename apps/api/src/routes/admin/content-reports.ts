@@ -13,6 +13,7 @@ import {
   openApiResponse,
   parseRouteParams,
 } from '@tahti/shared'
+import { notifyReporterOfOutcome } from '../../lib/content-report-notice.js'
 import { requireBoard } from '../../plugins/auth.js'
 import { userName } from '../../lib/safe-names.js'
 import { resolveContentReportTarget } from '../../lib/content-report-target.js'
@@ -158,7 +159,15 @@ const adminContentReportRoutes: FastifyPluginAsync = async (fastify) => {
         include: { resolvedBy: { select: { username: true, displayName: true } } },
       })
 
-      return reply.send(await mapReportRow(fastify.prisma, report))
+      const row = await mapReportRow(fastify.prisma, report)
+      if (isResolving && existing.status !== parsed.data.status) {
+        await notifyReporterOfOutcome(fastify.prisma, {
+          reporterId: existing.reporterId,
+          status: parsed.data.status as 'ACTIONED' | 'DISMISSED',
+          targetLabel: row.targetLabel ?? null,
+        })
+      }
+      return reply.send(row)
     },
   )
 }

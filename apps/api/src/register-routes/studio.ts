@@ -13,6 +13,7 @@ import meProgrammeRoutes from '../routes/me/programme.js'
 import meRadioSubmissionRoutes from '../routes/me/radio-submissions.js'
 import meAnnouncementsRoutes from '../routes/me/announcements.js'
 import adminAnnouncementsRoutes from '../routes/admin/announcements.js'
+import adminAiDjRoutes from '../routes/admin/ai-dj.js'
 import meAddonsRoutes from '../routes/me/addons.js'
 import meChannelBlockRoutes from '../routes/me/channel-blocks.js'
 import adminAddonsRoutes from '../routes/admin/addons.js'
@@ -73,6 +74,7 @@ export async function registerStudioRoutes(fastify: FastifyInstance): Promise<vo
   await fastify.register(meRadioSubmissionRoutes)
   await fastify.register(meAnnouncementsRoutes)
   await fastify.register(adminAnnouncementsRoutes)
+  await fastify.register(adminAiDjRoutes)
   await fastify.register(meAddonsRoutes)
   await fastify.register(meChannelBlockRoutes)
   await fastify.register(adminAddonsRoutes)

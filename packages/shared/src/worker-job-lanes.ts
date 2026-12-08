@@ -22,6 +22,7 @@ export const WORKER_JOB_LANES = {
     'transcode-release-track-version',
     'render-sound-edit',
     'render-announcement-trim',
+    'ai-dj',
     'separate-stems',
     'backfill-editor-peaks',
     'media-daily-sweeps',

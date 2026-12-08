@@ -827,3 +827,28 @@ export function patternFraudFlaggedCopy(
     body: `The board saw unusual download activity on @${channelSlug} (${code}). No units have been reversed yet. If this looks wrong, appeal in Studio.`,
   }
 }
+
+/** Tells the person who filed a report that the board closed it. */
+export function contentReportResolvedCopy(
+  locale: NotificationLocale,
+  outcome: 'ACTIONED' | 'DISMISSED',
+  targetLabel: string | null,
+): NotificationCopy {
+  const fi = locale === 'fi'
+  const what = targetLabel?.trim()
+  const title = fi
+    ? outcome === 'ACTIONED'
+      ? 'Ilmoituksesi johti toimiin'
+      : 'Ilmoituksesi käsiteltiin'
+    : outcome === 'ACTIONED'
+      ? 'Your report led to action'
+      : 'Your report was reviewed'
+  const body = fi
+    ? outcome === 'ACTIONED'
+      ? `Hallitus puuttui ilmoittamaasi sisältöön${what ? `: ${what}` : ''}. Kiitos.`
+      : `Hallitus kävi ilmoituksesi läpi${what ? ` (${what})` : ''} eikä poistanut sisältöä.`
+    : outcome === 'ACTIONED'
+      ? `The board acted on what you reported${what ? `: ${what}` : ''}. Thank you.`
+      : `The board looked at your report${what ? ` (${what})` : ''} and left it up.`
+  return { title, body }
+}

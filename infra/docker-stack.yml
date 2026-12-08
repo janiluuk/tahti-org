@@ -310,6 +310,7 @@ services:
       RTMP_INGEST_HEALTH_PATH: /health
       ACRCLOUD_ENABLED: 'false'
       ACOUSTID_API_KEY_FILE: /run/secrets/acoustid_api_key
+      AI_DJ_LOCALAI_HOSTS: ${AI_DJ_LOCALAI_HOSTS:-}
       SESSION_SECRET_FILE: /run/secrets/session_secret
       RTMP_KEY_FILE: /run/secrets/rtmp_key_encryption_key
       CENTRIFUGO_SECRET_FILE: /run/secrets/centrifugo_secret
@@ -422,6 +423,10 @@ services:
       RTMP_KEY_FILE: /run/secrets/rtmp_key_encryption_key
       GOOGLE_DRIVE_CLIENT_SECRET_FILE: /run/secrets/google_drive_client_secret
       GOOGLE_DRIVE_CLIENT_ID: ${GOOGLE_DRIVE_CLIENT_ID:-}
+      AI_DJ_LOCALAI_HOSTS: ${AI_DJ_LOCALAI_HOSTS:-}
+      AI_DJ_CHAT_MODEL: ${AI_DJ_CHAT_MODEL:-}
+      AI_DJ_VOICE_EN: ${AI_DJ_VOICE_EN:-}
+      AI_DJ_VOICE_FI: ${AI_DJ_VOICE_FI:-}
       WORKER_CONCURRENCY: '3'
     secrets:
       [

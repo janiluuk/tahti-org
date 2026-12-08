@@ -18,6 +18,8 @@ import {
   interleaveAnnouncements,
   renderFallbackM3u,
   applyFallbackRotationSync,
+  aiDjBreakEvery,
+  spliceAiDjSegments,
   TAHTI_RADIO_SLUG,
   TAHTI_SELECTS_SLUG,
 } from '@tahti/shared'
@@ -148,6 +150,51 @@ async function ownAnnouncementRows(
     placement: c.placement,
     targetSoundId: c.targetSoundId,
   }))
+}
+
+// AI DJ breaks for a platform station: only while the off switch is on and the
+// station is chosen, only approved and voiced segments, never about an artist
+// who has opted out since the segment was written.
+async function aiDjSegmentRows(prisma: PrismaClient, channelId: string, slug: string) {
+  const settings = await prisma.aiDjSettings.findUnique({ where: { id: 'global' } })
+  if (!settings?.enabled || !settings.stationSlugs.includes(slug)) return null
+  const segments = await prisma.aiDjSegment.findMany({
+    where: {
+      channelId,
+      status: 'APPROVED',
+      renderStatus: 'READY',
+      audioKey: { not: null },
+      expiresAt: { gt: new Date() },
+    },
+    orderBy: { createdAt: 'asc' },
+    take: 200,
+    select: { id: true, kind: true, audioKey: true, durationSec: true, targetSoundId: true },
+  })
+  const targetIds = [
+    ...new Set(segments.map((s) => s.targetSoundId).filter((id): id is string => !!id)),
+  ]
+  const optedOut = targetIds.length
+    ? new Set(
+        (
+          await prisma.sound.findMany({
+            where: { id: { in: targetIds }, channel: { aiDjOptOut: true } },
+            select: { id: true },
+          })
+        ).map((s) => s.id),
+      )
+    : new Set<string>()
+  return {
+    breakEvery: aiDjBreakEvery(settings.chattiness),
+    segments: segments
+      .filter((s) => !s.targetSoundId || !optedOut.has(s.targetSoundId))
+      .map((s) => ({
+        id: s.id,
+        kind: s.kind,
+        playbackKey: s.audioKey!,
+        durationSec: s.durationSec,
+        targetSoundId: s.targetSoundId,
+      })),
+  }
 }
 
 async function toM3uEntries(rows: FallbackPlaybackRow[]): Promise<FallbackM3uEntry[]> {
@@ -295,7 +342,10 @@ const channelFallbackRoute: FastifyPluginAsync = async (fastify) => {
         systemAnnouncementRows(fastify.prisma),
         channel.announcementsEnabled ? ownAnnouncementRows(fastify.prisma, channelId) : [],
       ])
+      const trackIds = new Set(rows.map((r) => r.id))
       rows = interleaveAnnouncements(rows, systemAnnouncements, ownAnnouncements)
+      const aiDj = await aiDjSegmentRows(fastify.prisma, channelId, channel.slug)
+      if (aiDj) rows = spliceAiDjSegments(rows, trackIds, aiDj.segments, aiDj.breakEvery)
 
       const broadcast = await fastify.prisma.broadcast.findFirst({
         where: { channelId, endedAt: null },
