@@ -18,6 +18,8 @@ import meCommentSettings from '../routes/me/comment-settings.js'
 import meTopListsSettings from '../routes/me/top-lists-settings.js'
 import meRecordingSettings from '../routes/me/recording-settings.js'
 import meAutoplaySettings from '../routes/me/autoplay-settings.js'
+import meAiDjOptOut from '../routes/me/ai-dj-opt-out.js'
+import songRequestRoutes from '../routes/channels/song-requests.js'
 import mePublishSettings from '../routes/me/publish-settings.js'
 import commentsRoutes from '../routes/comments/index.js'
 import trackReactionsRoutes from '../routes/reactions/track.js'
@@ -49,6 +51,8 @@ export async function registerChatRoutes(fastify: FastifyInstance): Promise<void
   await fastify.register(meTopListsSettings)
   await fastify.register(meRecordingSettings)
   await fastify.register(meAutoplaySettings)
+  await fastify.register(meAiDjOptOut)
+  await fastify.register(songRequestRoutes)
   await fastify.register(mePublishSettings)
   await fastify.register(commentsRoutes)
   await fastify.register(trackReactionsRoutes)
