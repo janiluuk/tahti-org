@@ -144,6 +144,68 @@ export interface KlubitusEvent {
 /** Reads one Klubitus event page: title, times, age limit, venue, genres,
  * text and flyer. Null fields when a part is missing or the age limit is
  * under 15. */
+const LINEUP_HEADER =
+  /^(?:line[\s-]?up|esiintyj\u00e4t|artists|djs?|soittajat|lavalla|(?:mon|tues|wednes|thurs|fri|satur|sun)day|maanantai|tiistai|keskiviikko|torstai|perjantai|lauantai|sunnuntai)$/i
+const NOT_A_NAME =
+  /[\u20ac.!?,;]$|\u20ac|\d{1,2}[.:]\d{1,2}|\bK-?1[58]\b|[@#]|\/\/|\d{2}\s*-\s*\d{2}|\p{L}(?:katu|tie|kuja|v\u00e4yl\u00e4|polku)\s+\d|\b(?:liput|tickets?|ovet|doors|klo)\b/iu
+
+const TRAILING_TAGS = /(?:\s*(?:\([^)]*\)|\[[^\]]*\]))+\s*$/
+
+/** A line that reads as a sentence or tagline rather than a name. */
+function proseLine(line: string): boolean {
+  const words = line.split(/\s+/)
+  return words.length >= 4 && words.filter((word) => /^\p{Ll}/u.test(word)).length >= 2
+}
+
+function lineupNames(line: string): string[] {
+  return line
+    .split(/\s+(?:b2b|vs\.?)\s+/i)
+    .map((name) =>
+      name
+        .replace(TRAILING_TAGS, '')
+        .replace(/\s+(?:live|dj[\s-]?set)$/i, '')
+        .trim(),
+    )
+    .filter((name) => name.length >= 2 && name.length <= 60)
+}
+
+/** The performers in a Klubitus description: paragraphs made only of short
+ * name lines, after dropping embeds, bare links and headers such as
+ * "Line up:" or a weekday. b2b pairs are split and country, label or
+ * "LIVE" tags dropped. Prose paragraphs never turn into names. */
+export function klubitusLineup(bodyHtml: string, title = ''): string[] {
+  const paragraphs = bodyHtml
+    .replace(/<div class="audio">[\s\S]*?<\/div>/gi, '')
+    .replace(/\s*\n\s*/g, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .split(/\n\s*\n/)
+    .map((block) =>
+      block
+        .split('\n')
+        .map((line) => text(line, 200).replace(/^[-\u2013\u2022*\s]+/, ''))
+        .filter((line) => line && !/^https?:\/\/\S+$/i.test(line) && !/^\[[^\]]*\]$/.test(line))
+        .filter((line) => !LINEUP_HEADER.test(line.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, ''))),
+    )
+  const names: string[] = []
+  const heading = (line: string) =>
+    line.toLowerCase() === title.toLowerCase() || proseLine(line.replace(TRAILING_TAGS, ''))
+  for (const paragraph of paragraphs) {
+    const start = paragraph.findIndex((line) => !heading(line))
+    const lines = start < 0 ? [] : paragraph.slice(start)
+    if (lines.length < 2) continue
+    if (
+      lines.some((line) => {
+        const bare = line.replace(TRAILING_TAGS, '')
+        return bare.length > 60 || NOT_A_NAME.test(bare) || proseLine(bare)
+      })
+    ) {
+      continue
+    }
+    names.push(...lines.flatMap(lineupNames))
+  }
+  return [...new Set(names)].slice(0, 40)
+}
+
 export function parseKlubitusEvent(html: string, path: string): KlubitusEvent | null {
   const id = /^\/event\/(\d+)/.exec(path)?.[1]
   if (!id) return null
@@ -180,6 +242,7 @@ export function parseKlubitusEvent(html: string, path: string): KlubitusEvent | 
       startAt,
       endAt: validDate(times[1]),
       ...pointInFinland(point?.[2], point?.[1]),
+      lineup: klubitusLineup(body, title).map((name) => ({ name })),
     }),
   }
 }
