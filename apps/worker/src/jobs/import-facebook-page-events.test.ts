@@ -51,8 +51,20 @@ describe('Facebook page events import', () => {
         FACEBOOK_EVENT_PAGES: 'kaikuhelsinki:Kaiku, 12345 ,bad page',
       }),
     ).toEqual([
-      { pageId: 'kaikuhelsinki', label: 'Kaiku' },
-      { pageId: '12345', label: '12345' },
+      { pageId: 'kaikuhelsinki', label: 'Kaiku', token: 't' },
+      { pageId: '12345', label: '12345', token: 't' },
+    ])
+  })
+
+  it('gives each Page its own token and drops Pages without one', () => {
+    expect(
+      facebookPageSources({
+        FACEBOOK_EVENT_PAGES: 'kaiku:Kaiku,tavastia:Tavastia,other',
+        FACEBOOK_PAGE_TOKENS: 'kaiku=tok-k, tavastia=tok-t',
+      }),
+    ).toEqual([
+      { pageId: 'kaiku', label: 'Kaiku', token: 'tok-k' },
+      { pageId: 'tavastia', label: 'Tavastia', token: 'tok-t' },
     ])
   })
 
