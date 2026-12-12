@@ -361,9 +361,9 @@ async function readIcyStreamTitle(
       if (done || !value) return null
       append(value)
     }
-    const metaText = new TextDecoder('latin1').decode(buffered.slice(1, 1 + metaLength))
+    const metaText = decodeIcyMetadata(buffered.slice(1, 1 + metaLength))
     void Promise.resolve(reader.cancel()).catch(() => {})
-    return /StreamTitle='([^']*)'/.exec(metaText)?.[1]?.trim() || null
+    return icyStreamTitle(metaText)
   } catch {
     return null
   } finally {
@@ -469,9 +469,71 @@ export function parserForUrl(
   return disabled ? null : source
 }
 
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  ndash: '\u2013',
+  mdash: '\u2014',
+  hellip: '\u2026',
+  lsquo: '\u2018',
+  rsquo: '\u2019',
+  ldquo: '\u201c',
+  rdquo: '\u201d',
+}
+
+/** Turns HTML entities a station page left in its text (`&#039;`,
+ * `&amp;`, `&rsquo;`) back into the characters they stand for. */
+export function decodeHtmlEntities(text: string): string {
+  return text.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (entity, body: string) => {
+    if (body[0] === '#') {
+      const code =
+        body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : Number(body.slice(1))
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : entity
+    }
+    return NAMED_ENTITIES[body.toLowerCase()] ?? entity
+  })
+}
+
+/** ICY metadata is UTF-8 on most current servers and Latin-1 on older
+ * ones; read it as UTF-8 and fall back when the bytes are not valid UTF-8. */
+export function decodeIcyMetadata(bytes: Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return new TextDecoder('latin1').decode(bytes)
+  }
+}
+
+/** The StreamTitle value, apostrophes inside the title kept. */
+export function icyStreamTitle(metaText: string): string | null {
+  const match = /StreamTitle='(.*?)';/s.exec(metaText) ?? /StreamTitle='(.*)'/s.exec(metaText)
+  return match?.[1] ? decodeHtmlEntities(match[1]).trim() || null : null
+}
+
+function cleanNowPlaying(value: NowPlaying | null): NowPlaying | null {
+  if (!value) return null
+  const clean = (part: string | null) => (part ? decodeHtmlEntities(part).trim() || null : null)
+  return { ...value, title: clean(value.title), artist: clean(value.artist) }
+}
+
+/** What a station is playing, from its programme page or live feed, with
+ * HTML entities decoded. */
 export async function fetchNowPlaying(
   programmingUrl: string,
   fetchImpl: typeof fetch = fetch,
+): Promise<NowPlaying | null> {
+  return cleanNowPlaying(await readNowPlaying(programmingUrl, fetchImpl))
+}
+
+async function readNowPlaying(
+  programmingUrl: string,
+  fetchImpl: typeof fetch,
 ): Promise<NowPlaying | null> {
   const source = parserForUrl(programmingUrl)
   if (!source) return null
