@@ -161,6 +161,8 @@ export const ArtistEventSchema = z.object({
   /** Outside directory a listing was imported from (e.g. "linkedevents-helsinki");
    * null for an event an artist posted. */
   importedFrom: z.string().nullable().optional(),
+  /** Where to pin the event on a map: its own point, else its venue's. */
+  position: z.object({ lat: z.number(), lng: z.number() }).nullable().optional(),
 })
 
 export type ArtistEventView = z.infer<typeof ArtistEventSchema>
