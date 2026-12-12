@@ -1212,6 +1212,9 @@ model ArtistEvent {
   location    String
   /// Where the event happens, from its source or geocoded at import; the
   /// map falls back to the venue, then the town.
+  /// Who plays: [{ name, url, username }], username set when the name is
+  /// exactly one Tahti artist.
+  lineup      Json?
   latitude    Float?
   longitude   Float?
   eventUrl    String?

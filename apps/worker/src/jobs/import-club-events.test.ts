@@ -45,6 +45,10 @@ describe('Konekellari', () => {
       startAt: new Date('2026-12-19T19:00:00Z'),
     })
     expect(toKonekellariEvent(night(), VENUES)!.description).toContain('Lineup: Papa Chilly, Thoma')
+    expect(toKonekellariEvent(night(), VENUES)!.lineup).toEqual([
+      { name: 'Papa Chilly' },
+      { name: 'Thoma' },
+    ])
   })
 
   it('skips a night without a venue', () => {
@@ -101,7 +105,10 @@ describe('Klubitus', () => {
 describe('processImportClubEventsJob', () => {
   it('imports both sources and keeps going when one fails', async () => {
     const prisma = {
-      user: { findUnique: vi.fn().mockResolvedValue({ id: 'host' }) },
+      user: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'host' }),
+        findMany: vi.fn().mockResolvedValue([{ username: 'thoma', displayName: 'Thoma' }]),
+      },
       artistEvent: {
         findMany: vi.fn().mockResolvedValue([]),
         create: vi.fn().mockResolvedValue({}),

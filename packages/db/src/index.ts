@@ -39,6 +39,7 @@ if (process.env.NODE_ENV !== 'production') {
 
 export * from '@prisma/client'
 export { ensureInitialVersion, syncActiveVersionToItem } from './sound-versions.js'
+export { linkLineupToArtists, type EventLineupEntry } from './event-lineup.js'
 export {
   absoluteArtworkUrl,
   assignPresetCovers,

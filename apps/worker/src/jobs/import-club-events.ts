@@ -82,10 +82,8 @@ export function toKonekellariEvent(
   const place = text(venue?.name)
   const startAt = validDate(event.start)
   if (!title || !place || !startAt || !event.slug) return null
-  const lineup = (event.lineup ?? [])
-    .map((artist) => text(artist.name, 80))
-    .filter(Boolean)
-    .join(', ')
+  const names = (event.lineup ?? []).map((artist) => text(artist.name, 80)).filter(Boolean)
+  const lineup = names.join(', ')
   const genres = (event.genres ?? []).filter(Boolean).join(', ')
   return keepShow({
     title,
@@ -107,6 +105,7 @@ export function toKonekellariEvent(
     endAt: validDate(event.end),
     latitude: null,
     longitude: null,
+    lineup: names.map((name) => ({ name })),
   })
 }
 

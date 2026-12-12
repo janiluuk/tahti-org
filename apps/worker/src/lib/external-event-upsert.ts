@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import type { PrismaClient } from '@tahti/db'
+import { linkLineupToArtists, type PrismaClient } from '@tahti/db'
 
 export interface ExternalEventFields {
   title: string
@@ -15,6 +15,8 @@ export interface ExternalEventFields {
   endAt: Date | null
   latitude?: number | null
   longitude?: number | null
+  /** Performer names (and links) from the source, matched to Tahti artists on save. */
+  lineup?: Array<{ name: string; url?: string | null }>
 }
 
 export interface ExternalEvent {
@@ -63,8 +65,14 @@ export async function upsertExternalEvents(
   })
   const nights = new Set(upcoming.map((row) => nightKey(row.title, row.startAt)))
 
-  for (const { id, cancelled, fields } of events) {
+  for (const { id, cancelled, fields: incoming } of events) {
     const row = knownById.get(id)
+    const fields = incoming && {
+      ...incoming,
+      lineup: incoming.lineup?.length
+        ? await linkLineupToArtists(prisma, incoming.lineup)
+        : undefined,
+    }
     if (row) {
       if (cancelled) {
         if (row.status !== 'CANCELLED') {
@@ -84,6 +92,7 @@ export async function upsertExternalEvents(
           location: fields.location,
           ticketUrl: fields.ticketUrl,
           imageUrl: fields.imageUrl,
+          ...(fields.lineup ? { lineup: fields.lineup } : {}),
           ...(fields.latitude == null
             ? {}
             : { latitude: fields.latitude, longitude: fields.longitude }),
