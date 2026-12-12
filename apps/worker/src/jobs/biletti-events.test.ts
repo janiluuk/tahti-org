@@ -67,7 +67,7 @@ describe('biletti.fi', () => {
   })
 
   it('reads only the music category pages on biletti.fi itself', async () => {
-    const fetchText = vi.fn(async () => fixture)
+    const fetchText = vi.fn(async (_url: string) => fixture)
     const events = await bilettiEvents(fetchText)
     expect(fetchText.mock.calls.map(([url]) => url)).toEqual(
       BILETTI_CATEGORY_PATHS.map((path) => `https://biletti.fi${path}`),
