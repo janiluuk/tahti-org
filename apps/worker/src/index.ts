@@ -316,10 +316,11 @@ const worker = new Worker(
       } else if (job.name === 'import-music-news') {
         return await processImportMusicNewsJob(prisma)
       } else if (job.name === 'import-helsinki-music-events') {
-        const cities = await processImportHelsinkiMusicEventsJob(prisma)
-        const facebook = await processImportFacebookPageEventsJob(prisma)
-        const clubs = await processImportClubEventsJob(prisma)
-        return { ...cities, facebook, clubs }
+        return await runCronTasks({
+          'import-city-events': () => processImportHelsinkiMusicEventsJob(prisma),
+          'import-facebook-page-events': () => processImportFacebookPageEventsJob(prisma),
+          'import-club-events': () => processImportClubEventsJob(prisma),
+        })
       } else if (job.name === 'membership-daily') {
         return await runCronTasks({
           'membership-renewal-reminder': () => processMembershipRenewalJob(job),
