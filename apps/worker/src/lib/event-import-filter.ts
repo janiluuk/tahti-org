@@ -17,6 +17,18 @@ const FAMILY_KEYWORDS = new Set([
   'yso:p21816',
 ])
 
+/** Audience tags for people under 15: children, families with children and
+ * school pupils (YSO), and Espoo's own "lapsiperheet". */
+const UNDER_15_AUDIENCE = new Set([...FAMILY_KEYWORDS, 'yso:p16485', 'espoo:a1'])
+
+/** Tahti lists events for listeners 15 and over. */
+export const MIN_AUDIENCE_AGE = 15
+
+/** Finnish glues words together, so these children's programme words count
+ * anywhere in a title (Musiikkisatuhetki, Jamkids, Lastenkonsertti). */
+const FAMILY_COMPOUND =
+  /(?:satuhetk|satutunt|muskari|vauva|taapero|kids|lastenkonsert|lastenmusiik|lastenlaul|lastenteat|perhekonsert|koululais)/iu
+
 /** Sing-alongs, karaoke and hobby music: community programme, not gigs. */
 const COMMUNITY_KEYWORDS = new Set(['yso:p15198', 'yso:p16603', 'yso:p30071'])
 
@@ -40,6 +52,10 @@ export interface ImportCandidate {
   description?: string | null
   place?: string | null
   keywordIds?: string[]
+  /** Linked Events `audience` tags. */
+  audienceIds?: string[]
+  /** Linked Events `audience_max_age`. */
+  audienceMaxAge?: number | null
 }
 
 export type ImportClutterReason = 'family' | 'care-home' | 'community'
@@ -53,9 +69,13 @@ export function importClutterReason(event: ImportCandidate): ImportClutterReason
   const title = event.title ?? ''
   const place = event.place ?? ''
   const description = event.description ?? ''
+  const audience = event.audienceIds ?? []
   if (
     keywords.some((id) => FAMILY_KEYWORDS.has(id)) ||
+    (audience.length > 0 && audience.every((id) => UNDER_15_AUDIENCE.has(id))) ||
+    (typeof event.audienceMaxAge === 'number' && event.audienceMaxAge < MIN_AUDIENCE_AGE) ||
     FAMILY_TITLE.test(title) ||
+    FAMILY_COMPOUND.test(title) ||
     FAMILY_PLACE.test(place) ||
     FAMILY_DESCRIPTION.test(description.slice(0, 400))
   ) {
