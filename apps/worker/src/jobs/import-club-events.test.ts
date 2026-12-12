@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   isoWeek,
   klubitusEventPaths,
+  klubitusLineup,
   klubitusWeekUrls,
   parseKlubitusEvent,
   placeEvents,
@@ -163,5 +164,51 @@ describe('placeEvents', () => {
     fetchText.mockResolvedValue(JSON.stringify([{ lat: '40.7', lon: '-74.0' }]))
     expect(await placeEvents(prismaWith([]) as never, [far], fetchText, async () => {})).toBe(0)
     expect(far.fields.latitude).toBeNull()
+  })
+})
+
+describe('klubitusLineup', () => {
+  it('reads the name lines from the fixture, splitting b2b pairs and dropping tags', () => {
+    const html = fixture('klubitus-event-2026-12-12.html')
+    const body = /<article>([\s\S]*?)<\/article>/.exec(html)?.[1] ?? ''
+    expect(klubitusLineup(body)).toEqual([
+      'H3PO',
+      'Stak Etop',
+      'Nilkki6000',
+      'Danacat',
+      'Reactor4',
+      'The Finnishing Dutch',
+      'White Cough',
+      'Avaruussetä',
+    ])
+  })
+
+  it('takes names under weekday and lineup headers, skipping the title and a tagline', () => {
+    const body = [
+      'Club Night<br />',
+      'Monthly club for vinyl lovers<br />',
+      'DJ Random<br />',
+      'Akim<br />',
+      '<br />',
+      'Line up:<br />',
+      'FRIDAY<br />',
+      '- Kyrist (UK)<br />',
+      'Askel &amp; Elere [Label, FI]<br />',
+      '<br />',
+      'Ovet 22, liput 10 €<br />',
+      'Humalistonkatu 8<br />',
+    ].join('\n')
+    expect(klubitusLineup(body, 'Club Night')).toEqual([
+      'DJ Random',
+      'Akim',
+      'Kyrist',
+      'Askel & Elere',
+    ])
+  })
+
+  it('never turns prose into names', () => {
+    const body =
+      'Fiiliksen pikkujoulut tanssitaan tänä vuonna Galleria Loivassa!<br />\n<br />\nMusiikki hoituu kuten aina, omien seppien toimesta<br />\nEi muuta kuin piippalakki päähän'
+    expect(klubitusLineup(body)).toEqual([])
   })
 })
