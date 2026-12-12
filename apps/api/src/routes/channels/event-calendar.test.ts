@@ -95,6 +95,28 @@ describe('event calendar and iCalendar feeds', () => {
     expect(events[0]!.artistUsername).toBe(`${PREFIX}host`)
   })
 
+  it('sends the map position of an event that has one', async () => {
+    await prisma.artistEvent.update({
+      where: { id: ids['Week one; night']! },
+      data: { latitude: 60.16862, longitude: 24.93136 },
+    })
+    const list = (
+      await app.inject({ method: 'GET', url: range(0, 7, `${PREFIX}host`) })
+    ).json() as Array<{
+      title: string
+      position: { lat: number; lng: number } | null
+    }>
+    expect(list.find((e) => e.title === 'Week one; night')!.position).toEqual({
+      lat: 60.16862,
+      lng: 24.93136,
+    })
+    expect(list.find((e) => e.title === 'Called off')!.position).toBeNull()
+    const one = (
+      await app.inject({ method: 'GET', url: `/api/v1/events/${ids['Week one; night']}` })
+    ).json() as { position: unknown }
+    expect(one.position).toEqual({ lat: 60.16862, lng: 24.93136 })
+  })
+
   it('rejects ranges over 92 days or backwards', async () => {
     expect((await app.inject({ method: 'GET', url: range(0, 100) })).statusCode).toBe(400)
     expect((await app.inject({ method: 'GET', url: range(5, 1) })).statusCode).toBe(400)
