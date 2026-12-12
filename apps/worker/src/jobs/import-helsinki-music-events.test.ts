@@ -504,10 +504,10 @@ describe('importing several sources (recorded 2026-12-02)', () => {
     ])
     expect(result.sources).toEqual({
       'linkedevents-helsinki': { fetched: 14, imported: 10 },
-      'linkedevents-espoo': { fetched: 4, imported: 3 },
+      'linkedevents-espoo': { fetched: 4, imported: 2 },
       'linkedevents-vantaa': { fetched: 5, imported: 2 },
     })
-    expect(result).toMatchObject({ imported: 15, collapsed: 2, overCap: 0 })
+    expect(result).toMatchObject({ imported: 14, collapsed: 2, overCap: 0 })
     const espoo = create.mock.calls.find(
       (call) => call[0].data.externalId === 'espoo_le:agqzcefcki',
     )![0].data
@@ -564,7 +564,7 @@ describe('importing several sources (recorded 2026-12-02)', () => {
       FIXTURE_SOURCES,
     )
     expect(createdIds()).not.toContain('helsinki:agqoojfdm4')
-    expect(result.sources['linkedevents-espoo']).toEqual({ fetched: 4, imported: 2 })
+    expect(result.sources['linkedevents-espoo']).toEqual({ fetched: 4, imported: 1 })
   })
 })
 

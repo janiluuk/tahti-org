@@ -215,7 +215,7 @@ export const WORKER_CRON_JOBS: CronJobSpec[] = [
     pattern: '35 3 * * *',
     jobId: 'import-helsinki-music-events-cron',
     description:
-      "Daily 03:35: import upcoming concerts and gigs in Helsinki, Espoo and Vantaa (the cities' open Linked Events APIs incl. Espoo's own, CC BY 4.0; LINKED_EVENTS_DIVISIONS / LINKED_EVENTS_KEYWORDS / LINKED_EVENTS_ESPOO_API) as published events hosted by the Tahti account (drafts when EVENTS_IMPORT_PUBLISH is off), skipping exhibitions, courses and multi-day runs, best-ranked first under one HELSINKI_EVENTS_PER_RUN cap (default 400) with multi-night runs and other cities' copies folded into one listing, move rescheduled ones and cancel or drop ones the city cancelled or deleted",
+      "Daily 03:35, each source on its own so one failing never stops the rest: club nights from Konekellari's public events API and Klubitus.org (9 weeks ahead), Facebook Page events when FACEBOOK_EVENT_PAGES + FACEBOOK_GRAPH_TOKEN are set, and upcoming concerts and gigs for listeners 15+ in Helsinki, Espoo and Vantaa (the cities' open Linked Events APIs incl. Espoo's own, CC BY 4.0; LINKED_EVENTS_DIVISIONS / LINKED_EVENTS_KEYWORDS / LINKED_EVENTS_ESPOO_API) as published events hosted by the Tahti account (drafts when EVENTS_IMPORT_PUBLISH is off), skipping exhibitions, courses and multi-day runs, best-ranked first under one HELSINKI_EVENTS_PER_RUN cap (default 400) with multi-night runs and other cities' copies folded into one listing, move rescheduled ones and cancel or drop ones the city cancelled or deleted",
   },
   {
     name: 'ai-dj',

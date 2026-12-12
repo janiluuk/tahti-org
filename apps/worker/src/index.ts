@@ -60,6 +60,7 @@ import { processInternetRadioNowPlayingSyncJob } from './jobs/internet-radio-now
 import { processImportMusicNewsJob } from './jobs/import-music-news.js'
 import { processImportHelsinkiMusicEventsJob } from './jobs/import-helsinki-music-events.js'
 import { processImportFacebookPageEventsJob } from './jobs/import-facebook-page-events.js'
+import { processImportClubEventsJob } from './jobs/import-club-events.js'
 import {
   processMembershipLapseJob,
   processMembershipRenewalJob,
@@ -315,9 +316,11 @@ const worker = new Worker(
       } else if (job.name === 'import-music-news') {
         return await processImportMusicNewsJob(prisma)
       } else if (job.name === 'import-helsinki-music-events') {
-        const cities = await processImportHelsinkiMusicEventsJob(prisma)
-        const facebook = await processImportFacebookPageEventsJob(prisma)
-        return { ...cities, facebook }
+        return await runCronTasks({
+          'import-city-events': () => processImportHelsinkiMusicEventsJob(prisma),
+          'import-facebook-page-events': () => processImportFacebookPageEventsJob(prisma),
+          'import-club-events': () => processImportClubEventsJob(prisma),
+        })
       } else if (job.name === 'membership-daily') {
         return await runCronTasks({
           'membership-renewal-reminder': () => processMembershipRenewalJob(job),

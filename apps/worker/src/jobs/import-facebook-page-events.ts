@@ -3,10 +3,14 @@
 
 import type { PrismaClient } from '@tahti/db'
 import { plainExcerpt } from '../lib/music-feeds.js'
+import {
+  tahtiHostId,
+  upsertExternalEvents,
+  type ExternalEventFields,
+} from '../lib/external-event-upsert.js'
 
 export const FACEBOOK_EVENTS_SOURCE = 'facebook'
 const GRAPH_BASE = 'https://graph.facebook.com/v21.0'
-const HOST_USERNAME = 'tahti'
 const FIELDS =
   'id,name,description,start_time,end_time,is_canceled,ticket_uri,cover{source},place{name,location{city,street}}'
 const MAX_PER_PAGE = 100
@@ -56,17 +60,7 @@ export function facebookEventPageUrl(id: string): string {
   return `https://www.facebook.com/events/${encodeURIComponent(id)}/`
 }
 
-export interface FacebookEventFields {
-  title: string
-  description: string
-  place: string
-  location: string
-  eventUrl: string
-  ticketUrl: string | null
-  imageUrl: string | null
-  startAt: Date
-  endAt: Date | null
-}
+export type FacebookEventFields = ExternalEventFields
 
 /** Tahti listing fields for one Facebook event, or null when it has no
  * title, place or valid start time. */
@@ -102,10 +96,6 @@ async function defaultFetchJson(url: string): Promise<unknown> {
   return res.json()
 }
 
-function nightKey(title: string, at: Date): string {
-  return `${title.toLowerCase().replace(/\s+/g, ' ').trim()}|${at.toISOString().slice(0, 10)}`
-}
-
 /**
  * Imports upcoming events from the Facebook Pages in `FACEBOOK_EVENT_PAGES`
  * through the Graph API (a Page token from someone who manages them), hosted
@@ -130,11 +120,8 @@ export async function processImportFacebookPageEventsJob(
     failedPages: [],
   }
   if (sources.length === 0) return result
-  const host = await prisma.user.findUnique({
-    where: { username: HOST_USERNAME },
-    select: { id: true },
-  })
-  if (!host) return result
+  const hostId = await tahtiHostId(prisma)
+  if (!hostId) return result
 
   const fetched: Array<{ event: FacebookGraphEvent; source: FacebookPageSource }> = []
   for (const source of sources) {
@@ -147,71 +134,18 @@ export async function processImportFacebookPageEventsJob(
     }
   }
 
-  const ids = fetched.map(({ event }) => event.id)
-  const known = await prisma.artistEvent.findMany({
-    where: { externalSource: FACEBOOK_EVENTS_SOURCE, externalId: { in: ids } },
-    select: { id: true, externalId: true, status: true },
-  })
-  const knownById = new Map(known.map((row) => [row.externalId, row]))
-  const upcoming = await prisma.artistEvent.findMany({
-    where: {
-      startAt: { gte: new Date(now.getTime() - 24 * 3600_000) },
-      status: { in: ['DRAFT', 'PUBLISHED'] },
-    },
-    select: { title: true, startAt: true },
-  })
-  const nights = new Set(upcoming.map((row) => nightKey(row.title, row.startAt)))
-
-  for (const { event, source } of fetched) {
-    const fields = toFacebookEvent(event, source)
-    const row = knownById.get(event.id)
-    if (row) {
-      if (event.is_canceled) {
-        if (row.status !== 'CANCELLED') {
-          await prisma.artistEvent.update({ where: { id: row.id }, data: { status: 'CANCELLED' } })
-          result.cancelled++
-        }
-        continue
-      }
-      if (!fields || row.status === 'CANCELLED') continue
-      await prisma.artistEvent.update({
-        where: { id: row.id },
-        data: {
-          title: fields.title,
-          startAt: fields.startAt,
-          endAt: fields.endAt,
-          place: fields.place,
-          location: fields.location,
-          ticketUrl: fields.ticketUrl,
-          imageUrl: fields.imageUrl,
-        },
-      })
-      result.updated++
-      continue
-    }
-    if (!fields || event.is_canceled || fields.startAt < now) {
-      result.skipped++
-      continue
-    }
-    const key = nightKey(fields.title, fields.startAt)
-    if (nights.has(key)) {
-      result.skipped++
-      continue
-    }
-    nights.add(key)
-    await prisma.artistEvent.create({
-      data: {
-        ...fields,
-        userId: host.id,
-        timezone: 'Europe/Helsinki',
-        status: 'PUBLISHED',
-        publishedAt: now,
-        externalSource: FACEBOOK_EVENTS_SOURCE,
-        externalId: event.id,
-      },
-    })
-    result.imported++
-  }
+  const stored = await upsertExternalEvents(
+    prisma,
+    hostId,
+    FACEBOOK_EVENTS_SOURCE,
+    fetched.map(({ event, source }) => ({
+      id: event.id,
+      cancelled: event.is_canceled === true,
+      fields: toFacebookEvent(event, source),
+    })),
+    now,
+  )
+  Object.assign(result, stored)
 
   console.log(
     JSON.stringify({

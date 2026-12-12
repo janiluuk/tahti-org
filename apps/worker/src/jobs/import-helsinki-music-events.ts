@@ -63,12 +63,18 @@ export interface LinkedEvent {
     address_locality?: Localized
   } | null
   keywords?: Array<{ '@id'?: string | null }> | null
+  audience?: Array<{ '@id'?: string | null }> | null
+  audience_max_age?: number | null
+}
+
+function tagIds(tags: LinkedEvent['keywords']): string[] {
+  return (tags ?? [])
+    .map((keyword) => (keyword['@id'] ?? '').replace(/\/+$/, '').split('/').pop() ?? '')
+    .filter(Boolean)
 }
 
 function keywordIds(event: LinkedEvent): string[] {
-  return (event.keywords ?? [])
-    .map((keyword) => (keyword['@id'] ?? '').replace(/\/+$/, '').split('/').pop() ?? '')
-    .filter(Boolean)
+  return tagIds(event.keywords)
 }
 
 /** Exhibitions, courses and workshops, or anything spanning several days. */
@@ -83,8 +89,9 @@ function pick(value: Localized | undefined): string {
   return (value?.fi || value?.en || value?.sv || '').trim()
 }
 
-/** Baby, children and family programme, care-home sing-alongs, courses and
- * other community items that carry a music tag but are not shows. */
+/** Baby, children and family programme (by keyword, audience, age limit or
+ * title), care-home sing-alongs, courses and other community items that carry
+ * a music tag but are not shows for listeners 15 and over. */
 export function isImportClutter(event: LinkedEvent): boolean {
   return (
     importClutterReason({
@@ -92,6 +99,8 @@ export function isImportClutter(event: LinkedEvent): boolean {
       description: pick(event.short_description),
       place: pick(event.location?.name),
       keywordIds: keywordIds(event),
+      audienceIds: tagIds(event.audience),
+      audienceMaxAge: event.audience_max_age ?? null,
     }) !== null
   )
 }

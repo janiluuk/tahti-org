@@ -1,0 +1,259 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Tahti ry <https://tahti.live>
+
+import type { PrismaClient } from '@tahti/db'
+import { importClutterReason, MIN_AUDIENCE_AGE } from '../lib/event-import-filter.js'
+import {
+  defaultFetchText,
+  tahtiHostId,
+  upsertExternalEvents,
+  type ExternalEvent,
+  type ExternalEventFields,
+  type ExternalUpsertResult,
+  type FetchText,
+} from '../lib/external-event-upsert.js'
+import { plainExcerpt } from '../lib/music-feeds.js'
+
+export const KONEKELLARI_SOURCE = 'konekellari'
+export const KLUBITUS_SOURCE = 'klubitus'
+const KONEKELLARI_API = 'https://konekellari.fi/wp-json/konekellari/v1'
+const KLUBITUS_BASE = 'https://klubitus.org'
+const KLUBITUS_WEEKS_AHEAD = 9
+const KLUBITUS_PAGES_PER_RUN = 80
+
+export interface KonekellariEvent {
+  id: number | string
+  slug?: string | null
+  title?: string | null
+  start?: string | null
+  end?: string | null
+  venue_id?: number | string | null
+  genres?: string[] | null
+  ticket_url?: string | null
+  price_text?: string | null
+  image?: { src?: string | null } | null
+  lineup?: Array<{ name?: string | null }> | null
+  description_html?: string | null
+}
+
+export interface KonekellariVenue {
+  id: number | string
+  name?: string | null
+  city?: string | null
+  address?: string | null
+}
+
+function validDate(value: string | null | undefined): Date | null {
+  if (!value) return null
+  const date = new Date(value.replace(/([+-]\d{2})(\d{2})$/, '$1:$2'))
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+function text(value: string | null | undefined, max = 200): string {
+  return plainExcerpt(value ?? '', max).trim()
+}
+
+function keepShow(fields: ExternalEventFields): ExternalEventFields | null {
+  return importClutterReason({
+    title: fields.title,
+    description: fields.description,
+    place: fields.place,
+  }) === null
+    ? fields
+    : null
+}
+
+export function konekellariEventUrl(slug: string): string {
+  return `https://konekellari.fi/tapahtuma/${encodeURIComponent(slug)}/`
+}
+
+/** Tahti listing fields for one Konekellari event, or null without a title,
+ * venue, start time or page, or when it is not a show for listeners 15+. */
+export function toKonekellariEvent(
+  event: KonekellariEvent,
+  venues: Map<string, KonekellariVenue>,
+): ExternalEventFields | null {
+  const title = text(event.title)
+  const venue = event.venue_id == null ? undefined : venues.get(String(event.venue_id))
+  const place = text(venue?.name)
+  const startAt = validDate(event.start)
+  if (!title || !place || !startAt || !event.slug) return null
+  const lineup = (event.lineup ?? [])
+    .map((artist) => text(artist.name, 80))
+    .filter(Boolean)
+    .join(', ')
+  const genres = (event.genres ?? []).filter(Boolean).join(', ')
+  return keepShow({
+    title,
+    description: [
+      text(event.description_html, 600),
+      lineup && `Lineup: ${lineup}`,
+      genres,
+      event.price_text?.trim(),
+      'Konekellari.fi',
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    place,
+    location: text(venue?.city, 100) || 'Suomi',
+    eventUrl: konekellariEventUrl(event.slug),
+    ticketUrl: event.ticket_url?.startsWith('http') ? event.ticket_url : null,
+    imageUrl: event.image?.src?.startsWith('https://') ? event.image.src : null,
+    startAt,
+    endAt: validDate(event.end),
+  })
+}
+
+/** ISO 8601 year and week of a date, as Klubitus week pages use them. */
+export function isoWeek(date: Date): { year: number; week: number } {
+  const day = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()))
+  day.setUTCDate(day.getUTCDate() + 4 - (day.getUTCDay() || 7))
+  const yearStart = Date.UTC(day.getUTCFullYear(), 0, 1)
+  return {
+    year: day.getUTCFullYear(),
+    week: Math.ceil(((day.getTime() - yearStart) / 86_400_000 + 1) / 7),
+  }
+}
+
+export function klubitusWeekUrls(now: Date, weeks = KLUBITUS_WEEKS_AHEAD): string[] {
+  return Array.from({ length: weeks }, (_, index) => {
+    const { year, week } = isoWeek(new Date(now.getTime() + index * 7 * 86_400_000))
+    return `${KLUBITUS_BASE}/events/${year}/week/${week}`
+  })
+}
+
+/** Event page paths ("/event/39866-alkucore") listed in a week page's
+ * main column, leaving out the hot and new sidebars. */
+export function klubitusEventPaths(html: string): string[] {
+  const start = html.indexOf('id="content-center"')
+  const end = html.indexOf('id="content-right"', start)
+  const main = start < 0 ? '' : html.slice(start, end < 0 ? undefined : end)
+  return [...new Set([...main.matchAll(/href="(\/event\/\d+(?:-[\w-]*)?)"/g)].map((m) => m[1]!))]
+}
+
+export interface KlubitusEvent {
+  id: string
+  fields: ExternalEventFields | null
+}
+
+/** Reads one Klubitus event page: title, times, age limit, venue, genres,
+ * text and flyer. Null fields when a part is missing or the age limit is
+ * under 15. */
+export function parseKlubitusEvent(html: string, path: string): KlubitusEvent | null {
+  const id = /^\/event\/(\d+)/.exec(path)?.[1]
+  if (!id) return null
+  const header = /<header id="title"[\s\S]*?<\/header>/.exec(html)?.[0] ?? ''
+  const title = text(/<h1>([\s\S]*?)<\/h1>/.exec(header)?.[1])
+  const times = [...header.matchAll(/datetime="(\d{4}-\d{2}-\d{2}T[^"]+)"/g)].map((m) => m[1]!)
+  const startAt = validDate(times[0])
+  const age = Number(/Age limit:\s*<strong>(\d+)/.exec(header)?.[1] ?? NaN)
+  const venueMatch = /fa-map-marker"><\/i>\s*<strong>([\s\S]*?)<\/strong>\s*(?:,\s*([^<&]+))?/.exec(
+    header,
+  )
+  const place = text(venueMatch?.[1])
+  if (!title || !startAt || !place || (Number.isFinite(age) && age < MIN_AUDIENCE_AGE)) {
+    return { id, fields: null }
+  }
+  const genres = text(/fa-music"><\/i>\s*<em>([\s\S]*?)<\/em>/.exec(header)?.[1], 120)
+  const body = /<article>([\s\S]*?)<\/article>/.exec(html)?.[1] ?? ''
+  const flyer = /class="item active">[\s\S]*?<img src="(\/\/images\.klubitus\.org\/[^"]+)"/.exec(
+    html,
+  )?.[1]
+  return {
+    id,
+    fields: keepShow({
+      title,
+      description: [text(body.replace(/<br\s*\/?>/gi, '\n'), 600), genres, 'Klubitus.org']
+        .filter(Boolean)
+        .join('\n\n'),
+      place,
+      location: text(venueMatch?.[2], 100) || 'Suomi',
+      eventUrl: `${KLUBITUS_BASE}${path}`,
+      ticketUrl: null,
+      imageUrl: flyer ? `https:${flyer}` : null,
+      startAt,
+      endAt: validDate(times[1]),
+    }),
+  }
+}
+
+export interface ClubSourceResult extends ExternalUpsertResult {
+  fetched: number
+  failed: boolean
+}
+
+export interface ClubImportResult {
+  konekellari: ClubSourceResult
+  klubitus: ClubSourceResult
+}
+
+function emptyResult(): ClubSourceResult {
+  return { fetched: 0, failed: false, imported: 0, updated: 0, cancelled: 0, skipped: 0 }
+}
+
+async function konekellariEvents(fetchText: FetchText): Promise<ExternalEvent[]> {
+  const [events, venues] = await Promise.all([
+    fetchText(`${KONEKELLARI_API}/events`).then((body) => JSON.parse(body) as KonekellariEvent[]),
+    fetchText(`${KONEKELLARI_API}/venues`).then((body) => JSON.parse(body) as KonekellariVenue[]),
+  ])
+  const byId = new Map(venues.map((venue) => [String(venue.id), venue]))
+  return events.map((event) => ({
+    id: String(event.id),
+    fields: toKonekellariEvent(event, byId),
+  }))
+}
+
+async function klubitusEvents(fetchText: FetchText, now: Date): Promise<ExternalEvent[]> {
+  const paths: string[] = []
+  for (const url of klubitusWeekUrls(now)) {
+    for (const path of klubitusEventPaths(await fetchText(url))) {
+      if (!paths.includes(path)) paths.push(path)
+    }
+  }
+  const events: ExternalEvent[] = []
+  for (const path of paths.slice(0, KLUBITUS_PAGES_PER_RUN)) {
+    try {
+      const event = parseKlubitusEvent(await fetchText(`${KLUBITUS_BASE}${path}`), path)
+      if (event) events.push(event)
+    } catch {
+      continue
+    }
+  }
+  return events
+}
+
+/**
+ * Imports upcoming club nights from Konekellari's public events API and the
+ * Klubitus.org calendar, hosted by the Tahti account. Each listing links back
+ * to its page on the source site. A source that fails leaves its rows alone.
+ */
+export async function processImportClubEventsJob(
+  prisma: PrismaClient,
+  now: Date = new Date(),
+  fetchText: FetchText = defaultFetchText,
+): Promise<ClubImportResult> {
+  const result: ClubImportResult = { konekellari: emptyResult(), klubitus: emptyResult() }
+  const hostId = await tahtiHostId(prisma)
+  if (!hostId) return result
+  const sources: Array<[keyof ClubImportResult, string, () => Promise<ExternalEvent[]>]> = [
+    ['konekellari', KONEKELLARI_SOURCE, () => konekellariEvents(fetchText)],
+    ['klubitus', KLUBITUS_SOURCE, () => klubitusEvents(fetchText, now)],
+  ]
+  for (const [key, source, load] of sources) {
+    let events: ExternalEvent[]
+    try {
+      events = await load()
+    } catch {
+      result[key].failed = true
+      continue
+    }
+    const upcoming = events.filter((event) => !event.fields || event.fields.startAt >= now)
+    result[key] = {
+      ...result[key],
+      fetched: upcoming.length,
+      ...(await upsertExternalEvents(prisma, hostId, source, upcoming, now)),
+    }
+  }
+  console.log(JSON.stringify({ component: 'import-club-events', ...result }))
+  return result
+}

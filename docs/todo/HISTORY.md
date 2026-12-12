@@ -1172,3 +1172,9 @@ Original file: `peaks-in-track-lists.md` (plus the DB audit rows in `remaining-w
 - `buildTopListsByDimension` ranks per content type / genre with `ROW_NUMBER() OVER (PARTITION BY bucket ...)` so only each bucket's winners leave Postgres.
 - Redis caches: `/api/discover/latest-tracks` rows and counts 30 s (playback gating stays per viewer), each `/api/sitemap/*.xml` 1 h, `/api/v1/stats` 5 min. All fall back to the database without Redis. `src/test/real-redis.ts` lets a test use the real REDIS_URL Redis for hit/miss checks.
 - Peaks: `GET /api/v1/radio/recently-played` (since #1159) and `GET /api/me/collections/:slug` already returned `peaks`; tests now assert it. `/api/me/feed` moved to `remaining-work.md`.
+
+## 2026-12-12 — Events import: 15+ music only, Konekellari + Klubitus
+
+- Linked Events import reads `audience` and `audience_max_age`: events whose whole audience is children/families/school pupils (`yso:p4354`, `yso:p13050`, `yso:p16485`, `espoo:a1`) or capped under 15 are dropped, and children's programme words count inside Finnish compounds (Musiikkisatuhetki, Jamkids). Refresh sweeps already-imported rows with the same check.
+- New daily sources (same cron job, after Facebook): Konekellari's public `wp-json/konekellari/v1/events` + `/venues` (`externalSource: konekellari`) and Klubitus.org week pages + event pages, 9 weeks ahead, max 80 pages a run, age limit under 15 skipped (`klubitus`). `eventUrl` links to the source page. Shared create/refresh/dedupe lives in `apps/worker/src/lib/external-event-upsert.ts` (Facebook uses it too).
+- Checked and not added: Turku Linked Events hosts no longer resolve; VisitTampere's old API is gone (Tampere's calendar runs on eventz.today with no public API); Kauniainen division has ~1 music event (set `LINKED_EVENTS_DIVISIONS` to add it).
