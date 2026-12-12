@@ -14,6 +14,7 @@ import {
   type FetchText,
 } from '../lib/external-event-upsert.js'
 import { plainExcerpt } from '../lib/music-feeds.js'
+import { BILETTI_SOURCE, bilettiEvents } from './biletti-events.js'
 
 export const KONEKELLARI_SOURCE = 'konekellari'
 export const KLUBITUS_SOURCE = 'klubitus'
@@ -255,10 +256,11 @@ export interface ClubSourceResult extends ExternalUpsertResult {
 export interface ClubImportResult {
   konekellari: ClubSourceResult
   klubitus: ClubSourceResult
+  biletti: ClubSourceResult
 }
 
 function emptyResult(): ClubSourceResult {
-  return { fetched: 0, failed: false, imported: 0, updated: 0, cancelled: 0, skipped: 0 }
+  return { fetched: 0, failed: false, imported: 0, updated: 0, cancelled: 0, skipped: 0, merged: 0 }
 }
 
 async function konekellariEvents(
@@ -362,8 +364,9 @@ async function klubitusEvents(fetchText: FetchText, now: Date): Promise<External
 }
 
 /**
- * Imports upcoming club nights from Konekellari's public events API and the
- * Klubitus.org calendar, hosted by the Tahti account. Each listing links back
+ * Imports upcoming club nights from Konekellari's public events API, the
+ * Klubitus.org calendar and biletti.fi's music pages (with ticket state),
+ * hosted by the Tahti account. Each listing links back
  * to its page on the source site. A source that fails leaves its rows alone.
  */
 export async function processImportClubEventsJob(
@@ -372,12 +375,17 @@ export async function processImportClubEventsJob(
   fetchText: FetchText = defaultFetchText,
   wait: (ms: number) => Promise<void> = sleep,
 ): Promise<ClubImportResult> {
-  const result: ClubImportResult = { konekellari: emptyResult(), klubitus: emptyResult() }
+  const result: ClubImportResult = {
+    konekellari: emptyResult(),
+    klubitus: emptyResult(),
+    biletti: emptyResult(),
+  }
   const hostId = await tahtiHostId(prisma)
   if (!hostId) return result
   const sources: Array<[keyof ClubImportResult, string, () => Promise<ExternalEvent[]>]> = [
     ['konekellari', KONEKELLARI_SOURCE, () => konekellariEvents(fetchText)],
     ['klubitus', KLUBITUS_SOURCE, () => klubitusEvents(fetchText, now)],
+    ['biletti', BILETTI_SOURCE, () => bilettiEvents(fetchText)],
   ]
   for (const [key, source, load] of sources) {
     let events: ExternalEvent[]

@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import { parseArtistEventGallery, parseArtistEventLineup, safeDisplayName } from '@tahti/shared'
+import {
+  ArtistEventTicketStatusSchema,
+  parseArtistEventGallery,
+  parseArtistEventLineup,
+  safeDisplayName,
+  type ArtistEventTicketStatus,
+} from '@tahti/shared'
 
 export type ArtistEventRow = {
   id: string
@@ -31,6 +37,8 @@ export type ArtistEventRow = {
   status: 'DRAFT' | 'PUBLISHED' | 'CANCELLED'
   publishedAt: Date | null
   externalSource?: string | null
+  ticketStatus?: string | null
+  ticketSaleStartsAt?: Date | null
 }
 
 export type ArtistEventParticipantRow = {
@@ -67,6 +75,11 @@ export const participantInclude = {
 }
 
 /** Where to pin an event on the map: its own coordinates, else its venue's. */
+function ticketStatusOf(value: string | null | undefined): ArtistEventTicketStatus | null {
+  const parsed = ArtistEventTicketStatusSchema.safeParse(value)
+  return parsed.success ? parsed.data : null
+}
+
 export function eventPosition(
   event: Pick<ArtistEventRow, 'latitude' | 'longitude' | 'venue'>,
 ): { lat: number; lng: number } | null {
@@ -105,6 +118,8 @@ export function serializeArtistEvent(
     imageUrl: event.imageUrl,
     gallery: parseArtistEventGallery(event.gallery),
     lineup: parseArtistEventLineup(event.lineup),
+    ticketStatus: ticketStatusOf(event.ticketStatus),
+    ticketSaleStartsAt: event.ticketSaleStartsAt ? event.ticketSaleStartsAt.toISOString() : null,
     startAt: event.startAt.toISOString(),
     endAt: event.endAt ? event.endAt.toISOString() : null,
     timezone: event.timezone,
