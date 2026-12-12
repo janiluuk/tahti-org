@@ -188,6 +188,9 @@ export const SetArtistEventParticipantsSchema = z.object({
     .max(20),
 })
 
+export const ArtistEventTicketStatusSchema = z.enum(['ON_SALE', 'SOLD_OUT', 'NOT_YET'])
+export type ArtistEventTicketStatus = z.infer<typeof ArtistEventTicketStatusSchema>
+
 export const ArtistEventSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -219,6 +222,10 @@ export const ArtistEventSchema = z.object({
   importedFrom: z.string().nullable().optional(),
   /** Where to pin the event on a map: its own point, else its venue's. */
   position: z.object({ lat: z.number(), lng: z.number() }).nullable().optional(),
+  /** Ticket sale state from the ticket seller, for imported listings. */
+  ticketStatus: ArtistEventTicketStatusSchema.nullable().optional(),
+  /** When ticket sales open, for NOT_YET. */
+  ticketSaleStartsAt: z.string().datetime().nullable().optional(),
 })
 
 export type ArtistEventView = z.infer<typeof ArtistEventSchema>

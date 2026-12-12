@@ -1219,6 +1219,10 @@ model ArtistEvent {
   longitude   Float?
   eventUrl    String?
   ticketUrl   String?
+  /// Ticket sale state from the seller (imports only): ON_SALE, SOLD_OUT or NOT_YET.
+  ticketStatus        String?
+  /// When ticket sales open, for NOT_YET.
+  ticketSaleStartsAt  DateTime?
   imageUrl    String?
   // Ordered [{ url, caption }]; read through parseArtistEventGallery (@tahti/shared).
   gallery     Json                  @default("[]")

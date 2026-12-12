@@ -117,6 +117,22 @@ describe('event calendar and iCalendar feeds', () => {
     expect(one.position).toEqual({ lat: 60.16862, lng: 24.93136 })
   })
 
+  it('sends the ticket state a ticket seller gave', async () => {
+    await prisma.artistEvent.update({
+      where: { id: ids['Week one; night']! },
+      data: { ticketStatus: 'NOT_YET', ticketSaleStartsAt: new Date('2030-01-10T10:00:00Z') },
+    })
+    const one = (
+      await app.inject({ method: 'GET', url: `/api/v1/events/${ids['Week one; night']}` })
+    ).json() as { ticketStatus: unknown; ticketSaleStartsAt: unknown }
+    expect(one.ticketStatus).toBe('NOT_YET')
+    expect(one.ticketSaleStartsAt).toBe('2030-01-10T10:00:00.000Z')
+    const list = (
+      await app.inject({ method: 'GET', url: range(0, 7, `${PREFIX}host`) })
+    ).json() as Array<{ title: string; ticketStatus: unknown }>
+    expect(list.find((e) => e.title === 'Called off')!.ticketStatus).toBeNull()
+  })
+
   it('rejects ranges over 92 days or backwards', async () => {
     expect((await app.inject({ method: 'GET', url: range(0, 100) })).statusCode).toBe(400)
     expect((await app.inject({ method: 'GET', url: range(5, 1) })).statusCode).toBe(400)

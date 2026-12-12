@@ -17,6 +17,9 @@ export interface ExternalEventFields {
   longitude?: number | null
   /** Performer names (and links) from the source, matched to Tahti artists on save. */
   lineup?: Array<{ name: string; url?: string | null }>
+  /** Ticket sale state from a ticket seller: ON_SALE, SOLD_OUT or NOT_YET. */
+  ticketStatus?: string | null
+  ticketSaleStartsAt?: Date | null
 }
 
 export interface ExternalEvent {
@@ -30,18 +33,56 @@ export interface ExternalUpsertResult {
   updated: number
   cancelled: number
   skipped: number
+  /** New listings that matched a show another source already listed and
+   * only added their ticket state to it. */
+  merged: number
 }
 
 function nightKey(title: string, at: Date): string {
   return `${title.toLowerCase().replace(/\s+/g, ' ').trim()}|${at.toISOString().slice(0, 10)}`
 }
 
+function bare(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+interface UpcomingRow {
+  id: string
+  title: string
+  place: string
+  startAt: Date
+  ticketUrl: string | null
+  externalSource: string | null
+}
+
+/** The same show listed by another source: same night and either the same
+ * title, or the same place with one title containing the other ("Carbon
+ * Based - The End" and "Carbon Based - The End, Lahti"). */
+export function sameShow(
+  row: Pick<UpcomingRow, 'title' | 'place' | 'startAt'>,
+  fields: Pick<ExternalEventFields, 'title' | 'place' | 'startAt'>,
+): boolean {
+  if (nightKey(row.title, row.startAt) === nightKey(fields.title, fields.startAt)) return true
+  if (row.startAt.toISOString().slice(0, 10) !== fields.startAt.toISOString().slice(0, 10)) {
+    return false
+  }
+  const [a, b] = [bare(row.title), bare(fields.title)]
+  const samePlace = bare(row.place) !== '' && bare(row.place) === bare(fields.place)
+  return samePlace && a.length >= 4 && b.length >= 4 && (a.includes(b) || b.includes(a))
+}
+
 /**
  * Stores one outside calendar's upcoming events, hosted by the Tahti account
  * like the city listings. Rows imported earlier are refreshed (times, place,
  * image and tickets) or cancelled when the source cancels them; a new event
- * is skipped when a show with the same title is already listed that night
- * from any source.
+ * is skipped when the same show is already listed that night from any
+ * source; a ticket seller's listing then adds its ticket state (and link,
+ * when missing) to that show instead.
  */
 export async function upsertExternalEvents(
   prisma: PrismaClient,
@@ -50,7 +91,13 @@ export async function upsertExternalEvents(
   events: ExternalEvent[],
   now: Date,
 ): Promise<ExternalUpsertResult> {
-  const result: ExternalUpsertResult = { imported: 0, updated: 0, cancelled: 0, skipped: 0 }
+  const result: ExternalUpsertResult = {
+    imported: 0,
+    updated: 0,
+    cancelled: 0,
+    skipped: 0,
+    merged: 0,
+  }
   const known = await prisma.artistEvent.findMany({
     where: { externalSource: source, externalId: { in: events.map((event) => event.id) } },
     select: { id: true, externalId: true, status: true },
@@ -61,9 +108,16 @@ export async function upsertExternalEvents(
       startAt: { gte: new Date(now.getTime() - 24 * 3600_000) },
       status: { in: ['DRAFT', 'PUBLISHED'] },
     },
-    select: { title: true, startAt: true },
+    select: {
+      id: true,
+      title: true,
+      place: true,
+      startAt: true,
+      ticketUrl: true,
+      externalSource: true,
+    },
   })
-  const nights = new Set(upcoming.map((row) => nightKey(row.title, row.startAt)))
+  const listed: UpcomingRow[] = [...upcoming]
 
   for (const { id, cancelled, fields: incoming } of events) {
     const row = knownById.get(id)
@@ -93,6 +147,12 @@ export async function upsertExternalEvents(
           ticketUrl: fields.ticketUrl,
           imageUrl: fields.imageUrl,
           ...(fields.lineup ? { lineup: fields.lineup } : {}),
+          ...(fields.ticketStatus === undefined
+            ? {}
+            : {
+                ticketStatus: fields.ticketStatus,
+                ticketSaleStartsAt: fields.ticketSaleStartsAt ?? null,
+              }),
           ...(fields.latitude == null
             ? {}
             : { latitude: fields.latitude, longitude: fields.longitude }),
@@ -105,13 +165,28 @@ export async function upsertExternalEvents(
       result.skipped++
       continue
     }
-    const key = nightKey(fields.title, fields.startAt)
-    if (nights.has(key)) {
-      result.skipped++
+    const twin = listed.find((other) => sameShow(other, fields))
+    if (twin) {
+      if (
+        twin.externalSource &&
+        twin.externalSource !== source &&
+        fields.ticketStatus !== undefined
+      ) {
+        await prisma.artistEvent.update({
+          where: { id: twin.id },
+          data: {
+            ticketStatus: fields.ticketStatus,
+            ticketSaleStartsAt: fields.ticketSaleStartsAt ?? null,
+            ...(twin.ticketUrl ? {} : { ticketUrl: fields.ticketUrl }),
+          },
+        })
+        result.merged++
+      } else {
+        result.skipped++
+      }
       continue
     }
-    nights.add(key)
-    await prisma.artistEvent.create({
+    const created = await prisma.artistEvent.create({
       data: {
         ...fields,
         userId: hostId,
@@ -121,6 +196,14 @@ export async function upsertExternalEvents(
         externalSource: source,
         externalId: id,
       },
+    })
+    listed.push({
+      id: created.id,
+      title: fields.title,
+      place: fields.place,
+      startAt: fields.startAt,
+      ticketUrl: fields.ticketUrl,
+      externalSource: source,
     })
     result.imported++
   }
