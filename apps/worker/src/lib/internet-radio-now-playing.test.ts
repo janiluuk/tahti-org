@@ -3,7 +3,12 @@
 
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { fetchNowPlaying, parserForUrl } from './internet-radio-now-playing.js'
-import { NOW_PLAYING_USER_AGENT } from '@tahti/shared'
+import {
+  decodeHtmlEntities,
+  decodeIcyMetadata,
+  icyStreamTitle,
+  NOW_PLAYING_USER_AGENT,
+} from '@tahti/shared'
 
 // Trimmed to the exact markup shape each parser matches — confirmed against
 // a live fetch of the real page on 2026-09-16, not fabricated from scratch.
@@ -154,6 +159,20 @@ describe('parserForUrl', () => {
 })
 
 describe('fetchNowPlaying', () => {
+  it('decodes HTML entities the station feed leaves in names', async () => {
+    vi.useFakeTimers({ now: new Date('2026-10-26T19:19:28.500Z') })
+    const feed = RADIO_HELSINKI_FEED.replace('Beach House', 'Star&#039;s Revenge').replace(
+      'On the Sea ',
+      'Don&rsquo;t Worry &amp; Dynamite',
+    )
+    const result = await fetchNowPlaying(
+      'https://www.radiohelsinki.fi/ohjelmakartta/',
+      respondByUrl({ feed, page: RADIO_HELSINKI_FRAGMENT }) as unknown as typeof fetch,
+    )
+    vi.useRealTimers()
+    expect(result?.artist).toBe("Star's Revenge — Don\u2019t Worry & Dynamite")
+  })
+
   it('reads Radio Helsinki from the live feed the site itself polls', async () => {
     vi.useFakeTimers({ now: new Date('2026-10-26T19:19:28.500Z') })
     const fetchMock = respondByUrl({ feed: RADIO_HELSINKI_FEED, page: RADIO_HELSINKI_FRAGMENT })
@@ -550,5 +569,25 @@ describe('fetchNowPlaying: FinnRadio', () => {
       return Promise.resolve({ ok: false })
     })
     expect(await fetchNowPlaying(FINNRADIO_PAGE, fetchMock as unknown as typeof fetch)).toBeNull()
+  })
+})
+
+describe('station text clean-up', () => {
+  it('decodes numeric, hex and named entities and leaves unknown ones', () => {
+    expect(decodeHtmlEntities('Star&#039;s &#x2019; &amp; &hellip; &bogus;')).toBe(
+      "Star's \u2019 & \u2026 &bogus;",
+    )
+  })
+
+  it('keeps apostrophes inside an ICY stream title', () => {
+    expect(icyStreamTitle("StreamTitle='Guns N' Roses - Don't Cry';StreamUrl='';")).toBe(
+      "Guns N' Roses - Don't Cry",
+    )
+    expect(icyStreamTitle("StreamTitle='';")).toBeNull()
+  })
+
+  it('reads ICY metadata as UTF-8, falling back to Latin-1', () => {
+    expect(decodeIcyMetadata(new TextEncoder().encode('Kärpänen'))).toBe('Kärpänen')
+    expect(decodeIcyMetadata(new Uint8Array([0x4b, 0xe4, 0x72]))).toBe('Kär')
   })
 })
