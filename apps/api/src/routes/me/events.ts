@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { notifyFollowersOfNewEvent } from '@tahti/db'
+import { linkLineupToArtists, notifyFollowersOfNewEvent } from '@tahti/db'
 import {
   ArtistEventListSchema,
   ArtistEventSchema,
@@ -116,6 +116,7 @@ const meEventRoutes: FastifyPluginAsync = async (fastify) => {
           ticketUrl: body.ticketUrl || null,
           imageUrl: body.imageUrl || null,
           gallery: body.gallery ?? [],
+          lineup: body.lineup ? await linkLineupToArtists(fastify.prisma, body.lineup) : [],
           startAt: new Date(body.startAt),
           endAt: body.endAt ? new Date(body.endAt) : null,
           timezone: body.timezone || null,
@@ -190,6 +191,10 @@ const meEventRoutes: FastifyPluginAsync = async (fastify) => {
           ticketUrl: body.ticketUrl === undefined ? undefined : body.ticketUrl || null,
           imageUrl: body.imageUrl === undefined ? undefined : body.imageUrl || null,
           gallery: body.gallery,
+          lineup:
+            body.lineup === undefined
+              ? undefined
+              : await linkLineupToArtists(fastify.prisma, body.lineup),
           startAt: body.startAt === undefined ? undefined : new Date(body.startAt),
           endAt: body.endAt === undefined ? undefined : body.endAt ? new Date(body.endAt) : null,
           timezone: body.timezone === undefined ? undefined : body.timezone || null,

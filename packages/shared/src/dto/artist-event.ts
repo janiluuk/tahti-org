@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import { z } from 'zod'
+import { containsEmailAddress } from '../display-name.js'
 
 const httpUrl = (field: string) =>
   z
@@ -49,6 +50,54 @@ export function parseArtistEventGallery(value: unknown): ArtistEventGalleryItem[
   return items.slice(0, ARTIST_EVENT_GALLERY_MAX_ITEMS)
 }
 
+export const ARTIST_EVENT_LINEUP_MAX = 40
+
+export const ArtistEventLineupItemSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'lineup name is required')
+    .max(80)
+    .refine((v) => !containsEmailAddress(v), {
+      message: 'lineup name must not be an email address',
+    }),
+  url: z
+    .string()
+    .trim()
+    .max(500)
+    .nullable()
+    .optional()
+    .refine((v) => !v || /^https?:\/\//i.test(v), { message: 'lineup url must be an http(s) URL' }),
+})
+
+export const ArtistEventLineupSchema = z
+  .array(ArtistEventLineupItemSchema)
+  .max(ARTIST_EVENT_LINEUP_MAX, {
+    message: `lineup can have at most ${ARTIST_EVENT_LINEUP_MAX} names`,
+  })
+
+export interface ArtistEventLineupView {
+  name: string
+  url: string | null
+  username: string | null
+}
+
+/** Stored lineup JSON → view; malformed entries and email-like names are dropped. */
+export function parseArtistEventLineup(value: unknown): ArtistEventLineupView[] {
+  if (!Array.isArray(value)) return []
+  const items: ArtistEventLineupView[] = []
+  for (const raw of value) {
+    const item = ArtistEventLineupItemSchema.safeParse(raw)
+    if (!item.success) continue
+    const username =
+      raw && typeof raw === 'object' && typeof (raw as { username?: unknown }).username === 'string'
+        ? (raw as { username: string }).username
+        : null
+    items.push({ name: item.data.name, url: item.data.url || null, username })
+  }
+  return items.slice(0, ARTIST_EVENT_LINEUP_MAX)
+}
+
 export function isIanaTimeZone(value: string): boolean {
   try {
     new Intl.DateTimeFormat('en-US', { timeZone: value })
@@ -74,6 +123,7 @@ const ArtistEventFieldsSchema = z.object({
   ticketUrl: httpUrl('ticketUrl'),
   imageUrl: httpUrl('imageUrl'),
   gallery: ArtistEventGallerySchema.optional(),
+  lineup: ArtistEventLineupSchema.optional(),
   startAt: z.string().datetime(),
   endAt: z.string().datetime().nullable().optional(),
   timezone: z
@@ -158,6 +208,12 @@ export const ArtistEventSchema = z.object({
   status: ArtistEventStatusSchema,
   publishedAt: z.string().datetime().nullable(),
   participants: z.array(ArtistEventParticipantSchema),
+  /** Who plays; `username` links a name to its Tahti artist page. */
+  lineup: z
+    .array(
+      z.object({ name: z.string(), url: z.string().nullable(), username: z.string().nullable() }),
+    )
+    .optional(),
   /** Outside directory a listing was imported from (e.g. "linkedevents-helsinki");
    * null for an event an artist posted. */
   importedFrom: z.string().nullable().optional(),
