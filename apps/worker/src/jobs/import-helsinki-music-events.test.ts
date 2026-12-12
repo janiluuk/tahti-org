@@ -117,6 +117,17 @@ describe('linkedEventsSources', () => {
 })
 
 describe('toImportedEvent', () => {
+  it('keeps the venue position from Linked Events', () => {
+    const at = (coordinates: number[]) =>
+      toImportedEvent(
+        event('pos', {
+          location: { name: { fi: 'Tavastia' }, position: { coordinates } },
+        } as Partial<LinkedEvent>),
+      )
+    expect(at([24.93, 60.17])).toMatchObject({ latitude: 60.17, longitude: 24.93 })
+    expect(at([0, 0])).toMatchObject({ latitude: null, longitude: null })
+  })
+
   it('maps a scheduled concert with attribution', () => {
     const fields = toImportedEvent(event('e1'))!
     expect(fields).toMatchObject({

@@ -8,6 +8,7 @@ import {
   klubitusEventPaths,
   klubitusWeekUrls,
   parseKlubitusEvent,
+  placeEvents,
   processImportClubEventsJob,
   toKonekellariEvent,
   type KonekellariEvent,
@@ -81,6 +82,8 @@ describe('Klubitus', () => {
         imageUrl: 'https://images.klubitus.org/00/01/37/79643_KOC77hrB.jpg',
         startAt: new Date('2027-01-01T19:30:00Z'),
         endAt: new Date('2027-01-02T01:30:00Z'),
+        latitude: 61.50461,
+        longitude: 23.71173,
       },
     })
     expect(event!.fields!.description).toContain('White Cough')
@@ -120,5 +123,38 @@ describe('processImportClubEventsJob', () => {
         userId: 'host',
       }),
     })
+  })
+})
+
+describe('placeEvents', () => {
+  const fields = () => toKonekellariEvent(night(), VENUES)!
+  const prismaWith = (rows: unknown[]) => ({
+    artistEvent: { findMany: vi.fn().mockResolvedValue(rows) },
+  })
+
+  it('reuses the position of an earlier listing at the same place', async () => {
+    const event = { id: '1', fields: fields(), address: 'Torikatu 1, Lahti' }
+    const fetchText = vi.fn()
+    const prisma = prismaWith([
+      { place: 'Ravintola Torvi', location: 'Lahti', latitude: 60.98, longitude: 25.66 },
+    ])
+    expect(await placeEvents(prisma as never, [event], fetchText)).toBe(1)
+    expect(event.fields).toMatchObject({ latitude: 60.98, longitude: 25.66 })
+    expect(fetchText).not.toHaveBeenCalled()
+  })
+
+  it('geocodes an address once per place and ignores points outside Finland', async () => {
+    const a = { id: '1', fields: fields(), address: 'Torikatu 1, Lahti' }
+    const b = { id: '2', fields: fields(), address: 'Torikatu 1, Lahti' }
+    const fetchText = vi.fn().mockResolvedValue(JSON.stringify([{ lat: '60.98', lon: '25.66' }]))
+    expect(await placeEvents(prismaWith([]) as never, [a, b], fetchText, async () => {})).toBe(2)
+    expect(fetchText).toHaveBeenCalledTimes(1)
+    expect(fetchText.mock.calls[0]![0]).toContain('nominatim.openstreetmap.org')
+    expect(b.fields).toMatchObject({ latitude: 60.98, longitude: 25.66 })
+
+    const far = { id: '3', fields: { ...fields(), place: 'Elsewhere' }, address: 'Main St 1' }
+    fetchText.mockResolvedValue(JSON.stringify([{ lat: '40.7', lon: '-74.0' }]))
+    expect(await placeEvents(prismaWith([]) as never, [far], fetchText, async () => {})).toBe(0)
+    expect(far.fields.latitude).toBeNull()
   })
 })

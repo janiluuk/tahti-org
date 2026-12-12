@@ -3,6 +3,7 @@
 
 import type { PrismaClient } from '@tahti/db'
 import { importClutterReason, MIN_AUDIENCE_AGE } from '../lib/event-import-filter.js'
+import { pointInFinland } from './import-helsinki-music-events.js'
 import {
   defaultFetchText,
   tahtiHostId,
@@ -20,6 +21,9 @@ const KONEKELLARI_API = 'https://konekellari.fi/wp-json/konekellari/v1'
 const KLUBITUS_BASE = 'https://klubitus.org'
 const KLUBITUS_WEEKS_AHEAD = 9
 const KLUBITUS_PAGES_PER_RUN = 80
+const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search'
+const GEOCODES_PER_RUN = 20
+const GEOCODE_GAP_MS = 1100
 
 export interface KonekellariEvent {
   id: number | string
@@ -101,6 +105,8 @@ export function toKonekellariEvent(
     imageUrl: event.image?.src?.startsWith('https://') ? event.image.src : null,
     startAt,
     endAt: validDate(event.end),
+    latitude: null,
+    longitude: null,
   })
 }
 
@@ -156,6 +162,7 @@ export function parseKlubitusEvent(html: string, path: string): KlubitusEvent | 
   }
   const genres = text(/fa-music"><\/i>\s*<em>([\s\S]*?)<\/em>/.exec(header)?.[1], 120)
   const body = /<article>([\s\S]*?)<\/article>/.exec(html)?.[1] ?? ''
+  const point = /"lat":"(-?[\d.]+)","long":"(-?[\d.]+)"/.exec(html)
   const flyer = /class="item active">[\s\S]*?<img src="(\/\/images\.klubitus\.org\/[^"]+)"/.exec(
     html,
   )?.[1]
@@ -173,6 +180,7 @@ export function parseKlubitusEvent(html: string, path: string): KlubitusEvent | 
       imageUrl: flyer ? `https:${flyer}` : null,
       startAt,
       endAt: validDate(times[1]),
+      ...pointInFinland(point?.[2], point?.[1]),
     }),
   }
 }
@@ -191,16 +199,85 @@ function emptyResult(): ClubSourceResult {
   return { fetched: 0, failed: false, imported: 0, updated: 0, cancelled: 0, skipped: 0 }
 }
 
-async function konekellariEvents(fetchText: FetchText): Promise<ExternalEvent[]> {
+async function konekellariEvents(
+  fetchText: FetchText,
+): Promise<Array<ExternalEvent & { address: string }>> {
   const [events, venues] = await Promise.all([
     fetchText(`${KONEKELLARI_API}/events`).then((body) => JSON.parse(body) as KonekellariEvent[]),
     fetchText(`${KONEKELLARI_API}/venues`).then((body) => JSON.parse(body) as KonekellariVenue[]),
   ])
   const byId = new Map(venues.map((venue) => [String(venue.id), venue]))
-  return events.map((event) => ({
-    id: String(event.id),
-    fields: toKonekellariEvent(event, byId),
-  }))
+  return events.map((event) => {
+    const venue = event.venue_id == null ? undefined : byId.get(String(event.venue_id))
+    return {
+      id: String(event.id),
+      fields: toKonekellariEvent(event, byId),
+      address: [text(venue?.address, 120), text(venue?.city, 80)].filter(Boolean).join(', '),
+    }
+  })
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Fills in coordinates for listings whose source gave only an address: first
+ * from an earlier listing at the same place, then from OpenStreetMap's
+ * Nominatim (at most 20 lookups a run, one a second, per its usage policy).
+ */
+export async function placeEvents(
+  prisma: PrismaClient,
+  events: Array<ExternalEvent & { address?: string }>,
+  fetchText: FetchText,
+  wait: (ms: number) => Promise<void> = sleep,
+): Promise<number> {
+  const missing = events.filter((event) => event.fields && event.fields.latitude == null)
+  if (missing.length === 0) return 0
+  const known = await prisma.artistEvent.findMany({
+    where: {
+      latitude: { not: null },
+      place: { in: [...new Set(missing.map((event) => event.fields!.place))] },
+    },
+    select: { place: true, location: true, latitude: true, longitude: true },
+  })
+  const cache = new Map<string, { latitude: number | null; longitude: number | null }>(
+    known.map((row) => [
+      `${row.place}|${row.location}`.toLowerCase(),
+      { latitude: row.latitude, longitude: row.longitude },
+    ]),
+  )
+  let lookups = 0
+  let placed = 0
+  for (const event of missing) {
+    const fields = event.fields!
+    const key = `${fields.place}|${fields.location}`.toLowerCase()
+    let point = cache.get(key)
+    if (!point && event.address && lookups < GEOCODES_PER_RUN) {
+      if (lookups > 0) await wait(GEOCODE_GAP_MS)
+      lookups++
+      try {
+        const query = new URLSearchParams({
+          q: event.address,
+          format: 'jsonv2',
+          limit: '1',
+          countrycodes: 'fi',
+        })
+        const [hit] = JSON.parse(await fetchText(`${NOMINATIM_URL}?${query}`)) as Array<{
+          lat?: string
+          lon?: string
+        }>
+        point = pointInFinland(hit?.lon, hit?.lat)
+      } catch {
+        point = { latitude: null, longitude: null }
+      }
+      cache.set(key, point)
+    }
+    if (point?.latitude != null) {
+      fields.latitude = point.latitude
+      fields.longitude = point.longitude
+      placed++
+    }
+  }
+  return placed
 }
 
 async function klubitusEvents(fetchText: FetchText, now: Date): Promise<ExternalEvent[]> {
@@ -231,6 +308,7 @@ export async function processImportClubEventsJob(
   prisma: PrismaClient,
   now: Date = new Date(),
   fetchText: FetchText = defaultFetchText,
+  wait: (ms: number) => Promise<void> = sleep,
 ): Promise<ClubImportResult> {
   const result: ClubImportResult = { konekellari: emptyResult(), klubitus: emptyResult() }
   const hostId = await tahtiHostId(prisma)
@@ -248,6 +326,7 @@ export async function processImportClubEventsJob(
       continue
     }
     const upcoming = events.filter((event) => !event.fields || event.fields.startAt >= now)
+    await placeEvents(prisma, upcoming, fetchText, wait)
     result[key] = {
       ...result[key],
       fetched: upcoming.length,
