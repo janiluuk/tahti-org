@@ -18,6 +18,8 @@ const MAX_PER_PAGE = 100
 export interface FacebookPageSource {
   pageId: string
   label: string
+  /** Page access token for this Page; empty uses the job's shared token. */
+  token?: string
 }
 
 export interface FacebookGraphEvent {
@@ -41,19 +43,36 @@ export interface FacebookImportResult {
   failedPages: string[]
 }
 
+/** Per-Page tokens from `FACEBOOK_PAGE_TOKENS` ("pageId=token", comma
+ * separated). */
+function pageTokens(raw: string | undefined): Map<string, string> {
+  return new Map(
+    (raw ?? '')
+      .split(',')
+      .map((entry) => entry.trim().split('='))
+      .filter(
+        (parts): parts is [string, string] => parts.length === 2 && Boolean(parts[0] && parts[1]),
+      )
+      .map(([pageId, token]) => [pageId.trim(), token.trim()]),
+  )
+}
+
 /** Pages to read from `FACEBOOK_EVENT_PAGES` ("pageId" or "pageId:Label",
- * comma separated); empty when the list or `FACEBOOK_GRAPH_TOKEN` is unset. */
+ * comma separated), each with its token from `FACEBOOK_PAGE_TOKENS` or the
+ * shared `FACEBOOK_GRAPH_TOKEN`; a Page with neither is left out. */
 export function facebookPageSources(env: NodeJS.ProcessEnv = process.env): FacebookPageSource[] {
-  if (!env.FACEBOOK_GRAPH_TOKEN?.trim()) return []
+  const shared = env.FACEBOOK_GRAPH_TOKEN?.trim() ?? ''
+  const tokens = pageTokens(env.FACEBOOK_PAGE_TOKENS)
   return (env.FACEBOOK_EVENT_PAGES ?? '')
     .split(',')
     .map((entry) => entry.trim())
     .filter(Boolean)
     .map((entry) => {
       const [pageId, ...rest] = entry.split(':')
-      return { pageId: pageId!.trim(), label: rest.join(':').trim() || pageId!.trim() }
+      const id = pageId!.trim()
+      return { pageId: id, label: rest.join(':').trim() || id, token: tokens.get(id) ?? shared }
     })
-    .filter((source) => /^[\w.-]+$/.test(source.pageId))
+    .filter((source) => /^[\w.-]+$/.test(source.pageId) && source.token)
 }
 
 export function facebookEventPageUrl(id: string): string {
@@ -125,7 +144,7 @@ export async function processImportFacebookPageEventsJob(
 
   const fetched: Array<{ event: FacebookGraphEvent; source: FacebookPageSource }> = []
   for (const source of sources) {
-    const url = `${GRAPH_BASE}/${encodeURIComponent(source.pageId)}/events?time_filter=upcoming&limit=${MAX_PER_PAGE}&fields=${encodeURIComponent(FIELDS)}&access_token=${encodeURIComponent(token)}`
+    const url = `${GRAPH_BASE}/${encodeURIComponent(source.pageId)}/events?time_filter=upcoming&limit=${MAX_PER_PAGE}&fields=${encodeURIComponent(FIELDS)}&access_token=${encodeURIComponent(source.token || token)}`
     try {
       const json = (await fetchJson(url)) as { data?: FacebookGraphEvent[] }
       for (const event of json.data ?? []) fetched.push({ event, source })
