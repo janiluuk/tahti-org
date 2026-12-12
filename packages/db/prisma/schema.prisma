@@ -1210,6 +1210,10 @@ model ArtistEvent {
   description String?
   place       String
   location    String
+  /// Where the event happens, from its source or geocoded at import; the
+  /// map falls back to the venue, then the town.
+  latitude    Float?
+  longitude   Float?
   eventUrl    String?
   ticketUrl   String?
   imageUrl    String?

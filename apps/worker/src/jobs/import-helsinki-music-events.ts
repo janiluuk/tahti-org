@@ -61,6 +61,7 @@ export interface LinkedEvent {
   location?: {
     name?: Localized
     address_locality?: Localized
+    position?: { coordinates?: number[] | null } | null
   } | null
   keywords?: Array<{ '@id'?: string | null }> | null
   audience?: Array<{ '@id'?: string | null }> | null
@@ -179,6 +180,26 @@ export interface ImportedEventFields {
   imageUrl: string | null
   startAt: Date
   endAt: Date | null
+  latitude: number | null
+  longitude: number | null
+}
+
+/** Latitude and longitude of a GeoJSON point inside Finland and nearby, or
+ * nulls. */
+export function pointInFinland(
+  lng: unknown,
+  lat: unknown,
+): { latitude: number | null; longitude: number | null } {
+  const latitude = Number(lat)
+  const longitude = Number(lng)
+  return Number.isFinite(latitude) &&
+    Number.isFinite(longitude) &&
+    latitude > 59 &&
+    latitude < 71 &&
+    longitude > 19 &&
+    longitude < 32
+    ? { latitude, longitude }
+    : { latitude: null, longitude: null }
 }
 
 /** Espoo's API names the municipality ("Espoon kaupunki") instead of the town. */
@@ -223,6 +244,10 @@ export function toImportedEvent(
     imageUrl: event.images?.find((image) => image.url)?.url ?? null,
     startAt,
     endAt: endAt && !Number.isNaN(endAt.getTime()) ? endAt : null,
+    ...pointInFinland(
+      event.location?.position?.coordinates?.[0],
+      event.location?.position?.coordinates?.[1],
+    ),
   }
 }
 
@@ -291,6 +316,7 @@ interface KnownRow {
   endAt: Date | null
   place: string | null
   location: string | null
+  latitude?: number | null
   description?: string | null
   /** Set on a listing that was live; a draft that has one was hidden by the
    * board and is never published again by the import. */
@@ -340,7 +366,8 @@ async function refreshKnownRow(
     sameInstant(fields.startAt, row.startAt) &&
     sameInstant(endAt, row.endAt) &&
     fields.place === row.place &&
-    fields.location === row.location
+    fields.location === row.location &&
+    (fields.latitude === null || fields.latitude === row.latitude)
   ) {
     return 'unchanged'
   }
@@ -351,6 +378,9 @@ async function refreshKnownRow(
       endAt,
       place: fields.place,
       location: fields.location,
+      ...(fields.latitude === null
+        ? {}
+        : { latitude: fields.latitude, longitude: fields.longitude }),
     },
   })
   return 'updated'
@@ -637,6 +667,7 @@ export async function processImportHelsinkiMusicEventsJob(
       endAt: true,
       place: true,
       location: true,
+      latitude: true,
       description: true,
       publishedAt: true,
     },

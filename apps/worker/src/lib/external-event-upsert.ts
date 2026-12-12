@@ -13,6 +13,8 @@ export interface ExternalEventFields {
   imageUrl: string | null
   startAt: Date
   endAt: Date | null
+  latitude?: number | null
+  longitude?: number | null
 }
 
 export interface ExternalEvent {
@@ -82,6 +84,9 @@ export async function upsertExternalEvents(
           location: fields.location,
           ticketUrl: fields.ticketUrl,
           imageUrl: fields.imageUrl,
+          ...(fields.latitude == null
+            ? {}
+            : { latitude: fields.latitude, longitude: fields.longitude }),
         },
       })
       result.updated++

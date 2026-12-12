@@ -17,7 +17,16 @@ export type ArtistEventRow = {
   endAt: Date | null
   timezone: string | null
   visibility: 'PUBLIC' | 'FANS'
-  venue?: { id: string; slug: string; name: string; city: string } | null
+  venue?: {
+    id: string
+    slug: string
+    name: string
+    city: string
+    latitude?: number | null
+    longitude?: number | null
+  } | null
+  latitude?: number | null
+  longitude?: number | null
   status: 'DRAFT' | 'PUBLISHED' | 'CANCELLED'
   publishedAt: Date | null
   externalSource?: string | null
@@ -36,7 +45,9 @@ export type ArtistEventParticipantRow = {
 
 // What every event read selects for its participants.
 export const participantInclude = {
-  venue: { select: { id: true, slug: true, name: true, city: true } },
+  venue: {
+    select: { id: true, slug: true, name: true, city: true, latitude: true, longitude: true },
+  },
   participants: {
     orderBy: { createdAt: 'asc' as const },
     select: {
@@ -52,6 +63,20 @@ export const participantInclude = {
       },
     },
   },
+}
+
+/** Where to pin an event on the map: its own coordinates, else its venue's. */
+export function eventPosition(
+  event: Pick<ArtistEventRow, 'latitude' | 'longitude' | 'venue'>,
+): { lat: number; lng: number } | null {
+  if (event.latitude != null && event.longitude != null) {
+    return { lat: event.latitude, lng: event.longitude }
+  }
+  const venue = event.venue
+  if (venue?.latitude != null && venue.longitude != null) {
+    return { lat: venue.latitude, lng: venue.longitude }
+  }
+  return null
 }
 
 export function serializeArtistEvent(
@@ -81,7 +106,15 @@ export function serializeArtistEvent(
     startAt: event.startAt.toISOString(),
     endAt: event.endAt ? event.endAt.toISOString() : null,
     timezone: event.timezone,
-    venue: event.venue ?? null,
+    venue: event.venue
+      ? {
+          id: event.venue.id,
+          slug: event.venue.slug,
+          name: event.venue.name,
+          city: event.venue.city,
+        }
+      : null,
+    position: eventPosition(event),
     visibility: event.visibility,
     status: event.status,
     publishedAt: event.publishedAt ? event.publishedAt.toISOString() : null,
