@@ -9,6 +9,34 @@ export const ARTIST_NAME_CLAIMED = {
     'That artist name belongs to another Tahti artist. Credit them under Credits with their profile instead.',
 } as const
 
+/** The username of an older account that already goes by `userId`'s display
+ * name (as username or display name). Releases go to stores under the
+ * display name, so the newer account can't deliver under it. */
+export async function distributionNameTakenBy(
+  prisma: PrismaClient,
+  userId: string,
+): Promise<string | null> {
+  const owner = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { displayName: true, createdAt: true },
+  })
+  const name = owner?.displayName?.trim().replace(/\s+/g, ' ')
+  if (!owner || !name || name.length < 2) return null
+  const other = await prisma.user.findFirst({
+    where: {
+      id: { not: userId },
+      deletedAt: null,
+      createdAt: { lt: owner.createdAt },
+      OR: [
+        { username: { equals: name, mode: 'insensitive' } },
+        { displayName: { equals: name, mode: 'insensitive' } },
+      ],
+    },
+    select: { username: true },
+  })
+  return other?.username ?? null
+}
+
 /** The username of another account whose username or display name is
  * exactly `artistName` (case and spacing ignored), unless that account is
  * credited on the track by profile. Null when the name is free to use. */

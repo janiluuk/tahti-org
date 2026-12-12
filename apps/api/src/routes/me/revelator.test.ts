@@ -101,4 +101,27 @@ describe('M7 — Revelator submit routes', () => {
     })
     expect(res.statusCode).toBe(409)
   })
+
+  it('refuses delivery under a name an older Tahti account already uses', async () => {
+    const original = await createTestArtist(prisma, {
+      email: `${PREFIX}original@example.com`,
+      username: 'revelator-original',
+      displayName: 'Echo Valley',
+    })
+    await prisma.user.update({
+      where: { id: original.id },
+      data: { createdAt: new Date('2020-01-01T00:00:00Z') },
+    })
+    await prisma.user.update({
+      where: { username: 'revelator-artist' },
+      data: { displayName: 'echo  valley' },
+    })
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/me/releases/${releaseId}/revelator/submit`,
+      headers: { cookie },
+    })
+    expect(res.statusCode).toBe(409)
+    expect(res.json().error).toMatch(/already goes by your artist name/)
+  })
 })

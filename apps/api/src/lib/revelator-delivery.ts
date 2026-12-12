@@ -13,6 +13,7 @@ import {
   type RevelatorExportWebhookBody,
   type RevelatorStatus,
 } from '@tahti/shared'
+import { distributionNameTakenBy } from './artist-name-claim.js'
 import { releaseCatalogSelect } from './release-catalog.js'
 import { mediaQueue } from './queue.js'
 
@@ -139,6 +140,15 @@ export async function submitRevelatorRelease(
       ok: false,
       status: 400,
       error: 'Add a UPC or ISRC on every track before DSP submit',
+    }
+  }
+
+  if (await distributionNameTakenBy(prisma, userId)) {
+    return {
+      ok: false,
+      status: 409,
+      error:
+        'Another Tahti artist already goes by your artist name. Ask the board through Help → Support before sending releases to stores under it.',
     }
   }
 
