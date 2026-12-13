@@ -100,6 +100,10 @@ export function soundVersionFailedNotice(version: {
     outcome: 'failed',
     title: `Version ${version.versionNumber} of "${version.sound.title}" could not be processed`,
     body: 'The track keeps playing its current version. Upload the new one again.',
+    fi: {
+      title: `Kappaleen "${version.sound.title}" versiota ${version.versionNumber} ei voitu käsitellä`,
+      body: 'Kappale soittaa yhä nykyistä versiotaan. Lataa uusi versio uudelleen.',
+    },
     url: `/studio/sounds/${version.sound.id}`,
   }
 }

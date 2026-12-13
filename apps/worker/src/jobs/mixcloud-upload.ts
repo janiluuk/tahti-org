@@ -62,6 +62,7 @@ export async function processMixcloudUploadJob(job: Job): Promise<void> {
       userId: upload.userId,
       outcome: 'done',
       title: `"${upload.sound.title}" is on Mixcloud`,
+      fi: { title: `"${upload.sound.title}" on nyt Mixcloudissa` },
       url: `/studio/sounds/${upload.soundId}`,
     })
   } catch (err) {
@@ -78,6 +79,10 @@ export async function processMixcloudUploadJob(job: Job): Promise<void> {
         outcome: 'failed',
         title: `"${upload.sound.title}" could not be uploaded to Mixcloud`,
         body: 'Open the track in Studio and try again.',
+        fi: {
+          title: `Kappaletta "${upload.sound.title}" ei voitu ladata Mixcloudiin`,
+          body: 'Avaa kappale Studiossa ja yritä uudelleen.',
+        },
         url: `/studio/sounds/${upload.soundId}`,
       })
     }

@@ -72,6 +72,12 @@ export function recordingSavedNotice(sound: {
       ? `Your broadcast "${sound.title}" is now a track`
       : `Your broadcast "${sound.title}" is saved as a draft`,
     body: sound.isPublic ? null : 'Publish it from Studio when it is ready.',
+    fi: {
+      title: sound.isPublic
+        ? `Lähetyksesi "${sound.title}" on nyt kappale`
+        : `Lähetyksesi "${sound.title}" on tallennettu luonnokseksi`,
+      body: sound.isPublic ? null : 'Julkaise se Studiossa, kun se on valmis.',
+    },
     url: `/studio/sounds/${sound.id}`,
   }
 }
@@ -240,6 +246,10 @@ export async function processSoundBroadcastJob(job: Job): Promise<void> {
         outcome: 'failed',
         title: 'Your broadcast recording could not be saved as a track',
         body: 'Ask the board through Help → Support; the recording itself is kept.',
+        fi: {
+          title: 'Lähetystallennettasi ei voitu tallentaa kappaleeksi',
+          body: 'Kysy hallitukselta kohdasta Ohje → Tuki; itse tallenne säilyy.',
+        },
         url: '/studio/recordings',
       })
     }

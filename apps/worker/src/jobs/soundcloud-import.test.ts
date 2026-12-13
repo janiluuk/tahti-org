@@ -44,12 +44,15 @@ describe('processSoundcloudImportJob failure notice', () => {
     await expect(processSoundcloudImportJob(job(0))).rejects.toThrow()
     expect(notifyJobOutcome).not.toHaveBeenCalled()
     await expect(processSoundcloudImportJob(job(1))).rejects.toThrow()
-    expect(notifyJobOutcome).toHaveBeenCalledWith(prismaMock, {
-      userId: 'u1',
-      outcome: 'failed',
-      title: 'A track could not be imported from SoundCloud',
-      body: 'See why on Upload, then try the import again.',
-      url: '/studio/upload',
-    })
+    expect(notifyJobOutcome).toHaveBeenCalledWith(
+      prismaMock,
+      expect.objectContaining({
+        userId: 'u1',
+        outcome: 'failed',
+        title: 'A track could not be imported from SoundCloud',
+        body: 'See why on Upload, then try the import again.',
+        url: '/studio/upload',
+      }),
+    )
   })
 })

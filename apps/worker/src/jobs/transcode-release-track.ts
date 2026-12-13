@@ -74,6 +74,10 @@ export function releaseTrackFailedNotice(track: {
     outcome: 'failed',
     title: `"${track.title}" could not be processed`,
     body: 'Upload the audio for this release track again.',
+    fi: {
+      title: `Kappaletta "${track.title}" ei voitu käsitellä`,
+      body: 'Lataa tämän julkaisukappaleen ääni uudelleen.',
+    },
     url: `/studio/releases/${track.releaseId}`,
   }
 }
@@ -92,6 +96,12 @@ export function fingerprintMatchNotice(
     body: known
       ? `AcoustID knows it as ${known}. If that isn't yours, check the rights before you distribute the release.`
       : "If that isn't your own recording, check the rights before you distribute the release.",
+    fi: {
+      title: `"${track.title}" vastaa jo julkaistua äänitettä`,
+      body: known
+        ? `AcoustID tuntee sen nimellä ${known}. Jos se ei ole sinun, tarkista oikeudet ennen kuin jakelet julkaisun.`
+        : 'Jos se ei ole oma äänitteesi, tarkista oikeudet ennen kuin jakelet julkaisun.',
+    },
     url: `/studio/releases/${track.releaseId}`,
   }
 }

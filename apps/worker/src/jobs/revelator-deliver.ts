@@ -59,6 +59,10 @@ export async function processRevelatorDeliverJob(job: Job): Promise<void> {
       outcome: 'done',
       title: `"${release.title}" was sent for distribution`,
       body: 'Stores take a few days to a few weeks to list it.',
+      fi: {
+        title: `"${release.title}" lähetettiin jakeluun`,
+        body: 'Kaupoilla kestää muutamasta päivästä muutamaan viikkoon listata se.',
+      },
       url: `/studio/releases/${release.id}`,
     })
   } catch (err) {
@@ -74,6 +78,10 @@ export async function processRevelatorDeliverJob(job: Job): Promise<void> {
         outcome: 'failed',
         title: `"${release.title}" could not be sent for distribution`,
         body: 'Check the release details in Studio and send it again, or ask the board through Help → Support.',
+        fi: {
+          title: `Julkaisua "${release.title}" ei voitu lähettää jakeluun`,
+          body: 'Tarkista julkaisun tiedot Studiossa ja lähetä se uudelleen, tai kysy hallitukselta kohdasta Ohje → Tuki.',
+        },
         url: `/studio/releases/${release.id}`,
       })
     }

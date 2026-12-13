@@ -11,7 +11,7 @@ describe('releaseTrackFailedNotice', () => {
   it('tells the release owner and links to the release', () => {
     expect(
       releaseTrackFailedNotice({ title: 'Side A', releaseId: 'rel-1', release: { userId: 'u1' } }),
-    ).toEqual({
+    ).toMatchObject({
       userId: 'u1',
       outcome: 'failed',
       title: '"Side A" could not be processed',

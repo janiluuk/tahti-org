@@ -3,12 +3,15 @@
 
 import type { PrismaClient } from '@prisma/client'
 import { availableUserWhere } from './available-user.js'
+import { resolveNotificationLocale } from './notification-copy.js'
 
 export type JobOutcome = {
   userId: string
   outcome: 'done' | 'failed'
   title: string
   body?: string | null
+  /** Finnish copy, used when the owner's `uiLocale` is Finnish. */
+  fi?: { title: string; body?: string | null }
   url: string
 }
 
@@ -21,15 +24,19 @@ export async function notifyJobOutcome(prisma: PrismaClient, job: JobOutcome): P
   try {
     const user = await prisma.user.findFirst({
       where: { id: job.userId, ...availableUserWhere },
-      select: { id: true, notifyStudioJobsInApp: true },
+      select: { id: true, notifyStudioJobsInApp: true, uiLocale: true },
     })
     if (!user?.notifyStudioJobsInApp) return
+    const copy =
+      job.fi && resolveNotificationLocale(user.uiLocale) === 'fi'
+        ? { title: job.fi.title, body: job.fi.body ?? null }
+        : { title: job.title, body: job.body ?? null }
     await prisma.notification.create({
       data: {
         userId: user.id,
         type: job.outcome === 'done' ? 'BACKGROUND_JOB_DONE' : 'BACKGROUND_JOB_FAILED',
-        title: job.title.slice(0, 200),
-        body: job.body?.slice(0, 500) ?? null,
+        title: copy.title.slice(0, 200),
+        body: copy.body?.slice(0, 500) ?? null,
         url: job.url,
       },
     })

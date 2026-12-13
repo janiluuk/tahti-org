@@ -178,6 +178,12 @@ export async function processCloudImportGoogleDriveJob(job: Job): Promise<void> 
           ? `"${importJob.fileName}" could not be imported from Google Drive`
           : 'A track could not be imported from Google Drive',
         body: 'See why on Upload, then try the import again.',
+        fi: {
+          title: importJob.fileName
+            ? `Tiedostoa "${importJob.fileName}" ei voitu tuoda palvelusta Google Drive`
+            : 'Kappaletta ei voitu tuoda palvelusta Google Drive',
+          body: 'Katso syy kohdasta Lataa ja yritä tuontia uudelleen.',
+        },
         url: '/studio/upload',
       })
     }

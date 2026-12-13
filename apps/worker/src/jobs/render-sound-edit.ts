@@ -257,6 +257,7 @@ export function renderOutcomeNotice(
         userId: sound.channel.userId,
         outcome,
         title: `Your edit of "${sound.title}" is ready`,
+        fi: { title: `Muokkauksesi kappaleesta "${sound.title}" on valmis` },
         url: `/studio/sounds/${sound.id}`,
       }
     : {
@@ -264,6 +265,10 @@ export function renderOutcomeNotice(
         outcome,
         title: `Your edit of "${sound.title}" could not be rendered`,
         body: 'The track is unchanged. Open the editor and render it again.',
+        fi: {
+          title: `Muokkaustasi kappaleesta "${sound.title}" ei voitu renderöidä`,
+          body: 'Kappale on ennallaan. Avaa editori ja renderöi se uudelleen.',
+        },
         url: `/studio/sounds/${sound.id}/editor`,
       }
 }

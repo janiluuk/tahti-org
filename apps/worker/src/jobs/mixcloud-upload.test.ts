@@ -40,12 +40,15 @@ describe('processMixcloudUploadJob notices', () => {
       url: 'https://mixcloud.com/dj/friday/',
     })
     await processMixcloudUploadJob(job())
-    expect(notifyJobOutcome).toHaveBeenCalledWith(prismaMock, {
-      userId: 'u1',
-      outcome: 'done',
-      title: '"Friday set" is on Mixcloud',
-      url: '/studio/sounds/s1',
-    })
+    expect(notifyJobOutcome).toHaveBeenCalledWith(
+      prismaMock,
+      expect.objectContaining({
+        userId: 'u1',
+        outcome: 'done',
+        title: '"Friday set" is on Mixcloud',
+        url: '/studio/sounds/s1',
+      }),
+    )
   })
 
   it('tells the artist when the final attempt fails', async () => {

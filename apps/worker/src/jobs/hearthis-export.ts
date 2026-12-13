@@ -66,6 +66,7 @@ export async function processHearthisExportJob(job: Job): Promise<void> {
       userId: item.channel.userId,
       outcome: 'done',
       title: `"${item.title}" is on hearthis.at`,
+      fi: { title: `"${item.title}" on nyt hearthis.at-palvelussa` },
       url: `/studio/sounds/${soundId}`,
     })
   } catch (err) {
@@ -82,6 +83,13 @@ export async function processHearthisExportJob(job: Job): Promise<void> {
           err instanceof HearthisPremiumRequiredError
             ? 'hearthis.at needs a Premium account for uploads; check yours, then try again.'
             : 'Open the track in Studio and try again.',
+        fi: {
+          title: `Kappaletta "${item.title}" ei voitu lähettää hearthis.at-palveluun`,
+          body:
+            err instanceof HearthisPremiumRequiredError
+              ? 'hearthis.at vaatii latauksiin Premium-tilin; tarkista omasi ja yritä uudelleen.'
+              : 'Avaa kappale Studiossa ja yritä uudelleen.',
+        },
         url: `/studio/sounds/${soundId}`,
       })
     }
