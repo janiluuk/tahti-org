@@ -130,6 +130,21 @@ describe('motion notifications', () => {
     expect(rows[0]!.actorUserId).toBe(boardId)
   })
 
+  it('writes to a member in their own language', async () => {
+    await prisma.user.update({ where: { id: memberId }, data: { uiLocale: 'fi' } })
+    try {
+      const id = await draftMotion('Arkisto auki sunnuntaisin')
+      await setState(id, 'OPEN')
+      const [row] = await prisma.notification.findMany({
+        where: { userId: memberId, type: 'MOTION_OPENED', url: `/governance/motions/${id}` },
+      })
+      expect(row?.title).toBe('Esitys on avattu äänestykseen')
+      expect(row?.body).toBe('"Arkisto auki sunnuntaisin" on avoinna 4.3.2031 asti.')
+    } finally {
+      await prisma.user.update({ where: { id: memberId }, data: { uiLocale: null } })
+    }
+  })
+
   it('tells the other members the tally when a motion closes', async () => {
     const id = await draftMotion('Keep the night rotation')
     await setState(id, 'OPEN')

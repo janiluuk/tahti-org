@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { PrismaClient } from '@tahti/db'
-import { membersToNotify } from './motion-notifications.js'
+import { governanceNoticeCopy } from '@tahti/shared'
+import { notificationLocales } from './notification-locales.js'
+import { localizedGovernanceRows, membersToNotify } from './motion-notifications.js'
 
 /**
  * Tells every member that a board election takes nominations. A member could
@@ -16,18 +18,17 @@ export async function notifyMembersOfElectionOpened(
 ): Promise<number> {
   const ids = await membersToNotify(prisma, actorUserId)
   if (ids.length === 0) return 0
-  const until = election.nominationsCloseAt
-    ? ` until ${election.nominationsCloseAt.toISOString().slice(0, 10)}`
-    : ''
   await prisma.notification.createMany({
-    data: ids.map((userId) => ({
-      userId,
-      type: 'ELECTION_OPENED' as const,
-      actorUserId,
-      title: 'A board election takes nominations',
-      body: `You can stand in "${election.title}"${until}.`,
-      url: '/governance/elections',
-    })),
+    data: await localizedGovernanceRows(
+      prisma,
+      ids,
+      {
+        kind: 'election-opened',
+        title: election.title,
+        nominationsCloseAt: election.nominationsCloseAt,
+      },
+      { type: 'ELECTION_OPENED' as const, actorUserId, url: '/governance/elections' },
+    ),
   })
   return ids.length
 }
@@ -48,15 +49,20 @@ export async function notifyCandidatesOfElectionResult(
       candidate.userId !== null && candidate.withdrawnAt === null,
   )
   if (standing.length === 0) return 0
+  const localeOf = await notificationLocales(
+    prisma,
+    standing.map((candidate) => candidate.userId),
+  )
   await prisma.notification.createMany({
     data: standing.map((candidate) => ({
       userId: candidate.userId,
       type: 'ELECTION_RESULT' as const,
       actorUserId,
-      title: candidate.elected ? 'You were elected' : 'An election you stood in is decided',
-      body: candidate.elected
-        ? `The meeting elected you in "${election.title}".`
-        : `The result of "${election.title}" is recorded.`,
+      ...governanceNoticeCopy(localeOf(candidate.userId), {
+        kind: 'election-result',
+        title: election.title,
+        elected: candidate.elected,
+      }),
       url: '/governance/elections',
     })),
   })

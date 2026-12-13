@@ -3,6 +3,23 @@
 
 import type { PrismaClient } from '@tahti/db'
 import { availableUserWhere } from '@tahti/db'
+import { governanceNoticeCopy, type GovernanceNotice } from '@tahti/shared'
+import { notificationLocales } from './notification-locales.js'
+
+/** The notification rows for `ids`, each in its member's language. */
+export async function localizedGovernanceRows<T extends string>(
+  prisma: PrismaClient,
+  ids: string[],
+  notice: GovernanceNotice,
+  row: { type: T; actorUserId: string; url: string },
+) {
+  const localeOf = await notificationLocales(prisma, ids)
+  return ids.map((userId) => ({
+    userId,
+    ...row,
+    ...governanceNoticeCopy(localeOf(userId), notice),
+  }))
+}
 
 /** Members who can still read a notification, without the board member who
  * made the change (they already know). */
@@ -30,14 +47,12 @@ export async function notifyMembersOfMotionOpened(
   const ids = await membersToNotify(prisma, actorUserId)
   if (ids.length === 0) return 0
   await prisma.notification.createMany({
-    data: ids.map((userId) => ({
-      userId,
-      type: 'MOTION_OPENED' as const,
-      actorUserId,
-      title: 'A motion is open for voting',
-      body: `"${motion.title}" is open until ${motion.closeAt.toISOString().slice(0, 10)}.`,
-      url: `/governance/motions/${motion.id}`,
-    })),
+    data: await localizedGovernanceRows(
+      prisma,
+      ids,
+      { kind: 'motion-opened', title: motion.title, closeAt: motion.closeAt },
+      { type: 'MOTION_OPENED' as const, actorUserId, url: `/governance/motions/${motion.id}` },
+    ),
   })
   return ids.length
 }
@@ -62,14 +77,18 @@ export async function notifyMembersOfMotionResult(
   const tally = { YES: 0, NO: 0, ABSTAIN: 0 }
   for (const row of votes) tally[row.choice] = row._count._all
   await prisma.notification.createMany({
-    data: ids.map((userId) => ({
-      userId,
-      type: 'MOTION_RESULT' as const,
-      actorUserId,
-      title: 'Voting closed on a motion',
-      body: `"${motion.title}": ${tally.YES} yes, ${tally.NO} no, ${tally.ABSTAIN} abstained.`,
-      url: `/governance/motions/${motion.id}`,
-    })),
+    data: await localizedGovernanceRows(
+      prisma,
+      ids,
+      {
+        kind: 'motion-result',
+        title: motion.title,
+        yes: tally.YES,
+        no: tally.NO,
+        abstain: tally.ABSTAIN,
+      },
+      { type: 'MOTION_RESULT' as const, actorUserId, url: `/governance/motions/${motion.id}` },
+    ),
   })
   return ids.length
 }
@@ -89,15 +108,13 @@ export async function notifyProposerOfSecond(
     select: { id: true },
   })
   if (!proposer || proposer.id === actorUserId) return false
-  await prisma.notification.create({
-    data: {
-      userId: proposer.id,
-      type: 'MOTION_SECONDED',
-      actorUserId,
-      title: 'Your motion was seconded',
-      body: `A member seconded "${motion.title}".`,
-      url: `/governance/motions/${motion.id}`,
-    },
+  await prisma.notification.createMany({
+    data: await localizedGovernanceRows(
+      prisma,
+      [proposer.id],
+      { kind: 'motion-seconded', title: motion.title },
+      { type: 'MOTION_SECONDED' as const, actorUserId, url: `/governance/motions/${motion.id}` },
+    ),
   })
   return true
 }
@@ -119,15 +136,13 @@ export async function notifyProposerOfComment(
     select: { id: true },
   })
   if (!proposer) return false
-  await prisma.notification.create({
-    data: {
-      userId: proposer.id,
-      type: 'MOTION_COMMENT',
-      actorUserId,
-      title: 'New comment on your motion',
-      body: `A member commented on "${motion.title}".`,
-      url: `/governance/motions/${motion.id}`,
-    },
+  await prisma.notification.createMany({
+    data: await localizedGovernanceRows(
+      prisma,
+      [proposer.id],
+      { kind: 'motion-comment', title: motion.title },
+      { type: 'MOTION_COMMENT' as const, actorUserId, url: `/governance/motions/${motion.id}` },
+    ),
   })
   return true
 }
@@ -145,14 +160,16 @@ export async function notifyMembersOfMotionCirculated(
   const ids = await membersToNotify(prisma, actorUserId)
   if (ids.length === 0) return 0
   await prisma.notification.createMany({
-    data: ids.map((userId) => ({
-      userId,
-      type: 'MOTION_CIRCULATED' as const,
-      actorUserId,
-      title: 'A motion draft is looking for support',
-      body: `Read "${motion.title}" and second it if it should go to a vote.`,
-      url: `/governance/motions/${motion.id}`,
-    })),
+    data: await localizedGovernanceRows(
+      prisma,
+      ids,
+      { kind: 'motion-circulated', title: motion.title },
+      {
+        type: 'MOTION_CIRCULATED' as const,
+        actorUserId,
+        url: `/governance/motions/${motion.id}`,
+      },
+    ),
   })
   return ids.length
 }
