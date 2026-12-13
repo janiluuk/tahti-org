@@ -4,7 +4,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { Job } from 'bullmq'
 
-const { prismaMock, fetchNowPlaying } = vi.hoisted(() => ({
+const { prismaMock, fetchNowPlaying, recordInternetRadioPlay } = vi.hoisted(() => ({
+  recordInternetRadioPlay: vi.fn(async () => true),
   prismaMock: {
     internetRadioStation: {
       findMany: vi.fn(),
@@ -14,7 +15,7 @@ const { prismaMock, fetchNowPlaying } = vi.hoisted(() => ({
   fetchNowPlaying: vi.fn(),
 }))
 
-vi.mock('@tahti/db', () => ({ prisma: prismaMock }))
+vi.mock('@tahti/db', () => ({ prisma: prismaMock, recordInternetRadioPlay }))
 vi.mock('../lib/internet-radio-now-playing.js', () => ({
   fetchNowPlaying,
   parserForUrl: (url: string) => (url.includes('radiohelsinki.fi') ? () => null : null),
@@ -82,5 +83,18 @@ describe('processInternetRadioNowPlayingSyncJob', () => {
         currentProgramArtist: null,
       }),
     })
+  })
+
+  it('remembers what each parsed station played, for its history', async () => {
+    prismaMock.internetRadioStation.findMany.mockResolvedValue([
+      { id: 'a', programmingUrl: 'https://www.radiohelsinki.fi/ohjelmakartta/' },
+    ])
+    fetchNowPlaying.mockResolvedValue({ title: 'CADIA', artist: 'Mew' })
+    await processInternetRadioNowPlayingSyncJob(jobStub())
+    expect(recordInternetRadioPlay).toHaveBeenCalledWith(
+      prismaMock,
+      'https://www.radiohelsinki.fi/ohjelmakartta/',
+      { title: 'CADIA', artist: 'Mew' },
+    )
   })
 })

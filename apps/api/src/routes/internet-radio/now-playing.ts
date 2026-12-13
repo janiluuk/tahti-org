@@ -5,16 +5,19 @@ import type { FastifyPluginAsync } from 'fastify'
 import { createHash } from 'node:crypto'
 import {
   InternetRadioNowPlayingQuerySchema,
+  InternetRadioHistorySchema,
   InternetRadioNowPlayingSchema,
   fetchNowPlaying,
   openApiResponse,
   parserForUrl,
 } from '@tahti/shared'
+import { recordInternetRadioPlay } from '@tahti/db'
 import { getCachedJson } from '../../lib/json-cache.js'
 
 // One fetch per station per 20 seconds, however many listeners ask — the
 // same cadence Radio Helsinki's own player polls its feed at.
 const CACHE_SECONDS = 20
+const HISTORY_LIMIT = 30
 
 const internetRadioNowPlayingRoute: FastifyPluginAsync = async (fastify) => {
   // Public (no auth) — what a catalog station is playing, read from the
@@ -43,10 +46,47 @@ const internetRadioNowPlayingRoute: FastifyPluginAsync = async (fastify) => {
       const nowPlaying = await getCachedJson(
         `internet-radio:now-playing:${key}`,
         CACHE_SECONDS,
-        async () => (await fetchNowPlaying(url)) ?? { title: null, artist: null },
+        async () => {
+          const fresh = (await fetchNowPlaying(url)) ?? { title: null, artist: null }
+          await recordInternetRadioPlay(fastify.prisma, url, fresh).catch(() => false)
+          return fresh
+        },
       )
       reply.header('Cache-Control', `public, max-age=${CACHE_SECONDS}`)
       return reply.send(nowPlaying)
+    },
+  )
+
+  // Public — what a station's programme page reported over the last week,
+  // newest first. Same parsable-host rule as now-playing.
+  fastify.get(
+    '/api/v1/internet-radio/history',
+    {
+      schema: {
+        tags: ['internet-radio'],
+        description: 'Recently played tracks of a radio station, from its programme page',
+        response: openApiResponse(InternetRadioHistorySchema, 'InternetRadioHistory'),
+      },
+    },
+    async (request, reply) => {
+      const parsed = InternetRadioNowPlayingQuerySchema.safeParse(request.query)
+      if (!parsed.success) {
+        return reply.status(400).send({ error: 'A station programme url is required' })
+      }
+      const { url } = parsed.data
+      if (!url.startsWith('https://') || !parserForUrl(url)) {
+        return reply.status(404).send({ error: 'No history for this station' })
+      }
+      const rows = await fastify.prisma.internetRadioPlay.findMany({
+        where: { programmingUrl: url },
+        orderBy: { playedAt: 'desc' },
+        take: HISTORY_LIMIT,
+        select: { title: true, artist: true, playedAt: true },
+      })
+      reply.header('Cache-Control', `public, max-age=${CACHE_SECONDS}`)
+      return reply.send({
+        plays: rows.map((row) => ({ ...row, playedAt: row.playedAt.toISOString() })),
+      })
     },
   )
 }

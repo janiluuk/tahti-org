@@ -4,6 +4,7 @@
 import { mkdir, readdir, stat, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { PrismaClient } from '@tahti/db'
+import { activeRadioShow, radioShowPlaybackRows, type ActiveRadioShow } from '@tahti/db'
 import {
   soundPlaybackKey,
   buildFallbackPlaybackRows,
@@ -133,13 +134,20 @@ export async function syncChannelSoundFallbackCache(
   const isTahtiRadio = channel.slug === TAHTI_RADIO_SLUG
   let baseRows: FallbackPlaybackRow[] = []
   let playlistOrderStable = false
+  let show: ActiveRadioShow | null = null
+  let showRows: FallbackPlaybackRow[] = []
 
   if (channel.fallbackEnabled || isTahtiRadio) {
     // Prefer curated rotation (Tahti Selects / Radio) — same order as the remote
     // fallback.m3u endpoint. Without this, always-on system channels stay silent
     // because they have CuratedRotationItem rows but zero isFallback sound items.
-    const curated = await curatedPlaybackRows(prisma, channelId)
-    if (curated.length > 0) {
+    show = isTahtiRadio ? await activeRadioShow(prisma, channelId) : null
+    showRows = show ? await radioShowPlaybackRows(prisma, show) : []
+    const curated = showRows.length > 0 ? [] : await curatedPlaybackRows(prisma, channelId)
+    if (showRows.length > 0) {
+      baseRows = showRows
+      playlistOrderStable = true
+    } else if (curated.length > 0) {
       baseRows = curated
       playlistOrderStable = true
     } else {
@@ -194,8 +202,14 @@ export async function syncChannelSoundFallbackCache(
   })
 
   let seekOffsetSec: number | undefined
-  if (broadcast && broadcast.wentLiveAt == null && baseRows.length > 0 && playlistOrderStable) {
-    const synced = applyFallbackRotationSync(baseRows, broadcast.startedAt.getTime(), Date.now())
+  const syncFrom = show && showRows.length > 0 ? show.startedAt : broadcast?.startedAt
+  if (
+    syncFrom &&
+    (showRows.length > 0 || broadcast?.wentLiveAt == null) &&
+    baseRows.length > 0 &&
+    playlistOrderStable
+  ) {
+    const synced = applyFallbackRotationSync(baseRows, syncFrom.getTime(), Date.now())
     baseRows = synced.rows
     seekOffsetSec = synced.position?.offsetSec
   }
