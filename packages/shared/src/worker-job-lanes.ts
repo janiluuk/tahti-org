@@ -53,6 +53,7 @@ export const WORKER_JOB_LANES = {
     'import-helsinki-music-events',
   ],
   light: [
+    'playable-audio-audit',
     'newsletter-dispatch',
     'monthly-ledger-rollup',
     'light-minute-tick',

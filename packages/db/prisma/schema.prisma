@@ -1203,42 +1203,42 @@ enum ArtistEventStatus {
 }
 
 model ArtistEvent {
-  id          String                @id @default(cuid())
-  userId      String
-  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title       String
-  description String?
-  place       String
-  location    String
+  id                 String                @id @default(cuid())
+  userId             String
+  user               User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title              String
+  description        String?
+  place              String
+  location           String
   /// Where the event happens, from its source or geocoded at import; the
   /// map falls back to the venue, then the town.
   /// Who plays: [{ name, url, username }], username set when the name is
   /// exactly one Tahti artist.
-  lineup      Json?
-  latitude    Float?
-  longitude   Float?
-  eventUrl    String?
-  ticketUrl   String?
+  lineup             Json?
+  latitude           Float?
+  longitude          Float?
+  eventUrl           String?
+  ticketUrl          String?
   /// Ticket sale state from the seller (imports only): ON_SALE, SOLD_OUT or NOT_YET.
-  ticketStatus        String?
+  ticketStatus       String?
   /// When ticket sales open, for NOT_YET.
-  ticketSaleStartsAt  DateTime?
+  ticketSaleStartsAt DateTime?
   /// Price text from the source (e.g. "22 €", "10/5€") when not free.
-  priceText           String?
+  priceText          String?
   /// Explicit free-entry flag from the source (Linked Events is_free, Biletti freeEvent).
-  isFree              Boolean?
-  imageUrl    String?
+  isFree             Boolean?
+  imageUrl           String?
   // Ordered [{ url, caption }]; read through parseArtistEventGallery (@tahti/shared).
-  gallery     Json                  @default("[]")
-  startAt     DateTime
-  endAt       DateTime?
-  timezone    String?
-  venueId     String?
-  venue       Venue?                @relation(fields: [venueId], references: [id], onDelete: SetNull)
-  visibility  ArtistEventVisibility @default(PUBLIC)
-  status      ArtistEventStatus     @default(PUBLISHED)
-  publishedAt DateTime?
-  createdAt   DateTime              @default(now())
+  gallery            Json                  @default("[]")
+  startAt            DateTime
+  endAt              DateTime?
+  timezone           String?
+  venueId            String?
+  venue              Venue?                @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  visibility         ArtistEventVisibility @default(PUBLIC)
+  status             ArtistEventStatus     @default(PUBLISHED)
+  publishedAt        DateTime?
+  createdAt          DateTime              @default(now())
 
   participants ArtistEventParticipant[]
   socialPosts  SocialPost[]
@@ -2504,6 +2504,9 @@ model Sound {
   // Short, user-safe reason shown to the owner when status is ERROR. Never
   // holds raw ffmpeg/storage errors - see apps/worker/src/lib/sound-processing-error.ts.
   processingError      String?
+  // Set when the playback file turned out to be missing from storage; the
+  // track is taken out of play and sent back to the radio audition queue.
+  unplayableAt         DateTime?
   // Set to PENDING (not NOT_NEEDED) by the transcode job itself once it
   // knows the source was lossless — see apps/worker/src/jobs/transcode.ts.
   streamingCopyStatus  StreamingCopyStatus @default(NOT_NEEDED)
@@ -2544,6 +2547,7 @@ model Sound {
   @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([venueId, releasedAt(sort: Desc)])
   @@index([isPublic, status, createdAt(sort: Desc)])
+  @@index([unplayableAt])
   @@schema("channel")
 }
 

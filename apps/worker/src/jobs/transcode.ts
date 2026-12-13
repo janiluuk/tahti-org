@@ -255,6 +255,7 @@ export async function processTranscodeJob(job: Job): Promise<void> {
         data: {
           status: 'READY',
           processingError: null,
+          unplayableAt: null,
           flacKey,
           mp3Key: null,
           // A lossless upload is playable now, off the FLAC — the
@@ -306,6 +307,7 @@ export async function processTranscodeJob(job: Job): Promise<void> {
       data: {
         status: 'READY',
         processingError: null,
+        unplayableAt: null,
         mp3Key,
         durationSec: sourceMeta.duration,
         ...freshPeaksData(peaks, editorPeaks),

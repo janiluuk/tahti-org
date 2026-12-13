@@ -197,6 +197,13 @@ export const WORKER_CRON_JOBS: CronJobSpec[] = [
       'Flag ScheduledLiveShows whose start time passed with no Broadcast, notify the board (5 min past the hour)',
   },
   {
+    name: 'playable-audio-audit',
+    pattern: '23 * * * *',
+    jobId: 'playable-audio-audit-cron',
+    description:
+      'Check every ready track still has its audio file in storage; take missing ones out of play and back to radio audition (hourly at :23)',
+  },
+  {
     name: 'internet-radio-now-playing-sync',
     pattern: '*/10 * * * *',
     jobId: 'internet-radio-now-playing-sync-cron',
