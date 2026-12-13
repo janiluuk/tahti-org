@@ -207,14 +207,18 @@ async function dropMissingFallbackRows(
   rows: FallbackPlaybackRow[],
   trackIds: Set<string>,
 ): Promise<FallbackPlaybackRow[]> {
-  if (rows.length === 0) return rows
+  if (rows.length === 0 || typeof objectExists !== 'function') return rows
   const uniqueKeys = [...new Set(rows.map((r) => r.playbackKey))]
   const availability = new Map<string, boolean | null>()
   let cursor = 0
   const probe = async () => {
     while (cursor < uniqueKeys.length) {
       const key = uniqueKeys[cursor++]!
-      availability.set(key, await objectExists(key))
+      try {
+        availability.set(key, await objectExists(key))
+      } catch {
+        availability.set(key, null)
+      }
     }
   }
   await Promise.all(

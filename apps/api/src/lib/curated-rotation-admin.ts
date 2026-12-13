@@ -98,29 +98,24 @@ export async function browseReadyPublicSoundsForAdmin(prisma: PrismaClient, q?: 
       isPublic: true,
       status: 'READY',
       unplayableAt: null,
-      AND: [
-        { OR: [{ mp3Key: { not: null } }, { flacKey: { not: null } }] },
-        ...(query
-          ? [
+      ...(query
+        ? {
+            OR: [
+              { title: { contains: query, mode: 'insensitive' as const } },
+              { artistName: { contains: query, mode: 'insensitive' as const } },
               {
-                OR: [
-                  { title: { contains: query, mode: 'insensitive' as const } },
-                  { artistName: { contains: query, mode: 'insensitive' as const } },
-                  {
-                    channel: {
-                      user: { username: { contains: query, mode: 'insensitive' as const } },
-                    },
-                  },
-                  {
-                    channel: {
-                      user: { displayName: { contains: query, mode: 'insensitive' as const } },
-                    },
-                  },
-                ],
+                channel: {
+                  user: { username: { contains: query, mode: 'insensitive' as const } },
+                },
               },
-            ]
-          : []),
-      ],
+              {
+                channel: {
+                  user: { displayName: { contains: query, mode: 'insensitive' as const } },
+                },
+              },
+            ],
+          }
+        : {}),
     },
     orderBy: { createdAt: 'desc' },
     take: query ? BROWSE_LIMIT : BROWSE_SCAN,
