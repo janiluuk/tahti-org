@@ -104,6 +104,19 @@ export const InternetRadioNowPlayingSchema = z.object({
 })
 export type InternetRadioNowPlaying = z.infer<typeof InternetRadioNowPlayingSchema>
 
+/** A station's next programmes from its own schedule feed, soonest first. */
+export const InternetRadioComingUpSchema = z.object({
+  programmes: z.array(
+    z.object({
+      title: z.string(),
+      startsAt: z.string(),
+      endsAt: z.string().nullable(),
+      url: z.string().nullable(),
+    }),
+  ),
+})
+export type InternetRadioComingUp = z.infer<typeof InternetRadioComingUpSchema>
+
 export const InternetRadioNowPlayingQuerySchema = z.object({
   url: z.string().url().max(500),
 })

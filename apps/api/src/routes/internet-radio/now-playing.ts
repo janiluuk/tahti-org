@@ -4,10 +4,13 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { createHash } from 'node:crypto'
 import {
+  InternetRadioComingUpSchema,
   InternetRadioNowPlayingQuerySchema,
   InternetRadioHistorySchema,
   InternetRadioNowPlayingSchema,
   fetchNowPlaying,
+  fetchProgrammeGuide,
+  hasProgrammeGuide,
   openApiResponse,
   parserForUrl,
 } from '@tahti/shared'
@@ -18,6 +21,7 @@ import { getCachedJson } from '../../lib/json-cache.js'
 // same cadence Radio Helsinki's own player polls its feed at.
 const CACHE_SECONDS = 20
 const HISTORY_LIMIT = 30
+const GUIDE_CACHE_SECONDS = 300
 
 const internetRadioNowPlayingRoute: FastifyPluginAsync = async (fastify) => {
   // Public (no auth) — what a catalog station is playing, read from the
@@ -86,6 +90,42 @@ const internetRadioNowPlayingRoute: FastifyPluginAsync = async (fastify) => {
       reply.header('Cache-Control', `public, max-age=${CACHE_SECONDS}`)
       return reply.send({
         plays: rows.map((row) => ({ ...row, playedAt: row.playedAt.toISOString() })),
+      })
+    },
+  )
+
+  // Public — the station's next programmes, from its own schedule feed.
+  // Only stations with a known feed answer; the rest get 404.
+  fastify.get(
+    '/api/v1/internet-radio/coming-up',
+    {
+      schema: {
+        tags: ['internet-radio'],
+        description: 'Upcoming programmes of a radio station, from its own schedule feed',
+        response: openApiResponse(InternetRadioComingUpSchema, 'InternetRadioComingUp'),
+      },
+    },
+    async (request, reply) => {
+      const parsed = InternetRadioNowPlayingQuerySchema.safeParse(request.query)
+      if (!parsed.success) {
+        return reply.status(400).send({ error: 'A station programme url is required' })
+      }
+      const { url } = parsed.data
+      if (!url.startsWith('https://') || !hasProgrammeGuide(url)) {
+        return reply.status(404).send({ error: 'No programme guide for this station' })
+      }
+      const key = createHash('sha256').update(url).digest('hex').slice(0, 32)
+      const programmes = await getCachedJson(
+        `internet-radio:coming-up:${key}`,
+        GUIDE_CACHE_SECONDS,
+        () => fetchProgrammeGuide(url),
+      )
+      const now = Date.now()
+      reply.header('Cache-Control', `public, max-age=${GUIDE_CACHE_SECONDS}`)
+      return reply.send({
+        programmes: programmes.filter(
+          (programme) => new Date(programme.endsAt ?? programme.startsAt).getTime() > now,
+        ),
       })
     },
   )
