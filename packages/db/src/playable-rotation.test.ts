@@ -19,6 +19,21 @@ describe('rotationReadiness', () => {
     expect(await rotationReadiness(prisma, 's1', async (k) => k === 'a.mp3')).toBe('ready')
   })
 
+  it('requires the sound to be public unless the caller publishes it', async () => {
+    const findFirst = vi.fn(async (_args: { where: Record<string, unknown> }) => ({
+      mp3Key: 'a.mp3',
+      flacKey: null,
+    }))
+    const prisma = { sound: { findFirst } } as never
+    await rotationReadiness(prisma, 's1', async () => true)
+    await rotationReadiness(prisma, 's1', async () => true, { publishing: true })
+    const [strict, publishing] = findFirst.mock.calls.map(([args]) => args.where)
+    expect(strict.isPublic).toBe(true)
+    expect(publishing.isPublic).toBeUndefined()
+    expect(publishing.status).toBe('READY')
+    expect(publishing.unplayableAt).toBeNull()
+  })
+
   it('is missing-audio when every playback file is gone (404)', async () => {
     const prisma = prismaWith({ mp3Key: 'a.mp3', flacKey: null })
     expect(await rotationReadiness(prisma, 's1', async () => false)).toBe('missing-audio')
