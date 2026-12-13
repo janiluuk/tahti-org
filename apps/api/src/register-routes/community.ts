@@ -6,6 +6,7 @@ import newsletterPublicRoutes from '../routes/newsletter/public.js'
 import newsletterMeRoutes from '../routes/newsletter/me.js'
 import mentionRoutes from '../routes/me/mentions.js'
 import radioRoutes from '../routes/radio/index.js'
+import radioShowsRoute from '../routes/radio/shows.js'
 import venueRoutes from '../routes/venues/venues.js'
 import eventParticipantRoutes from '../routes/me/event-participants.js'
 import eventShareRoutes from '../routes/me/event-shares.js'
@@ -40,6 +41,7 @@ export async function registerCommunityRoutes(fastify: FastifyInstance): Promise
   await fastify.register(newsletterMeRoutes)
   await fastify.register(mentionRoutes)
   await fastify.register(radioRoutes)
+  await fastify.register(radioShowsRoute)
   await fastify.register(venueRoutes)
   await fastify.register(meEventRoutes)
   await fastify.register(eventParticipantRoutes)

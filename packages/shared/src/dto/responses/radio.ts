@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import { z } from 'zod'
+import { RadioShowOnAirSchema } from '../radio-shows.js'
 import { ColorSchemeSchema } from '../visual-preset.js'
 
 export const RadioNowPlayingSchema = z
@@ -147,6 +148,7 @@ export const RadioShowNowPlayingTrackSchema = z.object({
 
 export const RadioShowNowPlayingSchema = z.object({
   track: RadioShowNowPlayingTrackSchema.nullable(),
+  show: RadioShowOnAirSchema.nullable().optional(),
 })
 
 /** Upcoming tracks in a channel's curated rotation queue, starting right

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { Job } from 'bullmq'
-import { prisma } from '@tahti/db'
+import { prisma, recordInternetRadioPlay } from '@tahti/db'
 import { fetchNowPlaying, parserForUrl } from '../lib/internet-radio-now-playing.js'
 
 // Only re-fetch a station past this age — avoids hammering a station's site
@@ -32,6 +32,9 @@ export async function processInternetRadioNowPlayingSyncJob(
   for (const station of stations) {
     if (!station.programmingUrl || !parserForUrl(station.programmingUrl)) continue
     const nowPlaying = await fetchNowPlaying(station.programmingUrl)
+    await recordInternetRadioPlay(prisma, station.programmingUrl, nowPlaying ?? null).catch(
+      () => false,
+    )
     await prisma.internetRadioStation.update({
       where: { id: station.id },
       data: {

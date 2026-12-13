@@ -27,6 +27,7 @@ import { trackArtistName, userName } from '../../lib/safe-names.js'
 import { findNowPlayingRotationIndex } from '../../lib/rotation-now-playing.js'
 import { availableUserWhere } from '../../lib/listed-artist.js'
 import { privateLiveBroadcastSelect } from '@tahti/db'
+import { showOnAirFor } from '../../lib/radio-show-on-air.js'
 
 const RECENTLY_PLAYED_LIMIT = 10
 const UPCOMING_LIMIT = 10
@@ -513,6 +514,7 @@ const radioRoutes: FastifyPluginAsync = async (fastify) => {
       const channel = await fastify.prisma.channel.findUnique({
         where: { slug: request.params.channelSlug },
         select: {
+          id: true,
           userId: true,
           nowPlayingTitle: true,
           nowPlayingSoundId: true,
@@ -545,7 +547,13 @@ const radioRoutes: FastifyPluginAsync = async (fastify) => {
             }
           : null
 
-      return reply.send({ track })
+      const show =
+        track && request.params.channelSlug === TAHTI_RADIO_SLUG && channel.id
+          ? await showOnAirFor(fastify.prisma, channel.id, track.soundId)
+          : null
+      return reply.send(
+        request.params.channelSlug === TAHTI_RADIO_SLUG ? { track, show } : { track },
+      )
     },
   )
 

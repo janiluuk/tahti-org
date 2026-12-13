@@ -1875,6 +1875,7 @@ model Channel {
   radioFeatureLogs       RadioFeatureLog[]
   radioPlayLogs          RadioPlayLog[]
   curatedRotationItems   CuratedRotationItem[]
+  radioShowThemes        RadioShowTheme[]
   radioSubmissionBatches RadioTrackSubmissionBatch[]
   comments               Comment[]
   pressKitImages         PressKitImage[]
@@ -2802,6 +2803,54 @@ model CuratedRotationItem {
   @@index([channelId, position])
   @@index([soundId])
   @@schema("channel")
+}
+
+/// A named show on a curated station (Tahti Radio), like "Mitä täällä
+/// tapahtuu": a theme that wraps a style of tracks and airs in weekly slots.
+model RadioShowTheme {
+  id          String          @id @default(cuid())
+  channelId   String
+  channel     Channel         @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  coverUrl    String?
+  /// Hand-picked tracks, in airing order. Missing or private sounds are skipped.
+  soundIds    String[]        @default([])
+  /// Genres (lower-case) whose public tracks also air in the show.
+  genres      String[]        @default([])
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  slots       RadioShowSlot[]
+
+  @@index([channelId])
+  @@schema("channel")
+}
+
+/// One weekly airing of a show, in Europe/Helsinki wall-clock time.
+model RadioShowSlot {
+  id              String         @id @default(cuid())
+  themeId         String
+  theme           RadioShowTheme @relation(fields: [themeId], references: [id], onDelete: Cascade)
+  /// 0 = Monday … 6 = Sunday.
+  dayOfWeek       Int
+  startMinute     Int
+  durationMinutes Int
+
+  @@index([themeId])
+  @@schema("channel")
+}
+
+/// Tracks an internet station's programme page reported, newest last, so
+/// every station can show what it played.
+model InternetRadioPlay {
+  id             String   @id @default(cuid())
+  programmingUrl String
+  title          String?
+  artist         String?
+  playedAt       DateTime @default(now())
+
+  @@index([programmingUrl, playedAt])
+  @@schema("core")
 }
 
 /// Artist submits up to 5 READY sound tracks at once for Tahti Radio audit.

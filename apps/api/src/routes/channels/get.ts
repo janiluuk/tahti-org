@@ -12,11 +12,12 @@ import { config } from '../../config.js'
 import { fetchMountSignalStatus } from '../../lib/icecast-status.js'
 import { signPrivateHlsUrl } from '../../lib/private-hls-signed-url.js'
 import { liveHlsUrl } from '../../lib/stream-quality.js'
-import { resolveColorScheme } from '@tahti/shared'
+import { resolveColorScheme, TAHTI_RADIO_SLUG } from '@tahti/shared'
 import { getCachedJson } from '../../lib/json-cache.js'
 import { trackArtistName } from '../../lib/safe-names.js'
 import { findNowPlayingRotationIndex } from '../../lib/rotation-now-playing.js'
 import { privateLiveBroadcastSelect } from '@tahti/db'
+import { showOnAirFor } from '../../lib/radio-show-on-air.js'
 
 const channelGetRoute: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -78,6 +79,7 @@ function hidePrivateLive(view: ChannelView): ChannelView {
     signalConnected: false,
     nowPlaying: null,
     nowPlayingNext: null,
+    nowPlayingShow: null,
     nowPlayingTitle: null,
     nowPlayingSoundId: null,
     nowPlayingArtistName: null,
@@ -203,6 +205,11 @@ async function computeChannelView(fastify: FastifyInstance, slug: string) {
         }
       : null
 
+  const nowPlayingShow =
+    nowPlaying && channel.slug === TAHTI_RADIO_SLUG
+      ? await showOnAirFor(fastify.prisma, channel.id, nowPlaying.soundId)
+      : null
+
   // Curated-rotation channels (Tahti Selects) play a fixed, ordered playlist —
   // find the currently-playing entry and report the one after it.
   let nowPlayingNext: {
@@ -264,6 +271,7 @@ async function computeChannelView(fastify: FastifyInstance, slug: string) {
     colorScheme: resolveColorScheme(channel.colorSchemeJson, null),
     nowPlaying,
     nowPlayingNext,
+    nowPlayingShow,
   }
 }
 

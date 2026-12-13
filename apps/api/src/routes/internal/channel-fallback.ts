@@ -3,6 +3,7 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import type { PrismaClient } from '@tahti/db'
+import { activeRadioShow, radioShowPlaybackRows } from '@tahti/db'
 import {
   ChannelIdParamSchema,
   FallbackM3uBodySchema,
@@ -277,8 +278,13 @@ const channelFallbackRoute: FastifyPluginAsync = async (fastify) => {
       // Curated channels (e.g. Tahti Selects) have an explicit, ordered, cross-channel
       // playlist instead of the regular per-channel isFallback/fallbackOrder rotation.
       // Every other channel has zero CuratedRotationItem rows, so this is additive only.
-      const curated = await curatedRows(fastify.prisma, channelId)
-      if (curated.length > 0) {
+      const show = isTahtiRadio ? await activeRadioShow(fastify.prisma, channelId) : null
+      const showRows = show ? await radioShowPlaybackRows(fastify.prisma, show) : []
+      const curated = showRows.length > 0 ? [] : await curatedRows(fastify.prisma, channelId)
+      if (showRows.length > 0) {
+        rows = showRows
+        playlistOrderStable = true
+      } else if (curated.length > 0) {
         rows = curated
         playlistOrderStable = true
       } else if (channel.activeFallbackCollectionId) {
@@ -358,8 +364,14 @@ const channelFallbackRoute: FastifyPluginAsync = async (fastify) => {
       // only; announcements are spliced in afterward (random spacing would break
       // deterministic sync). Skip shuffle pools: order shifts between rebuilds.
       let seekOffsetSec: number | undefined
-      if (broadcast && broadcast.wentLiveAt == null && rows.length > 0 && playlistOrderStable) {
-        const synced = applyFallbackRotationSync(rows, broadcast.startedAt.getTime(), Date.now())
+      const syncFrom = showRows.length > 0 ? show!.startedAt : broadcast?.startedAt
+      if (
+        syncFrom &&
+        (showRows.length > 0 || broadcast?.wentLiveAt == null) &&
+        rows.length > 0 &&
+        playlistOrderStable
+      ) {
+        const synced = applyFallbackRotationSync(rows, syncFrom.getTime(), Date.now())
         rows = synced.rows
         seekOffsetSec = synced.position?.offsetSec
       }

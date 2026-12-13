@@ -3,6 +3,7 @@
 
 import { z } from 'zod'
 import { ColorSchemeSchema } from '../visual-preset.js'
+import { RadioShowOnAirSchema } from '../radio-shows.js'
 
 /** Channel page "Manage" tab — owner/board-only stats snapshot. */
 export const ChannelManageStatsSchema = z.object({
@@ -156,6 +157,9 @@ export const PublicChannelViewSchema = z.object({
       artistUsername: z.string().nullable(),
     })
     .nullable(),
+  // Tahti Radio only: the named show on air when the current track is one
+  // of its tracks (a slot is running and playout has switched over).
+  nowPlayingShow: RadioShowOnAirSchema.nullable().optional(),
 })
 
 export const ChannelCardNowPlayingSchema = z.object({
