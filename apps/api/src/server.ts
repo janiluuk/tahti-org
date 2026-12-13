@@ -12,6 +12,7 @@ import dbPlugin from './plugins/db.js'
 import authPlugin from './plugins/auth.js'
 import csrfPlugin from './plugins/csrf.js'
 import { registerAllRoutes } from './register-routes/index.js'
+import { addDefaultOpenApiTags } from './lib/openapi-default-tags.js'
 import rateLimitPlugin from './plugins/rate-limit.js'
 import requestLogPlugin from './plugins/request-log.js'
 import publicCachePlugin from './plugins/public-cache.js'
@@ -369,6 +370,7 @@ export async function buildApp(opts: BuildOptions = {}) {
     reply.header('Source-Code', config.sourceRepoUrl)
   })
 
+  addDefaultOpenApiTags(fastify)
   await registerAllRoutes(fastify)
 
   return fastify
