@@ -6,15 +6,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const { prismaMock, quarantineUnplayableSound } = vi.hoisted(() => ({
   prismaMock: {
     curatedRotationItem: { findMany: vi.fn() },
-    sound: { findMany: vi.fn() },
+    sound: { findMany: vi.fn(), update: vi.fn() },
   },
   quarantineUnplayableSound: vi.fn(async () => 'quarantined'),
 }))
 
 vi.mock('@tahti/db', () => ({
   quarantineUnplayableSound,
-  soundPlaybackKeys: (s: { mp3Key: string | null; flacKey: string | null }) =>
-    [s.mp3Key, s.flacKey].filter(Boolean),
 }))
 vi.mock('../lib/minio.js', () => ({ objectExists: vi.fn() }))
 
@@ -45,6 +43,28 @@ describe('processPlayableAudioAuditJob', () => {
       's3',
       expect.stringMatching(/missing/),
     )
+  })
+
+  it('repairs a track whose flac vanished when its mp3 still exists', async () => {
+    prismaMock.sound.findMany.mockResolvedValue([
+      { id: 's-half', mp3Key: 'good.mp3', flacKey: 'gone.flac' },
+      { id: 's-ok', mp3Key: 'ok.mp3', flacKey: null },
+    ])
+    const result = await processPlayableAudioAuditJob(prismaMock as never, async (key) =>
+      key === 'gone.flac' ? false : true,
+    )
+    expect(result).toMatchObject({
+      checked: 2,
+      missing: 0,
+      repaired: 1,
+      quarantined: 0,
+      skippedAsOutage: false,
+    })
+    expect(prismaMock.sound.update).toHaveBeenCalledWith({
+      where: { id: 's-half' },
+      data: { flacKey: null },
+    })
+    expect(quarantineUnplayableSound).not.toHaveBeenCalled()
   })
 
   it('takes nothing down when many files vanish at once (storage outage)', async () => {

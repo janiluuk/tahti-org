@@ -4,7 +4,12 @@
 import { mkdir, readdir, stat, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { PrismaClient } from '@tahti/db'
-import { activeRadioShow, radioShowPlaybackRows, type ActiveRadioShow } from '@tahti/db'
+import {
+  activeRadioShow,
+  quarantineUnplayableSound,
+  radioShowPlaybackRows,
+  type ActiveRadioShow,
+} from '@tahti/db'
 import {
   soundPlaybackKey,
   buildFallbackPlaybackRows,
@@ -18,6 +23,18 @@ import {
 } from '@tahti/shared'
 import type { AnnouncementPlaybackRow, FallbackPlaybackRow } from '@tahti/shared'
 import { downloadToFile, objectByteSize } from './minio.js'
+
+const CACHE_MISSING_AUDIO_REASON =
+  'Audio file missing from storage (404) — re-upload before it can play again'
+
+function isNotFoundStorageError(err: unknown): boolean {
+  const meta = err as { name?: string; $metadata?: { httpStatusCode?: number } } | null
+  return (
+    meta?.name === 'NotFound' ||
+    meta?.name === 'NoSuchKey' ||
+    meta?.$metadata?.httpStatusCode === 404
+  )
+}
 
 // System (admin-managed) announcement clips, gated on the global kill-switch —
 // mirrors apps/api/src/routes/internal/channel-fallback.ts's helper exactly,
@@ -89,7 +106,7 @@ async function curatedPlaybackRows(
   channelId: string,
 ): Promise<FallbackPlaybackRow[]> {
   const curated = await prisma.curatedRotationItem.findMany({
-    where: { channelId, sound: { isPublic: true, status: 'READY' } },
+    where: { channelId, sound: { isPublic: true, status: 'READY', unplayableAt: null } },
     orderBy: { position: 'asc' },
     select: {
       sound: {
@@ -188,6 +205,7 @@ export async function syncChannelSoundFallbackCache(
   }
 
   baseRows = baseRows.slice(0, maxItems)
+  const soundRowIds = new Set(baseRows.map((r) => r.id))
 
   const [systemAnnouncements, ownAnnouncements] = await Promise.all([
     systemAnnouncementRows(prisma),
@@ -219,10 +237,10 @@ export async function syncChannelSoundFallbackCache(
   await mkdir(channelDir, { recursive: true })
 
   const keepNames = new Set<string>()
+  const playableRows: FallbackPlaybackRow[] = []
 
   for (const row of rows) {
     const basename = localCacheBasename(row.playbackKey)
-    keepNames.add(basename)
     const destPath = join(channelDir, basename)
 
     const remoteSize = await objectByteSize(row.playbackKey)
@@ -230,6 +248,8 @@ export async function syncChannelSoundFallbackCache(
       try {
         const local = await stat(destPath)
         if (local.isFile() && local.size === remoteSize) {
+          keepNames.add(basename)
+          playableRows.push(row)
           summary.skipped++
           continue
         }
@@ -238,8 +258,21 @@ export async function syncChannelSoundFallbackCache(
       }
     }
 
-    await downloadToFile(row.playbackKey, destPath)
-    summary.downloaded++
+    try {
+      await downloadToFile(row.playbackKey, destPath)
+      keepNames.add(basename)
+      playableRows.push(row)
+      summary.downloaded++
+    } catch (err) {
+      if (!isNotFoundStorageError(err)) throw err
+      await unlink(destPath).catch(() => {})
+      console.warn(
+        `[sound-fallback-cache] skipping missing object ${row.playbackKey} (${row.id}) on channel ${channelId}`,
+      )
+      if (soundRowIds.has(row.id)) {
+        await quarantineUnplayableSound(prisma, row.id, CACHE_MISSING_AUDIO_REASON).catch(() => {})
+      }
+    }
   }
 
   let existing: string[]
@@ -256,7 +289,7 @@ export async function syncChannelSoundFallbackCache(
     summary.pruned++
   }
 
-  const m3u = renderLocalFallbackM3u(rows, channelDir, seekOffsetSec)
+  const m3u = renderLocalFallbackM3u(playableRows, channelDir, seekOffsetSec)
   await writeFile(join(channelDir, 'fallback.m3u'), m3u, 'utf8')
 
   return summary

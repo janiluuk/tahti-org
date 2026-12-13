@@ -64,7 +64,7 @@ export async function getCuratedChannelIdBySlug(
 
 export async function listCuratedRotationForAdmin(prisma: PrismaClient, channelId: string) {
   const items = await prisma.curatedRotationItem.findMany({
-    where: { channelId },
+    where: { channelId, sound: { status: 'READY', unplayableAt: null } },
     orderBy: { position: 'asc' },
     select: rotationItemSelect,
   })
@@ -97,16 +97,30 @@ export async function browseReadyPublicSoundsForAdmin(prisma: PrismaClient, q?: 
     where: {
       isPublic: true,
       status: 'READY',
-      ...(query
-        ? {
-            OR: [
-              { title: { contains: query, mode: 'insensitive' } },
-              { artistName: { contains: query, mode: 'insensitive' } },
-              { channel: { user: { username: { contains: query, mode: 'insensitive' } } } },
-              { channel: { user: { displayName: { contains: query, mode: 'insensitive' } } } },
-            ],
-          }
-        : {}),
+      unplayableAt: null,
+      AND: [
+        { OR: [{ mp3Key: { not: null } }, { flacKey: { not: null } }] },
+        ...(query
+          ? [
+              {
+                OR: [
+                  { title: { contains: query, mode: 'insensitive' as const } },
+                  { artistName: { contains: query, mode: 'insensitive' as const } },
+                  {
+                    channel: {
+                      user: { username: { contains: query, mode: 'insensitive' as const } },
+                    },
+                  },
+                  {
+                    channel: {
+                      user: { displayName: { contains: query, mode: 'insensitive' as const } },
+                    },
+                  },
+                ],
+              },
+            ]
+          : []),
+      ],
     },
     orderBy: { createdAt: 'desc' },
     take: query ? BROWSE_LIMIT : BROWSE_SCAN,

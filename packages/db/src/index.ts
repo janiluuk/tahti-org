@@ -150,7 +150,9 @@ export {
 export { recordInternetRadioPlay } from './internet-radio-history.js'
 export {
   quarantineUnplayableSound,
+  reconcileSoundPlayback,
   soundPlaybackKeys,
   UNPLAYABLE_HOURLY_LIMIT,
   type QuarantineResult,
+  type ReconcileSoundPlaybackResult,
 } from './unplayable-sounds.js'

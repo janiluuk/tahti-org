@@ -3,7 +3,7 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import type { PrismaClient } from '@tahti/db'
-import { activeRadioShow, radioShowPlaybackRows } from '@tahti/db'
+import { activeRadioShow, quarantineUnplayableSound, radioShowPlaybackRows } from '@tahti/db'
 import {
   ChannelIdParamSchema,
   FallbackM3uBodySchema,
@@ -12,7 +12,7 @@ import {
   parseRouteParams,
 } from '@tahti/shared'
 import { config } from '../../config.js'
-import { presignedGetUrl } from '../../lib/minio.js'
+import { objectExists, presignedGetUrl } from '../../lib/minio.js'
 import {
   soundPlaybackKey,
   buildFallbackPlaybackRows,
@@ -38,7 +38,7 @@ async function curatedRows(
   channelId: string,
 ): Promise<FallbackPlaybackRow[]> {
   const curated = await prisma.curatedRotationItem.findMany({
-    where: { channelId, sound: { isPublic: true, status: 'READY' } },
+    where: { channelId, sound: { isPublic: true, status: 'READY', unplayableAt: null } },
     orderBy: { position: 'asc' },
     select: {
       sound: {
@@ -196,6 +196,55 @@ async function aiDjSegmentRows(prisma: PrismaClient, channelId: string, slug: st
         targetSoundId: s.targetSoundId,
       })),
   }
+}
+
+const FALLBACK_VERIFY_CONCURRENCY = 8
+const FALLBACK_MISSING_REASON =
+  'Audio file missing from storage (404) — re-upload before it can play again'
+
+async function dropMissingFallbackRows(
+  prisma: PrismaClient,
+  rows: FallbackPlaybackRow[],
+  trackIds: Set<string>,
+): Promise<FallbackPlaybackRow[]> {
+  if (rows.length === 0) return rows
+  const uniqueKeys = [...new Set(rows.map((r) => r.playbackKey))]
+  const availability = new Map<string, boolean | null>()
+  let cursor = 0
+  const probe = async () => {
+    while (cursor < uniqueKeys.length) {
+      const key = uniqueKeys[cursor++]!
+      availability.set(key, await objectExists(key))
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(FALLBACK_VERIFY_CONCURRENCY, uniqueKeys.length) }, probe),
+  )
+
+  // Only drop a row when storage explicitly confirmed 404 (false) and at least
+  // one other file in the pool exists (or only a single track was checked),
+  // so a storage hiccup (null) or full bucket outage never silences a station.
+  const missingSoundIds = new Set<string>()
+  const kept: FallbackPlaybackRow[] = []
+  let confirmedPresent = 0
+  for (const val of availability.values()) {
+    if (val === true) confirmedPresent++
+  }
+  const confirmedMissing = [...availability.values()].filter((v) => v === false).length
+  if (confirmedPresent === 0 && confirmedMissing >= 3) {
+    return rows
+  }
+  for (const row of rows) {
+    if (availability.get(row.playbackKey) === false) {
+      if (trackIds.has(row.id)) missingSoundIds.add(row.id)
+      continue
+    }
+    kept.push(row)
+  }
+  for (const soundId of missingSoundIds) {
+    void quarantineUnplayableSound(prisma, soundId, FALLBACK_MISSING_REASON).catch(() => {})
+  }
+  return kept
 }
 
 async function toM3uEntries(rows: FallbackPlaybackRow[]): Promise<FallbackM3uEntry[]> {
@@ -376,7 +425,8 @@ const channelFallbackRoute: FastifyPluginAsync = async (fastify) => {
         seekOffsetSec = synced.position?.offsetSec
       }
 
-      const body = renderFallbackM3u(await toM3uEntries(rows), seekOffsetSec)
+      const verifiedRows = await dropMissingFallbackRows(fastify.prisma, rows, trackIds)
+      const body = renderFallbackM3u(await toM3uEntries(verifiedRows), seekOffsetSec)
 
       return reply.header('Content-Type', 'audio/x-mpegurl').send(body)
     },

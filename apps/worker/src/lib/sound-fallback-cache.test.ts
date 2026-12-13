@@ -6,12 +6,17 @@ import { mkdir, rm, writeFile, stat, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
-const { downloadToFile, objectByteSize } = vi.hoisted(() => ({
+const { downloadToFile, objectByteSize, quarantineUnplayableSound } = vi.hoisted(() => ({
   downloadToFile: vi.fn(),
   objectByteSize: vi.fn(),
+  quarantineUnplayableSound: vi.fn(async () => 'quarantined'),
 }))
 
 vi.mock('./minio.js', () => ({ downloadToFile, objectByteSize }))
+vi.mock('@tahti/db', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tahti/db')>()
+  return { ...actual, quarantineUnplayableSound }
+})
 
 import { syncChannelSoundFallbackCache } from './sound-fallback-cache.js'
 
@@ -184,5 +189,55 @@ describe('syncChannelSoundFallbackCache', () => {
     )
     const m3u = await readFile(join(root, channelId, 'fallback.m3u'), 'utf8')
     expect(m3u).toContain('#EXTINF:5,System ID')
+  })
+
+  it('skips and quarantines a 404 track instead of aborting the fallback cache sync', async () => {
+    prismaMock.sound.findMany.mockResolvedValue([
+      {
+        id: 'item-missing',
+        title: 'Missing track',
+        mp3Key: 'mp3/artist/missing.mp3',
+        flacKey: null,
+        durationSec: 180,
+        isFallback: true,
+        fallbackOrder: 0,
+        lastFallbackPlayedAt: null,
+      },
+      {
+        id: 'item-good',
+        title: 'Good track',
+        mp3Key: 'mp3/artist/good.mp3',
+        flacKey: null,
+        durationSec: 120,
+        isFallback: true,
+        fallbackOrder: 1,
+        lastFallbackPlayedAt: null,
+      },
+    ])
+    objectByteSize.mockImplementation(async (key: string) =>
+      key.includes('missing') ? null : 1000,
+    )
+    downloadToFile.mockImplementation(async (key: string, dest: string) => {
+      if (key.includes('missing')) {
+        const err = Object.assign(new Error('NoSuchKey'), {
+          name: 'NoSuchKey',
+          $metadata: { httpStatusCode: 404 },
+        })
+        throw err
+      }
+      await writeFile(dest, 'x'.repeat(1000))
+    })
+
+    const summary = await syncChannelSoundFallbackCache(prismaMock as never, channelId, root, 24)
+
+    expect(summary.downloaded).toBe(1)
+    expect(quarantineUnplayableSound).toHaveBeenCalledWith(
+      prismaMock,
+      'item-missing',
+      expect.stringMatching(/missing/),
+    )
+    const m3u = await readFile(join(root, channelId, 'fallback.m3u'), 'utf8')
+    expect(m3u).not.toContain('Missing track')
+    expect(m3u).toContain('#EXTINF:120,Good track')
   })
 })
