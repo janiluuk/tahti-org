@@ -58,6 +58,7 @@ import { processPatternFraudScanJob } from './jobs/pattern-fraud-scan.js'
 import { processTorExitListSyncJob } from './jobs/tor-exit-list-sync.js'
 import { processInternetRadioNowPlayingSyncJob } from './jobs/internet-radio-now-playing-sync.js'
 import { processPlayableAudioAuditJob } from './jobs/playable-audio-audit.js'
+import { processRotationAudioAuditJob } from './jobs/rotation-audio-audit.js'
 import { processImportMusicNewsJob } from './jobs/import-music-news.js'
 import { processImportHelsinkiMusicEventsJob } from './jobs/import-helsinki-music-events.js'
 import { processImportFacebookPageEventsJob } from './jobs/import-facebook-page-events.js'
@@ -258,6 +259,7 @@ const worker = new Worker(
             'sound-fallback-cache-sync': () => processSoundFallbackCacheSyncJob(prisma, job),
             'hls-live-prune': () => processHlsLivePruneJob(job),
             'sweep-stuck-sound-transcodes': () => processSweepStuckSoundTranscodesJob(),
+            'rotation-audio-audit': () => processRotationAudioAuditJob(prisma),
           },
           { parallel: true },
         )

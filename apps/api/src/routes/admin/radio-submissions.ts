@@ -16,9 +16,10 @@ import {
 import {
   notifyArtistOfRadioSubmissionAccepted,
   notifyArtistOfRadioSubmissionRejected,
+  rotationReadiness,
 } from '@tahti/db'
 import { requireBoard } from '../../plugins/auth.js'
-import { presignedGetUrl } from '../../lib/minio.js'
+import { objectExists, presignedGetUrl } from '../../lib/minio.js'
 import { userName, withSafeName } from '../../lib/safe-names.js'
 
 const adminRadioSubmissionRoutes: FastifyPluginAsync = async (fastify) => {
@@ -150,6 +151,16 @@ const adminRadioSubmissionRoutes: FastifyPluginAsync = async (fastify) => {
       })
       if (!sound || sound.status !== 'READY') {
         return reply.status(400).send({ error: 'Track is not ready to add' })
+      }
+      const readiness = await rotationReadiness(fastify.prisma, submission.soundId, objectExists)
+      if (readiness === 'missing-audio') {
+        return reply.status(400).send({ error: 'Track audio is missing from storage' })
+      }
+      if (readiness === 'not-playable') {
+        return reply.status(400).send({ error: 'Track is not playable yet' })
+      }
+      if (readiness === 'unverified') {
+        return reply.status(503).send({ error: 'Could not verify the track audio, try again' })
       }
 
       const existing = await fastify.prisma.curatedRotationItem.findUnique({

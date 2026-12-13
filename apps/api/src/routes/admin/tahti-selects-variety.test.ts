@@ -5,6 +5,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 
 vi.mock('../../lib/minio.js', () => ({
   presignedGetUrl: vi.fn(async (key: string) => `https://minio.test/${key}`),
+  objectExists: vi.fn(async () => true),
 }))
 
 import { prisma } from '@tahti/db'

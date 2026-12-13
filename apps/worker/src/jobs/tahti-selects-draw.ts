@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import type { PrismaClient } from '@tahti/db'
+import { filterRotationReady, type PrismaClient } from '@tahti/db'
 import { TAHTI_SELECTS_EXCLUDED_USERNAMES, TAHTI_SELECTS_SLUG } from '@tahti/shared'
+import { objectExists } from '../lib/minio.js'
 
 const MAX_PER_ARTIST = 3
 const MAX_TOTAL = 50
@@ -57,7 +58,11 @@ export async function processTahtiSelectsDrawJob(
   for (const ids of byArtist.values()) {
     picked.push(...shuffle(ids).slice(0, MAX_PER_ARTIST))
   }
-  const selected = shuffle(picked).slice(0, MAX_TOTAL)
+  const selected = await filterRotationReady(
+    prisma,
+    shuffle(picked).slice(0, MAX_TOTAL),
+    objectExists,
+  )
 
   await prisma.$transaction([
     prisma.curatedRotationItem.deleteMany({

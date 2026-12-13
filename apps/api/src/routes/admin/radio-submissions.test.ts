@@ -14,6 +14,7 @@ import {
 
 vi.mock('../../lib/minio.js', () => ({
   presignedGetUrl: vi.fn(async (key: string) => `https://minio.test/get/${key}`),
+  objectExists: vi.fn(async () => true),
 }))
 
 const PREFIX = 'admin-radio-submissions-'

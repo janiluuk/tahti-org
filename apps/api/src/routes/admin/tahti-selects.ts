@@ -9,8 +9,9 @@ import {
   TAHTI_SELECTS_SLUG,
   openApiResponse,
 } from '@tahti/shared'
-import { notifyArtistOfSelectsPick } from '@tahti/db'
+import { filterRotationReady, notifyArtistOfSelectsPick } from '@tahti/db'
 import { requireBoard } from '../../plugins/auth.js'
+import { objectExists } from '../../lib/minio.js'
 import { spawnChannelLiquidsoap, stopOrchestratorChannel } from '../../lib/orchestrator.js'
 import { selectVariedSoundIds } from '../../lib/varied-picks.js'
 import {
@@ -39,13 +40,14 @@ async function generateTopPlayedRotation(
     select: { soundId: true, sound: { select: { channelId: true } } },
   })
   const retained = mode === 'add' ? current : []
-  const pickedIds = await selectVariedSoundIds(prisma, {
+  const candidateIds = await selectVariedSoundIds(prisma, {
     limit: AUTO_PLAYLIST_SIZE,
     excludedSoundIds: retained.map((item) => item.soundId),
     excludedChannelIds: retained.map((item) => item.sound.channelId),
     excludedUserIds: [addedById],
     excludedUsernames: TAHTI_SELECTS_EXCLUDED_USERNAMES,
   })
+  const pickedIds = await filterRotationReady(prisma, candidateIds, objectExists)
 
   await prisma.$transaction(async (transaction) => {
     if (mode === 'replace') {
