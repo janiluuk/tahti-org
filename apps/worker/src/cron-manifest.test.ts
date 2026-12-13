@@ -74,6 +74,7 @@ describe('WORKER_CRON_JOBS', () => {
       'sound-fallback-cache-sync',
       'hls-live-prune',
       'sweep-stuck-sound-transcodes',
+      'rotation-audio-audit',
     ])
   })
 

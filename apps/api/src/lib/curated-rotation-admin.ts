@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import type { PrismaClient } from '@tahti/db'
+import { rotationReadiness, type PrismaClient } from '@tahti/db'
 import { soundPlaybackKey } from '@tahti/shared'
-import { presignedGetUrl } from './minio.js'
+import { objectExists, presignedGetUrl } from './minio.js'
 import { trackArtistName, userName } from './safe-names.js'
 import { interleaveArtists } from './varied-picks.js'
 
@@ -138,13 +138,14 @@ export type AddCuratedRotationResult =
   | { ok: true; id: string }
   | {
       ok: false
-      status: 400 | 404 | 409
+      status: 400 | 404 | 409 | 503
       error: string
     }
 
 export async function addCuratedRotationItem(
   prisma: PrismaClient,
   input: { channelId: string; soundId: string; addedById: string },
+  exists: (key: string) => Promise<boolean | null> = objectExists,
 ): Promise<AddCuratedRotationResult> {
   const sound = await prisma.sound.findUnique({
     where: { id: input.soundId },
@@ -159,6 +160,17 @@ export async function addCuratedRotationItem(
     where: { channelId_soundId: { channelId: input.channelId, soundId: input.soundId } },
   })
   if (existing) return { ok: false, status: 409, error: 'Already in rotation' }
+
+  const readiness = await rotationReadiness(prisma, input.soundId, exists)
+  if (readiness === 'not-playable') {
+    return { ok: false, status: 400, error: 'Track is not playable yet' }
+  }
+  if (readiness === 'missing-audio') {
+    return { ok: false, status: 400, error: 'Track audio is missing from storage' }
+  }
+  if (readiness === 'unverified') {
+    return { ok: false, status: 503, error: 'Could not verify the track audio, try again' }
+  }
 
   const last = await prisma.curatedRotationItem.findFirst({
     where: { channelId: input.channelId },

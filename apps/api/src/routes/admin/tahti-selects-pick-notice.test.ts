@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { prisma } from '@tahti/db'
 import { TAHTI_SELECTS_SLUG } from '@tahti/shared'
 import { buildApp } from '../../server.js'
+
+vi.mock('../../lib/minio.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/minio.js')>()),
+  objectExists: vi.fn(async () => true),
+}))
 import {
   cleanupUsersByEmailPrefix,
   createTestArtist,
@@ -43,7 +48,13 @@ describe('The artist is told about a Tahti Selects pick', () => {
     })
     artistId = artist.id
     const sound = await prisma.sound.create({
-      data: { channelId: artist.channel!.id, title: 'Aamu', status: 'READY', isPublic: true },
+      data: {
+        channelId: artist.channel!.id,
+        title: 'Aamu',
+        status: 'READY',
+        isPublic: true,
+        mp3Key: `${PREFIX}aamu.mp3`,
+      },
     })
     soundId = sound.id
   })

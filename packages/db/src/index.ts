@@ -130,7 +130,13 @@ export type { SoundOwnerDefaults } from './sound-owner-defaults.js'
 export { actorDisplayName } from './display-name.js'
 export { availableUserWhere } from './available-user.js'
 export { notPrivateLiveChannelWhere, privateLiveBroadcastSelect } from './private-broadcast.js'
-export { playableRotationChannelWhere, playableRotationSoundWhere } from './playable-rotation.js'
+export {
+  playableRotationChannelWhere,
+  playableRotationSoundWhere,
+  filterRotationReady,
+  rotationReadiness,
+  type RotationReadiness,
+} from './playable-rotation.js'
 export { notifyJobOutcome, type JobOutcome } from './job-notices.js'
 export { aiDjStationPool, AI_DJ_PLATFORM_STATION_SLUGS, type AiDjPoolTrack } from './ai-dj-pool.js'
 export {

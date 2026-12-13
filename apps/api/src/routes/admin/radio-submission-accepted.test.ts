@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { buildApp } from '../../server.js'
 import { prisma } from '@tahti/db'
 import {
@@ -10,6 +10,11 @@ import {
   createTestArtist,
   sessionCookieFor,
 } from '../../test/helpers.js'
+
+vi.mock('../../lib/minio.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/minio.js')>()),
+  objectExists: vi.fn(async () => true),
+}))
 
 const PREFIX = 'radio-accepted-notice-'
 
@@ -46,7 +51,7 @@ describe('The artist is told when Tahti Radio takes a submission', () => {
 
   async function submit(title: string, isPublic: boolean) {
     const sound = await prisma.sound.create({
-      data: { channelId, title, status: 'READY', isPublic },
+      data: { channelId, title, status: 'READY', isPublic, mp3Key: `${PREFIX}${title}.mp3` },
     })
     const batch = await prisma.radioTrackSubmissionBatch.create({
       data: {
