@@ -7,11 +7,13 @@ import {
   AdminRadioShowBodySchema,
   AdminRadioShowListSchema,
   TAHTI_RADIO_SLUG,
+  openApiBody,
   openApiResponse,
   type AdminRadioShowBody,
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 import { getCuratedChannelIdBySlug } from '../../lib/curated-rotation-admin.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 import { trackArtistName } from '../../lib/safe-names.js'
 
 const showSelect = {
@@ -109,7 +111,14 @@ const adminTahtiRadioShowsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/api/admin/tahti-radio/shows',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      ...handlerValidatedBody,
+      preHandler: requireBoard,
+      schema: {
+        tags: ['admin'],
+        body: openApiBody(AdminRadioShowBodySchema, 'AdminRadioShowBody'),
+      },
+    },
     async (request, reply) => {
       const parsed = AdminRadioShowBodySchema.safeParse(request.body)
       if (!parsed.success) return reply.status(400).send({ error: 'Invalid show' })
@@ -140,7 +149,14 @@ const adminTahtiRadioShowsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.put(
     '/api/admin/tahti-radio/shows/:id',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      ...handlerValidatedBody,
+      preHandler: requireBoard,
+      schema: {
+        tags: ['admin'],
+        body: openApiBody(AdminRadioShowBodySchema, 'AdminRadioShowBody'),
+      },
+    },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       const parsed = AdminRadioShowBodySchema.safeParse(request.body)
