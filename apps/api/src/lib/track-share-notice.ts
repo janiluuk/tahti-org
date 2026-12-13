@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import { availableUserWhere, type PrismaClient } from '@tahti/db'
+import { availableUserWhere, resolveNotificationLocale, type PrismaClient } from '@tahti/db'
 import { trackArtistName } from './safe-names.js'
 import { isBlockedEitherWay } from './user-blocks.js'
 
@@ -17,7 +17,7 @@ export async function notifyGranteeOfShare(
     const [grantee, sound] = await Promise.all([
       prisma.user.findFirst({
         where: { username: share.granteeUsername, ...availableUserWhere },
-        select: { id: true },
+        select: { id: true, uiLocale: true },
       }),
       prisma.sound.findUnique({
         where: { id: share.soundId },
@@ -36,7 +36,10 @@ export async function notifyGranteeOfShare(
         userId: grantee.id,
         type: 'TRACK_SHARED',
         actorUserId: share.sharerId,
-        title: `${trackArtistName(sound)} shared "${sound.title}" with you`,
+        title:
+          resolveNotificationLocale(grantee.uiLocale) === 'fi'
+            ? `${trackArtistName(sound)} jakoi kanssasi kappaleen "${sound.title}"`
+            : `${trackArtistName(sound)} shared "${sound.title}" with you`,
         url: `/t/${share.soundId}?key=${share.token}`,
         imageUrl: sound.bannerUrl,
       },

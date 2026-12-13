@@ -240,6 +240,7 @@ const adminStorageRoutes: FastifyPluginAsync = async (fastify) => {
         const gb = (quotaBytes / 1024 ** 3).toFixed(1)
         await notifyUserOfBoardAccountChange(fastify.prisma, routeParams.id, {
           title: `The board set your storage target to ${gb} GB`,
+          fi: { title: `Hallitus asetti tallennustilasi tavoitteeksi ${gb.replace('.', ',')} Gt` },
           url: '/settings/account',
         }).catch((err: unknown) => fastify.log.warn({ err }, 'storage target notice failed'))
       }

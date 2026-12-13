@@ -8,6 +8,7 @@ import {
   safeDisplayName,
   type ArtistEventTicketStatus,
 } from '@tahti/shared'
+import { resolveNotificationLocale } from '@tahti/db'
 
 export type ArtistEventRow = {
   id: string
@@ -190,8 +191,8 @@ type TagNotifierPrisma = {
   artistEventParticipant: {
     findMany: (args: {
       where: { eventId: string; status: 'PENDING'; userId?: { in: string[] } }
-      select: { userId: true }
-    }) => Promise<Array<{ userId: string }>>
+      select: { userId: true; user: { select: { uiLocale: true } } }
+    }) => Promise<Array<{ userId: string; user: { uiLocale: string | null } }>>
   }
   notification: {
     createMany: (args: {
@@ -221,7 +222,7 @@ export async function notifyTaggedParticipants(
       status: 'PENDING',
       ...(onlyUserIds ? { userId: { in: onlyUserIds } } : {}),
     },
-    select: { userId: true },
+    select: { userId: true, user: { select: { uiLocale: true } } },
   })
   if (pending.length === 0) return
   const name = safeDisplayName(host.displayName, host.username)
@@ -230,7 +231,10 @@ export async function notifyTaggedParticipants(
       userId: p.userId,
       type: 'EVENT_TAGGED' as const,
       actorUserId: host.id,
-      title: `${name} tagged you on an event`,
+      title:
+        resolveNotificationLocale(p.user.uiLocale) === 'fi'
+          ? `${name} merkitsi sinut tapahtumaan`
+          : `${name} tagged you on an event`,
       body: `${event.title} · ${event.place}, ${event.location}`,
       url: '/studio/events?tab=invites',
     })),

@@ -61,6 +61,16 @@ const adminChannelKindRoutes: FastifyPluginAsync = async (fastify) => {
             channelKind === 'RADIO'
               ? 'Your channel page now shows the radio station layout.'
               : 'Your channel page now shows the artist layout.',
+          fi:
+            channelKind === 'RADIO'
+              ? {
+                  title: 'Hallitus muutti kanavasi radioasemaksi',
+                  body: 'Kanavasivusi näyttää nyt radioaseman asettelun.',
+                }
+              : {
+                  title: 'Hallitus muutti kanavasi artistikanavaksi',
+                  body: 'Kanavasivusi näyttää nyt artistin asettelun.',
+                },
           url: `/c/${slug}`,
         }).catch((err: unknown) => fastify.log.warn({ err }, 'channel kind notice failed'))
       }

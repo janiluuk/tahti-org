@@ -116,6 +116,11 @@ function buildUserWhere(query: {
 }
 
 const TIER_LABELS: Record<string, string> = { FREE: 'Free', ARTIST: 'Artist', STUDIO: 'Studio' }
+const TIER_LABELS_FI: Record<string, string> = {
+  FREE: 'Ilmainen',
+  ARTIST: 'Artisti',
+  STUDIO: 'Studio',
+}
 
 const adminUsersRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -355,19 +360,24 @@ const adminUsersRoutes: FastifyPluginAsync = async (fastify) => {
       await fastify.prisma.user.update({ where: { id }, data: { ...data, ...memberSince } })
 
       const changes: string[] = []
+      const changesFi: string[] = []
       if (data.tier !== undefined && data.tier !== existing.tier) {
         changes.push(`Plan: ${TIER_LABELS[existing.tier]} → ${TIER_LABELS[data.tier]}`)
+        changesFi.push(`Paketti: ${TIER_LABELS_FI[existing.tier]} → ${TIER_LABELS_FI[data.tier]}`)
       }
       if (data.isMember !== undefined && data.isMember !== existing.isMember) {
         changes.push(data.isMember ? 'Membership: started' : 'Membership: ended')
+        changesFi.push(data.isMember ? 'Jäsenyys: alkoi' : 'Jäsenyys: päättyi')
       }
       if (data.isBoard !== undefined && data.isBoard !== existing.isBoard) {
         changes.push(data.isBoard ? 'Board seat: added' : 'Board seat: removed')
+        changesFi.push(data.isBoard ? 'Hallituspaikka: lisätty' : 'Hallituspaikka: poistettu')
       }
       if (changes.length > 0 && id !== actor.id) {
         await notifyUserOfBoardAccountChange(fastify.prisma, id, {
           title: 'The board updated your account',
           body: changes.join('. '),
+          fi: { title: 'Hallitus päivitti tilisi', body: changesFi.join('. ') },
           url: '/settings/account',
         }).catch((err: unknown) => request.log.warn({ err }, 'account change notice failed'))
       }

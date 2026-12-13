@@ -515,6 +515,11 @@ const commentsRoutes: FastifyPluginAsync = async (fastify) => {
               : comment.event
                 ? `The board removed your comment on "${comment.event.title}"`
                 : 'The board removed your comment',
+            titleFi: comment.sound
+              ? `Hallitus poisti kommenttisi kappaleessa "${comment.sound.title}"`
+              : comment.event
+                ? `Hallitus poisti kommenttisi tapahtumassa "${comment.event.title}"`
+                : 'Hallitus poisti kommenttisi',
             url: comment.sound
               ? `/t/${comment.sound.id}`
               : comment.event
