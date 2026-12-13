@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import {
   BILETTI_CATEGORY_PATHS,
+  bilettiEventPrice,
   bilettiEvents,
   bilettiPayloadEvents,
   bilettiTicketStatus,
@@ -35,6 +36,8 @@ describe('biletti.fi', () => {
       eventUrl: 'https://biletti.fi/e/carbon-based-the-end-lahti',
       ticketUrl: 'https://biletti.fi/e/carbon-based-the-end-lahti',
       ticketStatus: 'ON_SALE',
+      isFree: false,
+      priceText: '22 €',
     })
     expect(listing.fields!.imageUrl).toMatch(/^https:\/\/assets\.biletti\.fi\/prod\/events\//)
     expect(listing.address).toContain('Lahti')
@@ -51,6 +54,23 @@ describe('biletti.fi', () => {
       ticketSaleStartsAt: new Date('2027-01-10T10:00:00.000Z'),
     })
     expect(bilettiTicketStatus({ freeEvent: true }).ticketStatus).toBeNull()
+  })
+
+  it('extracts structured prices and free events from biletti fields', () => {
+    expect(bilettiEventPrice({ freeEvent: true })).toEqual({ isFree: true, priceText: null })
+    expect(bilettiEventPrice({ tickets_starting: '17.50' })).toEqual({
+      isFree: false,
+      priceText: '17.50 €',
+    })
+    expect(bilettiEventPrice({ tickets_starting: '22.00' })).toEqual({
+      isFree: false,
+      priceText: '22 €',
+    })
+    expect(bilettiEventPrice({ tickets_starting: '0.00' })).toEqual({
+      isFree: true,
+      priceText: null,
+    })
+    expect(bilettiEventPrice({})).toEqual({ isFree: null, priceText: null })
   })
 
   it('leaves out events under 15', () => {

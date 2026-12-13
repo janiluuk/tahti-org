@@ -67,7 +67,16 @@ describe('upsertExternalEvents merging', () => {
       prisma as never,
       'host',
       'biletti',
-      [{ id: 'b1', fields: fields({ title: 'Carbon Based - The End, Lahti' }) }],
+      [
+        {
+          id: 'b1',
+          fields: fields({
+            title: 'Carbon Based - The End, Lahti',
+            priceText: '22 €',
+            isFree: false,
+          }),
+        },
+      ],
       NOW,
     )
     expect(result).toMatchObject({ imported: 0, merged: 1 })
@@ -78,6 +87,8 @@ describe('upsertExternalEvents merging', () => {
         ticketStatus: 'SOLD_OUT',
         ticketSaleStartsAt: null,
         ticketUrl: 'https://biletti.fi/e/carbon',
+        priceText: '22 €',
+        isFree: false,
       },
     })
   })

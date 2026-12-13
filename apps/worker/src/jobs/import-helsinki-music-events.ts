@@ -56,7 +56,11 @@ export interface LinkedEvent {
   event_status?: string | null
   super_event_type?: string | null
   info_url?: Localized
-  offers?: Array<{ info_url?: Localized }> | null
+  offers?: Array<{
+    info_url?: Localized
+    is_free?: boolean | null
+    price?: Localized
+  }> | null
   images?: Array<{ url?: string | null }>
   location?: {
     name?: Localized
@@ -182,6 +186,33 @@ export interface ImportedEventFields {
   endAt: Date | null
   latitude: number | null
   longitude: number | null
+  priceText: string | null
+  isFree: boolean | null
+}
+
+const FREE_PRICE_TEXT =
+  /^(?:0(?:[.,]00?)?\s*(?:€|e|eur(?:oa)?)?|vapaa pääsy|vapaa sisäänpääsy|ilmainen|maksuton|fri entré|free(?:\s+(?:entry|admission))?)$/iu
+
+/** Price from Linked Events `offers[]`: prefers an explicit paid price,
+ * otherwise honours `is_free` or a free-entry price string. */
+export function linkedEventPrice(offers: LinkedEvent['offers']): {
+  priceText: string | null
+  isFree: boolean | null
+} {
+  if (!offers || offers.length === 0) return { priceText: null, isFree: null }
+  let sawFree = false
+  for (const offer of offers) {
+    const raw = plainExcerpt(pick(offer.price), 120)
+    if (raw) {
+      if (FREE_PRICE_TEXT.test(raw)) {
+        sawFree = true
+        continue
+      }
+      return { priceText: raw, isFree: false }
+    }
+    if (offer.is_free === true) sawFree = true
+  }
+  return sawFree ? { priceText: null, isFree: true } : { priceText: null, isFree: null }
 }
 
 /** Latitude and longitude of a GeoJSON point inside Finland and nearby, or
@@ -248,6 +279,7 @@ export function toImportedEvent(
       event.location?.position?.coordinates?.[0],
       event.location?.position?.coordinates?.[1],
     ),
+    ...linkedEventPrice(event.offers),
   }
 }
 
@@ -317,6 +349,8 @@ interface KnownRow {
   place: string | null
   location: string | null
   latitude?: number | null
+  priceText?: string | null
+  isFree?: boolean | null
   description?: string | null
   /** Set on a listing that was live; a draft that has one was hidden by the
    * board and is never published again by the import. */
@@ -367,7 +401,9 @@ async function refreshKnownRow(
     sameInstant(endAt, row.endAt) &&
     fields.place === row.place &&
     fields.location === row.location &&
-    (fields.latitude === null || fields.latitude === row.latitude)
+    (fields.latitude === null || fields.latitude === row.latitude) &&
+    (fields.priceText === null || fields.priceText === (row.priceText ?? null)) &&
+    (fields.isFree === null || fields.isFree === (row.isFree ?? null))
   ) {
     return 'unchanged'
   }
@@ -381,6 +417,8 @@ async function refreshKnownRow(
       ...(fields.latitude === null
         ? {}
         : { latitude: fields.latitude, longitude: fields.longitude }),
+      ...(fields.priceText === null ? {} : { priceText: fields.priceText }),
+      ...(fields.isFree === null ? {} : { isFree: fields.isFree }),
     },
   })
   return 'updated'
@@ -668,6 +706,8 @@ export async function processImportHelsinkiMusicEventsJob(
       place: true,
       location: true,
       latitude: true,
+      priceText: true,
+      isFree: true,
       description: true,
       publishedAt: true,
     },

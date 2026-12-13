@@ -20,6 +20,10 @@ export interface ExternalEventFields {
   /** Ticket sale state from a ticket seller: ON_SALE, SOLD_OUT or NOT_YET. */
   ticketStatus?: string | null
   ticketSaleStartsAt?: Date | null
+  /** Price text from the source (e.g. "22 €") when known. */
+  priceText?: string | null
+  /** Whether the source marks entry as free. */
+  isFree?: boolean | null
 }
 
 export interface ExternalEvent {
@@ -153,6 +157,8 @@ export async function upsertExternalEvents(
                 ticketStatus: fields.ticketStatus,
                 ticketSaleStartsAt: fields.ticketSaleStartsAt ?? null,
               }),
+          ...(fields.priceText === undefined ? {} : { priceText: fields.priceText }),
+          ...(fields.isFree === undefined ? {} : { isFree: fields.isFree }),
           ...(fields.latitude == null
             ? {}
             : { latitude: fields.latitude, longitude: fields.longitude }),
@@ -178,6 +184,8 @@ export async function upsertExternalEvents(
             ticketStatus: fields.ticketStatus,
             ticketSaleStartsAt: fields.ticketSaleStartsAt ?? null,
             ...(twin.ticketUrl ? {} : { ticketUrl: fields.ticketUrl }),
+            ...(fields.priceText === undefined ? {} : { priceText: fields.priceText }),
+            ...(fields.isFree === undefined ? {} : { isFree: fields.isFree }),
           },
         })
         result.merged++

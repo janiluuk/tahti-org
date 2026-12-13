@@ -226,6 +226,10 @@ export const ArtistEventSchema = z.object({
   ticketStatus: ArtistEventTicketStatusSchema.nullable().optional(),
   /** When ticket sales open, for NOT_YET. */
   ticketSaleStartsAt: z.string().datetime().nullable().optional(),
+  /** Price text from the source (e.g. "22 €", "10/5€") when known. */
+  priceText: z.string().nullable().optional(),
+  /** Whether the source explicitly marks entry as free. */
+  isFree: z.boolean().nullable().optional(),
 })
 
 export type ArtistEventView = z.infer<typeof ArtistEventSchema>

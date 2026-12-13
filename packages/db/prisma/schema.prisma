@@ -1223,6 +1223,10 @@ model ArtistEvent {
   ticketStatus        String?
   /// When ticket sales open, for NOT_YET.
   ticketSaleStartsAt  DateTime?
+  /// Price text from the source (e.g. "22 €", "10/5€") when not free.
+  priceText           String?
+  /// Explicit free-entry flag from the source (Linked Events is_free, Biletti freeEvent).
+  isFree              Boolean?
   imageUrl    String?
   // Ordered [{ url, caption }]; read through parseArtistEventGallery (@tahti/shared).
   gallery     Json                  @default("[]")

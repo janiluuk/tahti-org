@@ -39,6 +39,8 @@ export type ArtistEventRow = {
   externalSource?: string | null
   ticketStatus?: string | null
   ticketSaleStartsAt?: Date | null
+  priceText?: string | null
+  isFree?: boolean | null
 }
 
 export type ArtistEventParticipantRow = {
@@ -120,6 +122,8 @@ export function serializeArtistEvent(
     lineup: parseArtistEventLineup(event.lineup),
     ticketStatus: ticketStatusOf(event.ticketStatus),
     ticketSaleStartsAt: event.ticketSaleStartsAt ? event.ticketSaleStartsAt.toISOString() : null,
+    priceText: event.priceText ?? null,
+    isFree: event.isFree ?? null,
     startAt: event.startAt.toISOString(),
     endAt: event.endAt ? event.endAt.toISOString() : null,
     timezone: event.timezone,
