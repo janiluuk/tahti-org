@@ -9,15 +9,21 @@ export type RotationReadiness = 'ready' | 'not-playable' | 'missing-audio' | 'un
  * Whether a sound may join a 24/7 rotation right now. A sound is ready only
  * when the database says it is playable and storage confirms at least one of
  * its playback files exists. `unverified` means storage could not answer, so
- * the caller must not add the sound.
+ * the caller must not add the sound. `publishing` is for callers that make the
+ * sound public in the same step (e.g. approving a submission), so visibility
+ * is not checked before that step.
  */
 export async function rotationReadiness(
   prisma: PrismaClient,
   soundId: string,
   exists: (key: string) => Promise<boolean | null>,
+  options: { publishing?: boolean } = {},
 ): Promise<RotationReadiness> {
+  const playable: Prisma.SoundWhereInput = options.publishing
+    ? { ...playableRotationSoundWhere, isPublic: undefined }
+    : playableRotationSoundWhere
   const sound = await prisma.sound.findFirst({
-    where: { id: soundId, ...playableRotationSoundWhere },
+    where: { id: soundId, ...playable },
     select: { mp3Key: true, flacKey: true },
   })
   if (!sound) return 'not-playable'

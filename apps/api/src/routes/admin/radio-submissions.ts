@@ -152,7 +152,9 @@ const adminRadioSubmissionRoutes: FastifyPluginAsync = async (fastify) => {
       if (!sound || sound.status !== 'READY') {
         return reply.status(400).send({ error: 'Track is not ready to add' })
       }
-      const readiness = await rotationReadiness(fastify.prisma, submission.soundId, objectExists)
+      const readiness = await rotationReadiness(fastify.prisma, submission.soundId, objectExists, {
+        publishing: !sound.isPublic,
+      })
       if (readiness === 'missing-audio') {
         return reply.status(400).send({ error: 'Track audio is missing from storage' })
       }
