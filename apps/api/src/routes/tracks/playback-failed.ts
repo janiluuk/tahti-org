@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { quarantineUnplayableSound, soundPlaybackKeys } from '@tahti/db'
+import { reconcileSoundPlayback } from '@tahti/db'
 import { objectExists } from '../../lib/minio.js'
 
 export const MISSING_AUDIO_REASON =
@@ -32,18 +32,21 @@ const trackPlaybackFailedRoute: FastifyPluginAsync = async (fastify) => {
           .status(202)
           .send({ ok: true as const, unplayable: Boolean(sound.unplayableAt) })
       }
-      const keys = soundPlaybackKeys(sound)
-      const found = await Promise.all(keys.map((key) => objectExists(key)))
-      const missing = keys.length > 0 && found.some((exists) => exists === false)
-      if (!missing) return reply.status(202).send({ ok: true as const, unplayable: false })
-      const result = await quarantineUnplayableSound(fastify.prisma, sound.id, MISSING_AUDIO_REASON)
-      if (result === 'throttled') {
+      const reconciled = await reconcileSoundPlayback(
+        fastify.prisma,
+        sound,
+        objectExists,
+        MISSING_AUDIO_REASON,
+      )
+      if (reconciled.outcome === 'throttled') {
         request.log.error(
           { soundId: sound.id },
           'ALERT: unplayable-audio limit reached; storage may be down',
         )
       }
-      return reply.status(202).send({ ok: true as const, unplayable: result === 'quarantined' })
+      return reply
+        .status(202)
+        .send({ ok: true as const, unplayable: reconciled.outcome === 'quarantined' })
     },
   )
 }

@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 
 vi.mock('../../lib/minio.js', () => ({
+  objectExists: vi.fn(async () => true),
   presignedGetUrl: vi.fn(async (key: string) => `https://minio.test/${key}`),
 }))
 

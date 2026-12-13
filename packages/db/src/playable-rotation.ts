@@ -10,6 +10,7 @@ import type { Prisma } from '@prisma/client'
 export const playableRotationSoundWhere: Prisma.SoundWhereInput = {
   isPublic: true,
   status: 'READY',
+  unplayableAt: null,
   OR: [{ mp3Key: { not: null } }, { flacKey: { not: null } }],
 }
 
