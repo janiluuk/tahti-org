@@ -17,6 +17,7 @@ import {
   fetchJsonWithRetry,
   HELSINKI_EVENTS_SOURCE,
   isNotAShow,
+  linkedEventPrice,
   linkedEventsSources,
   processImportHelsinkiMusicEventsJob,
   rankCandidates,
@@ -893,6 +894,41 @@ describe('baby, children and community programme (2026-12-07)', () => {
         where: { id: 'row-late-tag', comments: { none: {} } },
       })
       expect(result.clutterRemoved).toBe(1)
+    })
+  })
+
+  describe('linkedEventPrice', () => {
+    it('returns free when an offer is marked is_free', () => {
+      expect(linkedEventPrice([{ is_free: true, price: null }])).toEqual({
+        priceText: null,
+        isFree: true,
+      })
+    })
+
+    it('returns the offer price text when paid', () => {
+      expect(linkedEventPrice([{ is_free: false, price: { fi: '10/5€', en: '10/5€' } }])).toEqual({
+        priceText: '10/5€',
+        isFree: false,
+      })
+    })
+
+    it('treats free-entry price labels and zero euro as free', () => {
+      expect(linkedEventPrice([{ price: { fi: 'Vapaa pääsy' } }])).toEqual({
+        priceText: null,
+        isFree: true,
+      })
+      expect(linkedEventPrice([{ price: { fi: '0 €' } }])).toEqual({
+        priceText: null,
+        isFree: true,
+      })
+    })
+
+    it('returns nulls when offers carry no price or free flag', () => {
+      expect(linkedEventPrice([{ info_url: { fi: 'https://tickets.example' } }])).toEqual({
+        priceText: null,
+        isFree: null,
+      })
+      expect(linkedEventPrice([])).toEqual({ priceText: null, isFree: null })
     })
   })
 })

@@ -30,6 +30,7 @@ interface BilettiPayloadEvent {
   age_limit?: number | null
   soldOut?: boolean | null
   freeEvent?: boolean | null
+  tickets_starting?: string | number | null
   sale_starts?: string | null
   ticketSaleIsStarting?: { upcoming?: boolean | null; saleStarts?: string | null } | null
 }
@@ -102,6 +103,24 @@ export function bilettiTicketStatus(event: BilettiPayloadEvent): {
   return { ticketStatus: 'ON_SALE', ticketSaleStartsAt: null }
 }
 
+/** Price from biletti.fi's `freeEvent` and `tickets_starting` fields. */
+export function bilettiEventPrice(event: BilettiPayloadEvent): {
+  isFree: boolean | null
+  priceText: string | null
+} {
+  if (event.freeEvent) return { isFree: true, priceText: null }
+  const raw =
+    typeof event.tickets_starting === 'number'
+      ? event.tickets_starting
+      : typeof event.tickets_starting === 'string'
+        ? Number(event.tickets_starting.trim().replace(',', '.'))
+        : Number.NaN
+  if (!Number.isFinite(raw) || raw < 0) return { isFree: null, priceText: null }
+  if (raw === 0) return { isFree: true, priceText: null }
+  const formatted = Number.isInteger(raw) ? String(raw) : raw.toFixed(2)
+  return { isFree: false, priceText: `${formatted} €` }
+}
+
 /** One biletti.fi event as an outside listing. Fields are null (left out)
  * for an event under 15, without a time or venue, or that the import
  * filter calls clutter. */
@@ -149,6 +168,7 @@ export function toBilettiEvent(event: BilettiPayloadEvent): BilettiEvent | null 
       startAt,
       endAt: validDate(event.end_time),
       ...bilettiTicketStatus(event),
+      ...bilettiEventPrice(event),
     },
   }
 }
