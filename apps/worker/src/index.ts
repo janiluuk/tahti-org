@@ -61,6 +61,7 @@ import { processImportMusicNewsJob } from './jobs/import-music-news.js'
 import { processImportHelsinkiMusicEventsJob } from './jobs/import-helsinki-music-events.js'
 import { processImportFacebookPageEventsJob } from './jobs/import-facebook-page-events.js'
 import { processImportClubEventsJob } from './jobs/import-club-events.js'
+import { processImportDiscordEventsJob } from './jobs/import-discord-events.js'
 import {
   processMembershipLapseJob,
   processMembershipRenewalJob,
@@ -320,6 +321,7 @@ const worker = new Worker(
           'import-city-events': () => processImportHelsinkiMusicEventsJob(prisma),
           'import-facebook-page-events': () => processImportFacebookPageEventsJob(prisma),
           'import-club-events': () => processImportClubEventsJob(prisma),
+          'import-discord-events': () => processImportDiscordEventsJob(prisma),
         })
       } else if (job.name === 'membership-daily') {
         return await runCronTasks({
