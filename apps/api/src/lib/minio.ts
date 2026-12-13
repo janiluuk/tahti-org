@@ -144,3 +144,22 @@ export async function putObjectBuffer(
 export async function deleteObject(key: string): Promise<void> {
   await s3.send(new DeleteObjectCommand({ Bucket: config.minio.bucket, Key: key }))
 }
+
+/** True when the object is in storage, false when storage says it is not,
+ * null when storage could not be asked (so a hiccup never reads as missing). */
+export async function objectExists(key: string): Promise<boolean | null> {
+  try {
+    await s3.send(new HeadObjectCommand({ Bucket: config.minio.bucket, Key: key }))
+    return true
+  } catch (err) {
+    const meta = err as { name?: string; $metadata?: { httpStatusCode?: number } }
+    if (
+      meta.name === 'NotFound' ||
+      meta.name === 'NoSuchKey' ||
+      meta.$metadata?.httpStatusCode === 404
+    ) {
+      return false
+    }
+    return null
+  }
+}

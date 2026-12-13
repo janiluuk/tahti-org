@@ -148,3 +148,9 @@ export {
   type RadioShowPlaybackRow,
 } from './radio-shows.js'
 export { recordInternetRadioPlay } from './internet-radio-history.js'
+export {
+  quarantineUnplayableSound,
+  soundPlaybackKeys,
+  UNPLAYABLE_HOURLY_LIMIT,
+  type QuarantineResult,
+} from './unplayable-sounds.js'

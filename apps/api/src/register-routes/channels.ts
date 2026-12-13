@@ -8,6 +8,7 @@ import channelGetRoute from '../routes/channels/get.js'
 import channelSlugRedirectRoute from '../routes/channels/slug-redirect.js'
 import channelItemsRoute from '../routes/channels/items.js'
 import trackGetRoute from '../routes/tracks/get.js'
+import trackPlaybackFailedRoute from '../routes/tracks/playback-failed.js'
 import channelListRoute from '../routes/channels/list.js'
 import channelDirectoryRoute from '../routes/channels/directory.js'
 import tahtiSelectsGalleryRoute from '../routes/channels/tahti-selects-gallery.js'
@@ -32,6 +33,7 @@ export async function registerChannelRoutes(fastify: FastifyInstance): Promise<v
   await fastify.register(channelSlugRedirectRoute)
   await fastify.register(channelItemsRoute)
   await fastify.register(trackGetRoute)
+  await fastify.register(trackPlaybackFailedRoute)
   await fastify.register(channelListRoute)
   await fastify.register(channelDirectoryRoute)
   await fastify.register(tahtiSelectsGalleryRoute)
