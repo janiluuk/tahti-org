@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import type { PrismaClient } from '@prisma/client'
+import type { Prisma, PrismaClient } from '@prisma/client'
 
 import { playableRotationSoundWhere } from './playable-rotation.js'
 import { activeSlot } from './radio-show-schedule.js'
@@ -13,6 +13,9 @@ export type ActiveRadioShow = {
   coverUrl: string | null
   soundIds: string[]
   genres: string[]
+  tags: string[]
+  bpmMin: number | null
+  bpmMax: number | null
   startedAt: Date
   endsAt: Date
 }
@@ -42,6 +45,9 @@ export async function activeRadioShow(
       coverUrl: true,
       soundIds: true,
       genres: true,
+      tags: true,
+      bpmMin: true,
+      bpmMax: true,
       slots: { select: { dayOfWeek: true, startMinute: true, durationMinutes: true } },
     },
   })
@@ -55,6 +61,9 @@ export async function activeRadioShow(
         coverUrl: theme.coverUrl,
         soundIds: theme.soundIds,
         genres: theme.genres,
+        tags: theme.tags,
+        bpmMin: theme.bpmMin,
+        bpmMax: theme.bpmMax,
         startedAt: on.startedAt,
         endsAt: on.endsAt,
       }
@@ -63,11 +72,33 @@ export async function activeRadioShow(
   return null
 }
 
+export type RadioShowRules = Pick<ActiveRadioShow, 'genres' | 'tags' | 'bpmMin' | 'bpmMax'>
+
+function bpmWhere(min: number | null, max: number | null): Prisma.SoundWhereInput | null {
+  if (min == null && max == null) return null
+  const range = { ...(min != null ? { gte: min } : {}), ...(max != null ? { lte: max } : {}) }
+  return { OR: [{ bpm: range }, { bpm: null, bpmDetected: range }] }
+}
+
+/** Which tracks a show's rules take beyond its hand-picked ones: any of its
+ * genres or tags, inside its tempo window. A tempo window alone takes every
+ * track in it; no rules take none. */
+export function radioShowRuleWhere(show: RadioShowRules): Prisma.SoundWhereInput | null {
+  const match: Prisma.SoundWhereInput[] = []
+  if (show.genres.length) match.push({ genre: { in: show.genres, mode: 'insensitive' } })
+  if (show.tags.length) match.push({ tags: { hasSome: show.tags } })
+  const tempo = bpmWhere(show.bpmMin, show.bpmMax)
+  if (!match.length && !tempo) return null
+  return {
+    AND: [...(match.length ? [{ OR: match }] : []), ...(tempo ? [tempo] : [])],
+  }
+}
+
 /** What a show airs: its hand-picked tracks in order, then public tracks
- * of its genres, skipping anything private, unready or without a file. */
+ * its rules take, skipping anything private, unready or without a file. */
 export async function radioShowPlaybackRows(
   prisma: PrismaClient,
-  show: Pick<ActiveRadioShow, 'soundIds' | 'genres'>,
+  show: Pick<ActiveRadioShow, 'soundIds'> & RadioShowRules,
 ): Promise<RadioShowPlaybackRow[]> {
   const select = {
     id: true,
@@ -87,12 +118,11 @@ export async function radioShowPlaybackRows(
     const sound = byId.get(id)
     return sound ? [sound] : []
   })
-  const genreSounds = show.genres.length
+  const rules = radioShowRuleWhere(show)
+  const genreSounds = rules
     ? await prisma.sound.findMany({
         where: {
-          ...playableRotationSoundWhere,
-          genre: { in: show.genres, mode: 'insensitive' },
-          id: { notIn: show.soundIds },
+          AND: [playableRotationSoundWhere, rules, { id: { notIn: show.soundIds } }],
         },
         orderBy: { createdAt: 'desc' },
         take: GENRE_TAKE,

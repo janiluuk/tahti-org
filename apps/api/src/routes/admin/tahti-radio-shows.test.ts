@@ -28,6 +28,7 @@ describe('Tahti Radio named shows', () => {
   let jazz: string
   let other: string
   let showId: string
+  let artistChannelId: string
 
   const nowSlot = () => {
     const { minute } = helsinkiWeekMinute(new Date())
@@ -75,6 +76,7 @@ describe('Tahti Radio named shows', () => {
       email: `${PREFIX}artist@example.com`,
       username: `${PREFIX}artist`,
     })
+    artistChannelId = artist.channel!.id
     const make = async (title: string, genre: string | null) =>
       (
         await prisma.sound.create({
@@ -193,6 +195,58 @@ describe('Tahti Radio named shows', () => {
       url: `/api/v1/radio/show/${TAHTI_RADIO_SLUG}/now-playing`,
     })
     expect(res.json().show).toBeNull()
+  })
+
+  it('takes tagged tracks inside the tempo window', async () => {
+    const make = async (title: string, bpm: number | null, bpmDetected: number | null) =>
+      (
+        await prisma.sound.create({
+          data: {
+            channelId: artistChannelId,
+            title: `${PREFIX}${title}`,
+            status: 'READY',
+            isPublic: true,
+            tags: ['night'],
+            bpm,
+            bpmDetected,
+            mp3Key: `${PREFIX}${title}.mp3`,
+            durationSec: 180,
+          },
+          select: { id: true },
+        })
+      ).id
+    await make('tagfast', 128, null)
+    await make('tagslow', 90, 128)
+    await make('tagdetected', null, 125)
+    const bad = await app.inject({
+      method: 'PUT',
+      url: `/api/admin/tahti-radio/shows/${showId}`,
+      headers: { cookie: boardCookie },
+      payload: { name: 'Night', bpmMin: 130, bpmMax: 120, slots: [nowSlot()] },
+    })
+    expect(bad.statusCode).toBe(400)
+    const put = await app.inject({
+      method: 'PUT',
+      url: `/api/admin/tahti-radio/shows/${showId}`,
+      headers: { cookie: boardCookie },
+      payload: { name: 'Night', tags: ['Night'], bpmMin: 120, bpmMax: 130, slots: [nowSlot()] },
+    })
+    expect(put.statusCode).toBe(200)
+    const list = await app.inject({
+      method: 'GET',
+      url: '/api/admin/tahti-radio/shows',
+      headers: { cookie: boardCookie },
+    })
+    expect(list.json().shows[0]).toMatchObject({ tags: ['night'], bpmMin: 120, bpmMax: 130 })
+    const { internalSecret } = (await import('../../config.js')).config
+    const res = await app.inject({
+      method: 'GET',
+      url: `/internal/channels/${radioChannelId}/fallback.m3u?secret=${internalSecret}`,
+    })
+    expect(res.body).toContain(`${PREFIX}tagfast`)
+    expect(res.body).toContain(`${PREFIX}tagdetected`)
+    expect(res.body).not.toContain(`${PREFIX}tagslow`)
+    expect(res.body).not.toContain(`${PREFIX}jazz`)
   })
 
   it('edits and deletes a show', async () => {

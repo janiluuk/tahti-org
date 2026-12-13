@@ -2822,6 +2822,11 @@ model RadioShowTheme {
   soundIds    String[]        @default([])
   /// Genres (lower-case) whose public tracks also air in the show.
   genres      String[]        @default([])
+  /// Sound tags (lower-case) whose public tracks also air in the show.
+  tags        String[]        @default([])
+  /// Optional tempo window for the genre/tag tracks (artist BPM, else detected).
+  bpmMin      Int?
+  bpmMax      Int?
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
   slots       RadioShowSlot[]
