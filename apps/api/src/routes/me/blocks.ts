@@ -11,6 +11,7 @@ import {
   openApiResponse,
   openApiResponses,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { userName } from '../../lib/safe-names.js'
@@ -145,7 +146,10 @@ const meBlocksRoutes: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/me/blocks/:username — unblock
   fastify.delete(
     '/api/me/blocks/:username',
-    { preHandler: requireAuth, schema: { tags: ['settings'] } },
+    {
+      preHandler: requireAuth,
+      schema: { response: openApiNoContentResponse(), tags: ['settings'] },
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(UsernameParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

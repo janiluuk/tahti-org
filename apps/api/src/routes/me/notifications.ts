@@ -9,6 +9,7 @@ import {
   openApiResponse,
   notificationKindTypes,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { attachNotificationImages } from '../../lib/notification-images.js'
 import { requireAuth } from '../../plugins/auth.js'
@@ -101,7 +102,10 @@ const meNotificationRoutes: FastifyPluginAsync = async (fastify) => {
   // (Acknowledge on the toaster / inbox).
   fastify.post(
     '/api/me/notifications/read-all',
-    { preHandler: requireAuth, schema: { tags: ['channel'] } },
+    {
+      preHandler: requireAuth,
+      schema: { response: openApiNoContentResponse(), tags: ['channel'] },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       await fastify.prisma.notification.updateMany({

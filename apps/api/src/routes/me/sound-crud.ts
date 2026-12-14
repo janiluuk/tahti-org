@@ -32,6 +32,7 @@ import {
   parseRouteParams,
   safeDisplayName,
   type SoundListFilter,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { notifyFollowersOfNewTrack } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
@@ -1033,6 +1034,7 @@ const meSoundCrudRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: openApiNoContentResponse(),
         tags: ['channel'],
         description: 'Delete an sound item and its versions/rotation entries',
       },
@@ -1140,6 +1142,7 @@ const meSoundCrudRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiNoContentResponse(),
         body: openApiBody(ReorderSoundsSchema, 'ReorderSounds'),
       },
       preHandler: requireAuth,

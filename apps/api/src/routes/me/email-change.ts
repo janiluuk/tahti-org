@@ -10,6 +10,7 @@ import {
   openApiResponse,
   safeDisplayName,
   securityNotice,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireSession } from '../../plugins/auth.js'
 import { verifyPassword } from '../../lib/password.js'
@@ -114,7 +115,10 @@ const meEmailChangeRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/me/email',
-    { preHandler: requireSession, schema: { tags: ['auth'] } },
+    {
+      preHandler: requireSession,
+      schema: { response: openApiNoContentResponse(), tags: ['auth'] },
+    },
     async (request, reply) => {
       await fastify.prisma.emailChange.deleteMany({
         where: { userId: request.sessionUser!.id, usedAt: null },

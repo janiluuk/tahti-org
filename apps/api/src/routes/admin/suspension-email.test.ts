@@ -64,6 +64,7 @@ describe('Suspension and reinstatement are emailed', () => {
       to: `${PREFIX}user@example.com`,
       displayName: 'Aino',
       reason: 'Spam uploads',
+      uiLocale: null,
     })
 
     expect((await post('unsuspend')).statusCode).toBe(200)

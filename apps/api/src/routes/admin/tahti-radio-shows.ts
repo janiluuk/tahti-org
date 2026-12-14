@@ -10,6 +10,7 @@ import {
   openApiBody,
   openApiResponse,
   type AdminRadioShowBody,
+  OkResponseSchema,
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 import { getCuratedChannelIdBySlug } from '../../lib/curated-rotation-admin.js'
@@ -153,6 +154,7 @@ const adminTahtiRadioShowsRoutes: FastifyPluginAsync = async (fastify) => {
       ...handlerValidatedBody,
       preHandler: requireBoard,
       schema: {
+        response: openApiResponse(OkResponseSchema, 'Ok'),
         tags: ['admin'],
         body: openApiBody(AdminRadioShowBodySchema, 'AdminRadioShowBody'),
       },
@@ -196,7 +198,10 @@ const adminTahtiRadioShowsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/admin/tahti-radio/shows/:id',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+    },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       const channelId = await channelOr404()

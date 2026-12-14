@@ -38,8 +38,16 @@ const registerRoute: FastifyPluginAsync = async (fastify) => {
         })
       }
 
-      const { email, password, username, displayName, gender, countryCode, hcaptchaToken } =
-        parsed.data
+      const {
+        email,
+        password,
+        username,
+        displayName,
+        gender,
+        countryCode,
+        hcaptchaToken,
+        uiLocale,
+      } = parsed.data
       if (!(await verifyHcaptcha(hcaptchaToken))) {
         return reply.status(400).send({ error: 'hCaptcha verification failed' })
       }
@@ -69,9 +77,10 @@ const registerRoute: FastifyPluginAsync = async (fastify) => {
             displayName,
             gender: gender || null,
             countryCode: countryCode || null,
+            uiLocale: uiLocale ?? null,
             membership: { create: {} },
           },
-          select: { id: true, email: true, displayName: true },
+          select: { id: true, email: true, displayName: true, uiLocale: true },
         })
 
         const token = generateVerificationToken()
@@ -86,9 +95,12 @@ const registerRoute: FastifyPluginAsync = async (fastify) => {
         return { ...u, verificationToken: token }
       })
 
-      sendVerificationEmail(user.email, user.displayName, user.verificationToken).catch(
-        (err: unknown) => fastify.log.error({ err }, 'Failed to send verification email'),
-      )
+      sendVerificationEmail(
+        user.email,
+        user.displayName,
+        user.verificationToken,
+        user.uiLocale,
+      ).catch((err: unknown) => fastify.log.error({ err }, 'Failed to send verification email'))
 
       void auditLog(fastify.prisma, {
         action: 'USER_REGISTER',

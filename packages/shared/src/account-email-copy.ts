@@ -306,3 +306,150 @@ export function emailChangeLinkEmail(
     ].join('\n'),
   }
 }
+
+/** The link a new account opens to verify its address. */
+export function verifyEmailEmail(
+  locale: EmailLocale,
+  opts: { displayName: string; verifyUrl: string },
+): EmailContent {
+  const name = escapeEmailHtml(opts.displayName)
+  if (locale === 'fi') {
+    return {
+      subject: 'Vahvista Tahti-sähköpostiosoitteesi',
+      text: [
+        emailGreeting('fi', opts.displayName),
+        '',
+        'Vahvista sähköpostiosoitteesi avaamalla tämä linkki:',
+        '',
+        opts.verifyUrl,
+        '',
+        'Linkki vanhenee 24 tunnin kuluttua.',
+        '',
+        EMAIL_SIGN_OFF,
+      ].join('\n'),
+      html: `
+      <p>Hei ${name},</p>
+      <p>Vahvista sähköpostiosoitteesi:</p>
+      <p><a href="${opts.verifyUrl}">Vahvista sähköpostiosoite</a></p>
+      <p>Linkki vanhenee 24 tunnin kuluttua.</p>
+      <p>${EMAIL_SIGN_OFF}</p>
+    `,
+    }
+  }
+  return {
+    subject: 'Verify your Tahti email address',
+    text: [
+      emailGreeting('en', opts.displayName),
+      '',
+      'Please verify your email address by clicking the link below:',
+      '',
+      opts.verifyUrl,
+      '',
+      'This link expires in 24 hours.',
+      '',
+      EMAIL_SIGN_OFF,
+    ].join('\n'),
+    html: `
+      <p>Hi ${name},</p>
+      <p>Please verify your email address:</p>
+      <p><a href="${opts.verifyUrl}">Verify email address</a></p>
+      <p>This link expires in 24 hours.</p>
+      <p>${EMAIL_SIGN_OFF}</p>
+    `,
+  }
+}
+
+/** The board suspended the account; it cannot sign in until lifted. */
+export function accountSuspendedEmail(
+  locale: EmailLocale,
+  opts: { displayName: string; reason: string; supportInbox: string },
+): EmailContent {
+  const name = escapeEmailHtml(opts.displayName)
+  const reason = escapeEmailHtml(opts.reason)
+  if (locale === 'fi') {
+    return {
+      subject: 'Tahti-tilisi on jäädytetty',
+      text: [
+        emailGreeting('fi', opts.displayName),
+        '',
+        'Tahdin hallitus on jäädyttänyt tilisi. Et voi kirjautua sisään jäädytyksen aikana.',
+        '',
+        `Syy: ${opts.reason}`,
+        '',
+        `Jos tämä on mielestäsi virhe, vastaa tähän viestiin tai kirjoita osoitteeseen ${opts.supportInbox}.`,
+        '',
+        EMAIL_SIGN_OFF,
+      ].join('\n'),
+      html: `
+      <p>Hei ${name},</p>
+      <p>Tahdin hallitus on jäädyttänyt tilisi. Et voi kirjautua sisään jäädytyksen aikana.</p>
+      <p>Syy: ${reason}</p>
+      <p>Jos tämä on mielestäsi virhe, vastaa tähän viestiin tai kirjoita osoitteeseen ${opts.supportInbox}.</p>
+      <p>${EMAIL_SIGN_OFF}</p>
+    `,
+    }
+  }
+  return {
+    subject: 'Your Tahti account has been suspended',
+    text: [
+      emailGreeting('en', opts.displayName),
+      '',
+      'The Tahti board has suspended your account. You cannot sign in while it is suspended.',
+      '',
+      `Reason: ${opts.reason}`,
+      '',
+      `If you think this is a mistake, reply to this email or write to ${opts.supportInbox}.`,
+      '',
+      EMAIL_SIGN_OFF,
+    ].join('\n'),
+    html: `
+      <p>Hi ${name},</p>
+      <p>The Tahti board has suspended your account. You cannot sign in while it is suspended.</p>
+      <p>Reason: ${reason}</p>
+      <p>If you think this is a mistake, reply to this email or write to ${opts.supportInbox}.</p>
+      <p>${EMAIL_SIGN_OFF}</p>
+    `,
+  }
+}
+
+/** The board lifted a suspension: the account can sign in again. */
+export function accountReinstatedEmail(
+  locale: EmailLocale,
+  opts: { displayName: string; signInUrl: string },
+): EmailContent {
+  const name = escapeEmailHtml(opts.displayName)
+  if (locale === 'fi') {
+    return {
+      subject: 'Tahti-tilisi on taas käytössä',
+      text: [
+        emailGreeting('fi', opts.displayName),
+        '',
+        'Tahdin hallitus on poistanut tilisi jäädytyksen. Voit kirjautua taas sisään:',
+        opts.signInUrl,
+        '',
+        EMAIL_SIGN_OFF,
+      ].join('\n'),
+      html: `
+      <p>Hei ${name},</p>
+      <p>Tahdin hallitus on poistanut tilisi jäädytyksen. <a href="${opts.signInUrl}">Kirjaudu taas sisään</a>.</p>
+      <p>${EMAIL_SIGN_OFF}</p>
+    `,
+    }
+  }
+  return {
+    subject: 'Your Tahti account is active again',
+    text: [
+      emailGreeting('en', opts.displayName),
+      '',
+      'The Tahti board has lifted the suspension on your account. You can sign in again:',
+      opts.signInUrl,
+      '',
+      EMAIL_SIGN_OFF,
+    ].join('\n'),
+    html: `
+      <p>Hi ${name},</p>
+      <p>The Tahti board has lifted the suspension on your account. <a href="${opts.signInUrl}">Sign in again</a>.</p>
+      <p>${EMAIL_SIGN_OFF}</p>
+    `,
+  }
+}

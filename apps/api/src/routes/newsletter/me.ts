@@ -17,6 +17,7 @@ import {
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { mediaQueue } from '../../lib/queue.js'
@@ -177,9 +178,7 @@ const newsletterMeRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/newsletter/drafts/:draftId',
     {
       preHandler: requireAuth,
-      schema: {
-        tags: ['newsletter'],
-      },
+      schema: { response: openApiNoContentResponse(), tags: ['newsletter'] },
     },
     async (request, reply) => {
       const user = request.sessionUser!

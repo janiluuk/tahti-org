@@ -19,6 +19,7 @@ import {
   openApiResponse,
   openApiResponses,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireBoard, requireMember } from '../../plugins/auth.js'
 import { auditLog } from '../../lib/audit.js'
@@ -522,7 +523,7 @@ const electionRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/v1/governance/elections/:id/candidacy',
     {
       preHandler: requireMember,
-      schema: { tags: ['governance'] },
+      schema: { response: openApiNoContentResponse(), tags: ['governance'] },
     },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)

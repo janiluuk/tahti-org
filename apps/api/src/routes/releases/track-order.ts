@@ -8,6 +8,7 @@ import {
   ReleaseTrackParamsSchema,
   parseRouteParams,
   openApiBody,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { z } from 'zod'
 import { requireAuth } from '../../plugins/auth.js'
@@ -89,6 +90,7 @@ const releaseTrackOrderRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: openApiNoContentResponse(),
         tags: ['releases'],
         description: 'Remove a track from a release and renumber the rest',
       },

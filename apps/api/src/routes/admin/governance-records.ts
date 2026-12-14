@@ -23,6 +23,7 @@ import {
   openApiBody,
   openApiResponse,
   openApiResponses,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireBoard, requireMember } from '../../plugins/auth.js'
 import { presignedPutUrl } from '../../lib/minio.js'
@@ -578,7 +579,7 @@ const governanceRecordsRoutes: FastifyPluginAsync = async (fastify) => {
   // removed until the minutes are approved; the audit entry keeps what it said.
   fastify.delete(
     '/api/admin/governance/conflicts/:id',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    { preHandler: requireBoard, schema: { response: openApiNoContentResponse(), tags: ['admin'] } },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

@@ -12,6 +12,7 @@ import {
   openApiResponse,
   openApiResponses,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
@@ -158,7 +159,10 @@ const meEmbedRoutes: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/me/embeds/:id
   fastify.delete(
     '/api/me/embeds/:id',
-    { preHandler: requireAuth, schema: { tags: ['channel'] } },
+    {
+      preHandler: requireAuth,
+      schema: { response: openApiNoContentResponse(), tags: ['channel'] },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(IdParamSchema, request.params)

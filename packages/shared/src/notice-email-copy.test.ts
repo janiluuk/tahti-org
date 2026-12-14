@@ -3,7 +3,11 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  addonReviewedTitle,
   correctionResolvedCopy,
+  membershipEndedCopy,
+  membershipRenewalReminderEmail,
+  payoutSentCopy,
   fanPaymentFailedCopy,
   formatEurosFor,
   moneyMoveEmailText,
@@ -180,5 +184,56 @@ describe('newsletter', () => {
       'Peru tilaus: https://u',
       'Lähdekoodi: https://s',
     ])
+  })
+})
+
+describe('addonReviewedTitle', () => {
+  it("names the decision in the author's language", () => {
+    expect(addonReviewedTitle('en', 'APPROVED', 'Lyrics')).toBe(
+      'Lyrics was approved and is in the add-on store',
+    )
+    expect(addonReviewedTitle('fi', 'REJECTED', 'Lyrics')).toBe('Lyrics ei saanut hyväksyntää')
+    expect(addonReviewedTitle('fi', 'DISABLED', 'Lyrics')).toBe('Hallitus poisti Lyrics käytöstä')
+  })
+})
+
+describe('payoutSentCopy', () => {
+  it('writes the amount the Finnish way and counts payments', () => {
+    const fi = payoutSentCopy('fi', { cents: 1234, payments: 2, revenueUrl: 'https://x/r' })
+    expect(fi.title).toBe('12,34 € maksettu sinulle')
+    expect(fi.body).toBe('2 fanitilauksen maksusta')
+    expect(fi.emailText).toContain('https://x/r')
+    expect(fi.emailText).toContain('Asetukset → Ilmoitukset')
+    const en = payoutSentCopy('en', { cents: 500, payments: 1, revenueUrl: 'https://x/r' })
+    expect(en.title).toBe('€5.00 paid out to you')
+    expect(en.body).toBe('From 1 fan subscription payment')
+    expect(en.emailSubject).toBe('Tahti · €5.00 paid out to you')
+  })
+})
+
+describe('membershipEndedCopy', () => {
+  it('has a Finnish version', () => {
+    expect(membershipEndedCopy('fi').title).toBe('Tahti-jäsenyytesi on päättynyt')
+    expect(membershipEndedCopy('en').title).toBe('Your Tahti membership has ended')
+  })
+})
+
+describe('membershipRenewalReminderEmail', () => {
+  const opts = {
+    displayName: 'Aino <b>',
+    expiresAt: new Date('2027-03-05T00:00:00Z'),
+    renewUrl: 'https://tahti.live/settings/account',
+  }
+  it('dates the Finnish reminder the Finnish way and links to Settings', () => {
+    const fi = membershipRenewalReminderEmail('fi', opts)
+    expect(fi.subject).toBe('Tahti-jäsenyytesi uusitaan pian')
+    expect(fi.text).toContain('noin 5.3.2027')
+    expect(fi.text).toContain('https://tahti.live/settings/account')
+    expect(fi.html).toContain('Aino &lt;b&gt;')
+  })
+  it('keeps the English reminder', () => {
+    const en = membershipRenewalReminderEmail('en', opts)
+    expect(en.subject).toBe('Your Tahti membership renews soon')
+    expect(en.text).toContain('around 2027-03-05')
   })
 })

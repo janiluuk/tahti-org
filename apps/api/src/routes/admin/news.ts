@@ -3,7 +3,7 @@
 
 import { z } from 'zod'
 import type { FastifyPluginAsync } from 'fastify'
-import { openApiBody } from '@tahti/shared'
+import { openApiBody, openApiResponse, OkResponseSchema } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 
 // Blank clears the field; anything else must be an http(s) URL.
@@ -124,7 +124,10 @@ const adminNewsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/admin/news/:id',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+    },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       const existing = await fastify.prisma.newsPost.findUnique({ where: { id } })

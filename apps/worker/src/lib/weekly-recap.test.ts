@@ -9,7 +9,7 @@ const { sendWorkerMail } = vi.hoisted(() => ({
 vi.mock('./mailer.js', () => ({ sendWorkerMail, APP_URL: 'https://app.test' }))
 
 import { prisma } from '@tahti/db'
-import { processWeeklyRecaps, weeklyRecapText } from './weekly-recap.js'
+import { processWeeklyRecaps, weeklyRecapSubject, weeklyRecapText } from './weekly-recap.js'
 
 const PREFIX = 'weekly-recap-'
 
@@ -111,5 +111,17 @@ describe('weekly recap email', () => {
     })
     expect(text).toContain('• 1,247 plays')
     expect(text).toContain('• €115.00 from fans')
+  })
+
+  it('writes the recap in Finnish for a Finnish account', () => {
+    const text = weeklyRecapText(
+      'Aino',
+      { plays: 1247, downloads: 89, newFollowers: 4, newFanSubscribers: 1, earnedCents: 11500 },
+      'fi',
+    )
+    expect(text).toContain('Hei Aino,')
+    expect(text).toContain('• 115,00 € faneilta')
+    expect(text).toContain('Asetukset → Ilmoitukset')
+    expect(weeklyRecapSubject('fi', 3)).toBe('Viikkosi Tahdissa: 3 kuuntelua')
   })
 })

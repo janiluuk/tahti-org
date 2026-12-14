@@ -18,6 +18,7 @@ import {
   openApiResponses,
   parseRouteParams,
   type ArtistPostCategory,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { presignedPutUrl } from '../../lib/minio.js'
@@ -163,7 +164,10 @@ const mePostRoutes: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/me/posts/:id
   fastify.delete(
     '/api/me/posts/:id',
-    { preHandler: requireAuth, schema: { tags: ['channel'] } },
+    {
+      preHandler: requireAuth,
+      schema: { response: openApiNoContentResponse(), tags: ['channel'] },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(IdParamSchema, request.params)

@@ -15,6 +15,7 @@ import {
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { notifyPlaylistOfNewTrack } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
@@ -150,6 +151,7 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: openApiNoContentResponse(),
         tags: ['releases'],
         body: openApiBody(ReorderCollectionProfileSchema, 'ReorderCollectionProfile'),
       },

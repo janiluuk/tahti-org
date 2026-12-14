@@ -13,6 +13,7 @@ import {
   UserMediaUnusedSchema,
   openApiBody,
   openApiResponse,
+  OkResponseSchema,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { presignedPutUrl } from '../../lib/minio.js'
@@ -272,7 +273,11 @@ const meMediaRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/media/:id',
     {
       preHandler: requireAuth,
-      schema: { tags: ['channel'], description: 'Delete one of your generic media uploads' },
+      schema: {
+        response: openApiResponse(OkResponseSchema, 'Ok'),
+        tags: ['channel'],
+        description: 'Delete one of your generic media uploads',
+      },
     },
     async (request, reply) => {
       const user = request.sessionUser!

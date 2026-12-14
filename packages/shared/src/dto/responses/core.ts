@@ -33,3 +33,7 @@ export const PrometheusMetricsBodySchema = z.string()
 export const FallbackM3uBodySchema = z.string()
 
 export const PlainTextErrorSchema = z.string()
+
+export const OkResponseSchema = z.object({
+  ok: z.literal(true),
+})

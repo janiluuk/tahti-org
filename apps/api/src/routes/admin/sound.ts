@@ -10,6 +10,7 @@ import {
   SlugParamSchema,
   openApiResponse,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { notifyArtistOfBoardTrackEdit } from '@tahti/db'
 import { requireBoard } from '../../plugins/auth.js'
@@ -107,6 +108,7 @@ const adminSoundRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireBoard,
       schema: {
+        response: openApiNoContentResponse(),
         tags: ['admin'],
         description: 'Board: permanently delete one sound on a channel (audited)',
       },

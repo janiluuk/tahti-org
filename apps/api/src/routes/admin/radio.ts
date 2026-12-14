@@ -6,6 +6,7 @@ import { notifyOwnerOfRadioInclusion } from '@tahti/db'
 import { requireBoard } from '../../plugins/auth.js'
 import { getRadioFeatureHistory, listRadioEligibleChannels } from '../../lib/radio-feature.js'
 import { userName } from '../../lib/safe-names.js'
+import { openApiResponse, OkResponseSchema } from '@tahti/shared'
 
 const RADIO_URL = process.env.RADIO_SERVICE_URL ?? 'http://tahti-radio:3004'
 
@@ -56,7 +57,10 @@ const adminRadioRoutes: FastifyPluginAsync = async (fastify) => {
   // POST /api/admin/radio/opt-out/:channelId — exclude channel from radio
   fastify.post(
     '/api/admin/radio/opt-out/:channelId',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+    },
     async (request, reply) => {
       const { channelId } = request.params as { channelId: string }
       const channel = await fastify.prisma.channel.findUnique({ where: { id: channelId } })
@@ -78,7 +82,10 @@ const adminRadioRoutes: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/admin/radio/opt-out/:channelId — re-enable channel for radio
   fastify.delete(
     '/api/admin/radio/opt-out/:channelId',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+    },
     async (request, reply) => {
       const { channelId } = request.params as { channelId: string }
       const channel = await fastify.prisma.channel.findUnique({ where: { id: channelId } })
@@ -100,7 +107,10 @@ const adminRadioRoutes: FastifyPluginAsync = async (fastify) => {
   // POST /api/admin/radio/reset-rotation/:channelId — push channel to front of rotation
   fastify.post(
     '/api/admin/radio/reset-rotation/:channelId',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+    },
     async (request, reply) => {
       const { channelId } = request.params as { channelId: string }
       const channel = await fastify.prisma.channel.findUnique({ where: { id: channelId } })

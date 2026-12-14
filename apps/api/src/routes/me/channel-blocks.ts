@@ -21,6 +21,7 @@ import {
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireArtist } from '../../plugins/auth.js'
 import {
@@ -118,6 +119,7 @@ const meChannelBlockRoutes: FastifyPluginAsync = async (fastify) => {
       ...handlerValidatedBody,
       preHandler: requireArtist,
       schema: {
+        response: openApiNoContentResponse(),
         body: openApiBody(ReorderChannelBlocksSchema, 'ReorderChannelBlocks'),
         tags: ['channel'],
       },

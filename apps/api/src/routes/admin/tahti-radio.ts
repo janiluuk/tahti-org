@@ -7,6 +7,7 @@ import {
   AdminTahtiRadioRotationResponseSchema,
   TAHTI_RADIO_SLUG,
   openApiResponse,
+  OkResponseSchema,
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 import {
@@ -75,7 +76,10 @@ const adminTahtiRadioRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/admin/tahti-radio/items/:id',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+    },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       const channelId = await getCuratedChannelIdBySlug(fastify.prisma, TAHTI_RADIO_SLUG)
@@ -89,7 +93,10 @@ const adminTahtiRadioRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.put(
     '/api/admin/tahti-radio/reorder',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+    },
     async (request, reply) => {
       const itemIds = (request.body as { itemIds?: unknown }).itemIds
       if (!Array.isArray(itemIds) || itemIds.some((id) => typeof id !== 'string')) {
@@ -109,7 +116,10 @@ const adminTahtiRadioRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.patch(
     '/api/admin/tahti-radio/items/:id/reorder',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+    },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       const { position } = request.body as { position?: number }

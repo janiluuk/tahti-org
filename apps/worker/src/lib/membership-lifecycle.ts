@@ -3,7 +3,12 @@
 
 import type { PrismaClient } from '@tahti/db'
 import nodemailer from 'nodemailer'
-import { smtpTransportOptions } from '@tahti/shared'
+import {
+  membershipEndedCopy,
+  membershipRenewalReminderEmail,
+  resolveEmailLocale,
+  smtpTransportOptions,
+} from '@tahti/shared'
 
 const SMTP_HOST = process.env.SMTP_HOST ?? 'localhost'
 const SMTP_PORT = parseInt(process.env.SMTP_PORT ?? '1025', 10)
@@ -53,7 +58,7 @@ export async function processMembershipLapse(prisma: PrismaClient) {
       memberSince: { lt: cutoff },
       tier: 'ARTIST',
     },
-    select: { id: true },
+    select: { id: true, uiLocale: true },
   })
 
   let lapsed = 0
@@ -86,8 +91,7 @@ export async function processMembershipLapse(prisma: PrismaClient) {
         data: {
           userId: user.id,
           type: 'MEMBERSHIP_ENDED',
-          title: 'Your Tahti membership has ended',
-          body: 'Your account is on the Free plan now. Renew in Settings → Account → Membership to get your member features back.',
+          ...membershipEndedCopy(resolveEmailLocale(user.uiLocale)),
           url: '/settings/account',
         },
       }),
@@ -110,7 +114,7 @@ export async function processMembershipRenewalReminders(prisma: PrismaClient) {
       memberSince: { not: null },
       emailVerifiedAt: { not: null },
     },
-    select: { id: true, email: true, displayName: true, memberSince: true },
+    select: { id: true, email: true, displayName: true, memberSince: true, uiLocale: true },
   })
 
   let sent = 0
@@ -134,27 +138,14 @@ export async function processMembershipRenewalReminders(prisma: PrismaClient) {
       continue
     }
 
-    const renewUrl = `${APP_URL}/dashboard`
-    const expiresLabel = new Date(expiresAt).toISOString().slice(0, 10)
-
+    const renewUrl = `${APP_URL}/settings/account`
     await sendMembershipMail({
       to: user.email,
-      subject: 'Your Tahti membership renews soon',
-      text: [
-        `Hi ${user.displayName},`,
-        '',
-        `Your Tahti ry annual membership is due for renewal around ${expiresLabel}.`,
-        `Visit your dashboard to renew and keep lossless broadcasting and member benefits:`,
+      ...membershipRenewalReminderEmail(resolveEmailLocale(user.uiLocale), {
+        displayName: user.displayName,
+        expiresAt: new Date(expiresAt),
         renewUrl,
-        '',
-        '— Tahti ry',
-      ].join('\n'),
-      html: `
-        <p>Hi ${user.displayName},</p>
-        <p>Your Tahti ry annual membership is due for renewal around <strong>${expiresLabel}</strong>.</p>
-        <p><a href="${renewUrl}">Renew from your dashboard</a> to keep lossless broadcasting and member benefits.</p>
-        <p>— Tahti ry</p>
-      `,
+      }),
     })
 
     await prisma.auditLog.create({

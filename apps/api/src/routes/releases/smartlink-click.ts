@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { SmartLinkClickSchema, openApiBody } from '@tahti/shared'
+import { SmartLinkClickSchema, openApiBody, openApiResponse, OkResponseSchema } from '@tahti/shared'
 import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 function zodError(
@@ -19,6 +19,7 @@ const smartlinkClickRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(OkResponseSchema, 'Ok'),
         body: openApiBody(SmartLinkClickSchema, 'SmartLinkClick'),
       },
     },

@@ -8,6 +8,7 @@ import {
   TAHTI_SELECTS_EXCLUDED_USERNAMES,
   TAHTI_SELECTS_SLUG,
   openApiResponse,
+  OkResponseSchema,
 } from '@tahti/shared'
 import { filterRotationReady, notifyArtistOfSelectsPick } from '@tahti/db'
 import { requireBoard } from '../../plugins/auth.js'
@@ -134,7 +135,10 @@ const adminTahtiSelectsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/admin/tahti-selects/items/:id',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+    },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       const channelId = await getCuratedChannelIdBySlug(fastify.prisma, TAHTI_SELECTS_SLUG)
@@ -148,7 +152,10 @@ const adminTahtiSelectsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.put(
     '/api/admin/tahti-selects/reorder',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+    },
     async (request, reply) => {
       const itemIds = (request.body as { itemIds?: unknown }).itemIds
       if (!Array.isArray(itemIds) || itemIds.some((id) => typeof id !== 'string')) {
@@ -168,7 +175,10 @@ const adminTahtiSelectsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.patch(
     '/api/admin/tahti-selects/items/:id/reorder',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+    },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       const { position } = request.body as { position?: number }
@@ -266,7 +276,10 @@ const adminTahtiSelectsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/api/admin/tahti-selects/stream/stop',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+    },
     async (_request, reply) => {
       const channelId = await getCuratedChannelIdBySlug(fastify.prisma, TAHTI_SELECTS_SLUG)
       if (!channelId) return reply.status(404).send({ error: 'Tahti Selects channel not found' })

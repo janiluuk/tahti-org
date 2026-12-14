@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { IdParamSchema, parseRouteParams } from '@tahti/shared'
+import { IdParamSchema, parseRouteParams, openApiNoContentResponse } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { compactCollectionPositions } from '../collections/helpers.js'
 
@@ -16,6 +16,7 @@ const releaseDeleteRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: openApiNoContentResponse(),
         tags: ['releases'],
         description:
           'Delete an own release; refused once it has been sent for distribution. Sounds are kept.',
