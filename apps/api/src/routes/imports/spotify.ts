@@ -20,6 +20,7 @@ import {
   openApiBody,
   openApiResponse,
   openApiResponses,
+  openApiMediaResponse,
 } from '@tahti/shared'
 import {
   getUserIntegrationCredential,
@@ -283,6 +284,7 @@ const spotifyImportRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/v1/imports/spotify/cover',
     {
       schema: {
+        response: openApiMediaResponse('image/jpeg'),
         tags: ['imports'],
         summary: 'Proxy a provider cover image',
         description:

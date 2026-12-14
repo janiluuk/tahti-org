@@ -10,6 +10,8 @@ import {
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  openApiResponses,
+  JobStatusSchema,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { presignedGetUrl } from '../../lib/minio.js'
@@ -117,6 +119,10 @@ const meSoundStemsRoutes: FastifyPluginAsync = async (fastify) => {
       ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        response: openApiResponses([
+          { status: 200, schema: JobStatusSchema, name: 'JobStatus' },
+          { status: 202, schema: JobStatusSchema, name: 'JobStatus' },
+        ]),
         body: openApiBody(RequestStemsSchema, 'RequestStems'),
         tags: ['channel'],
         description: 'Kick off (or re-check) UVR5-family stem separation for this track',

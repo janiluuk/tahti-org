@@ -11,6 +11,7 @@ import {
   parseRouteParams,
   safeDisplayName,
   SetArtistEventParticipantsSchema,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import {
   notifyTaggedParticipants,
@@ -160,7 +161,10 @@ const eventParticipantRoutes: FastifyPluginAsync = async (fastify) => {
     // POST /api/me/event-invites/:id/{accept,decline} — :id is the event id
     fastify.post(
       `/api/me/event-invites/:id/${action}`,
-      { preHandler: requireAuth, schema: { tags: ['channel'] } },
+      {
+        preHandler: requireAuth,
+        schema: { tags: ['channel'], response: openApiNoContentResponse() },
+      },
       async (request, reply) => {
         const user = request.sessionUser!
         const routeParams = parseRouteParams(IdParamSchema, request.params)

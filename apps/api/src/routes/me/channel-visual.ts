@@ -2,27 +2,41 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { ChannelVisualPatchSchema, CHANNEL_VISUAL_SELECT, openApiBody } from '@tahti/shared'
+import {
+  ChannelVisualPatchSchema,
+  CHANNEL_VISUAL_SELECT,
+  openApiBody,
+  openApiResponse,
+  ChannelVisualViewSchema,
+} from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const meChannelVisualRoutes: FastifyPluginAsync = async (fastify) => {
   // M31: PLAT-071/073/075 — channel visual preset + color scheme + slideshow preset
-  fastify.get('/api/me/channel/visual', { preHandler: requireAuth }, async (request, reply) => {
-    const user = request.sessionUser!
-    const channel = await fastify.prisma.channel.findUnique({
-      where: { userId: user.id },
-      select: CHANNEL_VISUAL_SELECT,
-    })
-    if (!channel) return reply.status(404).send({ error: 'Channel not found' })
-    return reply.send(channel)
-  })
+  fastify.get(
+    '/api/me/channel/visual',
+    {
+      schema: { response: openApiResponse(ChannelVisualViewSchema, 'ChannelVisualView') },
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const channel = await fastify.prisma.channel.findUnique({
+        where: { userId: user.id },
+        select: CHANNEL_VISUAL_SELECT,
+      })
+      if (!channel) return reply.status(404).send({ error: 'Channel not found' })
+      return reply.send(channel)
+    },
+  )
 
   fastify.patch(
     '/api/me/channel/visual',
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(ChannelVisualViewSchema, 'ChannelVisualView'),
         body: openApiBody(ChannelVisualPatchSchema, 'ChannelVisualPatch'),
       },
       preHandler: requireAuth,

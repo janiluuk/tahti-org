@@ -152,6 +152,7 @@ const meChannelBlockRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(ChannelBlockViewSchema, 'ChannelBlockView'),
         body: openApiBody(PatchChannelBlockSchema, 'PatchChannelBlock'),
       },
       preHandler: requireArtist,

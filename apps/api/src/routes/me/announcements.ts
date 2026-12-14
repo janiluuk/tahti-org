@@ -23,6 +23,8 @@ import {
   openApiResponse,
   parseRouteParams,
   openApiNoContentResponse,
+  OkResponseSchema,
+  AnnouncementPreviewQueuedSchema,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { presignedGetUrl, presignedPutUrl } from '../../lib/minio.js'
@@ -234,6 +236,7 @@ const meAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(AnnouncementClipViewSchema, 'AnnouncementClip'),
         body: openApiBody(PatchAnnouncementClipSchema, 'PatchAnnouncementClip'),
       },
       preHandler: requireAuth,
@@ -422,6 +425,7 @@ const meAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(AnnouncementPreviewQueuedSchema, 'AnnouncementPreviewQueued'),
         body: openApiBody(AnnouncementVoiceSettingsSchema, 'AnnouncementVoiceSettings'),
       },
       preHandler: requireAuth,
@@ -477,6 +481,7 @@ const meAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(OkResponseSchema, 'Ok'),
         body: openApiBody(ApplyAnnouncementEditorSchema, 'ApplyAnnouncementEditor'),
       },
       preHandler: requireAuth,

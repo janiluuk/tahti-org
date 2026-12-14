@@ -27,6 +27,8 @@ import {
   openApiResponse,
   openApiResponses,
   parseRouteParams,
+  LooseRecordSchema,
+  ReleaseVisualSchema,
 } from '@tahti/shared'
 import { notifyFollowersOfNewRelease } from '@tahti/db'
 import { resolveReleaseArtworkUrl } from '../../lib/release-artwork.js'
@@ -458,7 +460,10 @@ const meReleaseRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.get(
     '/api/me/releases/:id/export.json',
-    { preHandler: requireAuth },
+    {
+      schema: { response: openApiResponse(LooseRecordSchema, 'ReleaseExportPack') },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(IdParamSchema, request.params)
@@ -564,6 +569,7 @@ const meReleaseRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(ReleaseVisualSchema, 'ReleaseVisual'),
         body: openApiBody(ReleaseVisualPatchSchema, 'ReleaseVisualPatch'),
       },
       preHandler: requireAuth,

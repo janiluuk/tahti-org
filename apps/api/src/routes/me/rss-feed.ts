@@ -4,6 +4,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { requireAuth } from '../../plugins/auth.js'
 import { fetchGuardedFeed } from '../../lib/rss-feed.js'
+import { openApiResponse, RssFeedProxySchema } from '@tahti/shared'
 
 const meRssFeedRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /api/me/rss-feed?url= — fetch a public RSS/Atom document for the
@@ -13,7 +14,11 @@ const meRssFeedRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/rss-feed',
     {
       preHandler: requireAuth,
-      schema: { tags: ['channel'], description: 'Proxy a public RSS or Atom feed' },
+      schema: {
+        response: openApiResponse(RssFeedProxySchema, 'RssFeedProxy'),
+        tags: ['channel'],
+        description: 'Proxy a public RSS or Atom feed',
+      },
     },
     async (request, reply) => {
       const urlValue = (request.query as { url?: string })?.url?.trim()

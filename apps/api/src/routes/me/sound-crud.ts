@@ -33,6 +33,7 @@ import {
   safeDisplayName,
   type SoundListFilter,
   openApiNoContentResponse,
+  JobStatusSchema,
 } from '@tahti/shared'
 import { notifyFollowersOfNewTrack } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
@@ -1074,6 +1075,10 @@ const meSoundCrudRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: {
+          ...openApiResponses([{ status: 202, schema: JobStatusSchema, name: 'JobStatus' }]),
+          ...openApiNoContentResponse(),
+        },
         tags: ['channel'],
         description:
           "Re-fetch a HEARTHIS_EMBED track's audio (if the source allows downloads) and localize it, clearing the item's embed status",

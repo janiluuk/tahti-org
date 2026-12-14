@@ -9,6 +9,7 @@ import {
   shouldUnsubscribeForBounce,
 } from '../../lib/newsletter-bounce.js'
 import { recordGovernanceNoticeBounce } from '../../lib/governance-notice.js'
+import { openApiResponse, EmailBounceAckSchema } from '@tahti/shared'
 
 function safeUrlHost(url: string): string | undefined {
   try {
@@ -34,6 +35,7 @@ const emailBounceWebhookRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/webhooks/email/bounce',
     {
       schema: {
+        response: openApiResponse(EmailBounceAckSchema, 'EmailBounceAck'),
         tags: ['webhooks'],
         summary: 'Email bounce callback',
         description:

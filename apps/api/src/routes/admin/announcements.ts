@@ -142,6 +142,7 @@ const adminAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireBoard,
       schema: {
+        response: openApiResponse(AnnouncementClipViewSchema, 'AnnouncementClip'),
         tags: ['admin'],
         body: openApiBody(PatchAnnouncementClipSchema, 'PatchAnnouncementClip'),
       },

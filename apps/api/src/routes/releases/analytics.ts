@@ -2,7 +2,12 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { IdParamSchema, parseRouteParams } from '@tahti/shared'
+import {
+  IdParamSchema,
+  parseRouteParams,
+  openApiResponse,
+  ReleaseAnalyticsSchema,
+} from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 
 const releaseAnalyticsRoutes: FastifyPluginAsync = async (fastify) => {
@@ -11,6 +16,7 @@ const releaseAnalyticsRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: openApiResponse(ReleaseAnalyticsSchema, 'ReleaseAnalytics'),
         tags: ['releases'],
         description: 'Phase 9: smart link views and DSP click counts',
       },

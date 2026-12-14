@@ -14,6 +14,7 @@ import {
   safeDisplayName,
   OkResponseSchema,
   RadioSubmissionRejectResponseSchema,
+  AdminRadioSubmissionAudioSchema,
 } from '@tahti/shared'
 import {
   notifyArtistOfRadioSubmissionAccepted,
@@ -92,7 +93,13 @@ const adminRadioSubmissionRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /api/admin/radio-submissions/:id/audio — presigned play URL for the big auditor
   fastify.get(
     '/api/admin/radio-submissions/:id/audio',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: {
+        response: openApiResponse(AdminRadioSubmissionAudioSchema, 'AdminRadioSubmissionAudio'),
+        tags: ['admin'],
+      },
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

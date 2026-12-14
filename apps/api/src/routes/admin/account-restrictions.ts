@@ -10,6 +10,8 @@ import {
   openApiResponse,
   parseRouteParams,
   OkResponseSchema,
+  openApiResponses,
+  AccountRestrictionViewSchema,
 } from '@tahti/shared'
 import { notifyUserOfAccountRestriction } from '@tahti/db'
 import { requireBoard } from '../../plugins/auth.js'
@@ -54,6 +56,9 @@ const adminAccountRestrictionRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireBoard,
       schema: {
+        response: openApiResponses([
+          { status: 201, schema: AccountRestrictionViewSchema, name: 'AccountRestrictionView' },
+        ]),
         tags: ['admin'],
         body: openApiBody(CreateAccountRestrictionSchema, 'CreateAccountRestriction'),
       },

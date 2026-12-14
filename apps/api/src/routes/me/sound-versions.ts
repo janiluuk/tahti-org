@@ -17,6 +17,7 @@ import {
   openApiResponse,
   openApiResponses,
   parseRouteParams,
+  openApiMediaResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { presignedPutUrl, presignedGetUrl } from '../../lib/minio.js'
@@ -153,7 +154,7 @@ const meSoundVersionRoutes: FastifyPluginAsync = async (fastify) => {
   /** PERF-08: SSE progress for server-side edit render jobs. */
   fastify.get(
     '/api/me/sound/:id/versions/:versionId/progress',
-    { preHandler: requireAuth },
+    { schema: { response: openApiMediaResponse('text/event-stream') }, preHandler: requireAuth },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(SoundVersionParamsSchema, request.params)

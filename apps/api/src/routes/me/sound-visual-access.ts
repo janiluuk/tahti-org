@@ -8,6 +8,9 @@ import {
   IdParamSchema,
   openApiBody,
   parseRouteParams,
+  openApiResponse,
+  SoundAccessSchema,
+  SoundVisualSchema,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
@@ -19,6 +22,7 @@ const meSoundVisualAccessRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(SoundVisualSchema, 'SoundVisual'),
         body: openApiBody(SoundVisualPatchSchema, 'SoundVisualPatch'),
       },
       preHandler: requireAuth,
@@ -66,6 +70,7 @@ const meSoundVisualAccessRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(SoundAccessSchema, 'SoundAccess'),
         body: openApiBody(ArchiveItemAccessPatchSchema, 'ArchiveItemAccessPatch'),
       },
       preHandler: requireAuth,

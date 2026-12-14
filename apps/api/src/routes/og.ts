@@ -17,6 +17,7 @@ import {
   UsernameParamSchema,
   parseRouteParams,
   openApiMediaResponse,
+  openApiRedirectResponse,
 } from '@tahti/shared'
 import { config } from '../config.js'
 import { resolveArtistUrl } from '../lib/artist-url.js'
@@ -186,25 +187,33 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
     ])
   }
 
-  fastify.get('/api/og/image/release/:smartLinkSlug', async (request, reply) => {
-    const routeParams = parseRouteParams(SmartLinkSlugParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
-    const release = await findPublishedRelease(routeParams.smartLinkSlug)
-    const target = await ogImageRedirectTarget(release ? releaseImageSource(release) : null)
-    reply.header('Cache-Control', IMAGE_REDIRECT_CACHE_CONTROL)
-    return reply.redirect(target, 302)
-  })
+  fastify.get(
+    '/api/og/image/release/:smartLinkSlug',
+    { schema: { response: openApiRedirectResponse(302) } },
+    async (request, reply) => {
+      const routeParams = parseRouteParams(SmartLinkSlugParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+      const release = await findPublishedRelease(routeParams.smartLinkSlug)
+      const target = await ogImageRedirectTarget(release ? releaseImageSource(release) : null)
+      reply.header('Cache-Control', IMAGE_REDIRECT_CACHE_CONTROL)
+      return reply.redirect(target, 302)
+    },
+  )
 
-  fastify.get('/api/og/image/collection/:slug', async (request, reply) => {
-    const routeParams = parseRouteParams(SlugParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
-    const collection = await findCollection(routeParams.slug)
-    const target = await ogImageRedirectTarget(
-      collection && isPreviewable(collection) ? collectionImageSource(collection) : null,
-    )
-    reply.header('Cache-Control', IMAGE_REDIRECT_CACHE_CONTROL)
-    return reply.redirect(target, 302)
-  })
+  fastify.get(
+    '/api/og/image/collection/:slug',
+    { schema: { response: openApiRedirectResponse(302) } },
+    async (request, reply) => {
+      const routeParams = parseRouteParams(SlugParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+      const collection = await findCollection(routeParams.slug)
+      const target = await ogImageRedirectTarget(
+        collection && isPreviewable(collection) ? collectionImageSource(collection) : null,
+      )
+      reply.header('Cache-Control', IMAGE_REDIRECT_CACHE_CONTROL)
+      return reply.redirect(target, 302)
+    },
+  )
 
   fastify.get(
     '/api/og/channel/:slug',

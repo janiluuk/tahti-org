@@ -313,7 +313,10 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
   // POST /api/admin/addons/:id/approve
   fastify.post(
     '/api/admin/addons/:id/approve',
-    { preHandler: requireBoard },
+    {
+      schema: { response: openApiResponse(AddonAdminItemSchema, 'AddonAdminItem') },
+      preHandler: requireBoard,
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(AddonIdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
@@ -348,6 +351,7 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(AddonAdminItemSchema, 'AddonAdminItem'),
         body: openApiBody(RejectAddonSchema, 'RejectAddon'),
       },
       preHandler: requireBoard,
@@ -385,7 +389,10 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
   // publish-version (-> PENDING -> approve) brings it back.
   fastify.post(
     '/api/admin/addons/:id/disable',
-    { preHandler: requireBoard },
+    {
+      schema: { response: openApiResponse(AddonAdminItemSchema, 'AddonAdminItem') },
+      preHandler: requireBoard,
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(AddonIdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
@@ -566,6 +573,7 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(AddonInstallViewSchema, 'AdminAddonInstallView'),
         body: openApiBody(PatchAddonInstallSchema, 'PatchAddonInstall'),
       },
       preHandler: requireBoard,

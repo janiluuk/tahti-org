@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
+import { openApiMediaResponse } from '@tahti/shared'
 
 // Caddy's on_demand TLS refuses to start without a permission ("ask") endpoint to
 // prevent cert-issuance abuse (arbitrary hostnames exhausting Let's Encrypt rate
@@ -52,29 +53,33 @@ function isValidWildcardLabel(domain: string, base: string): boolean {
 }
 
 const tlsAskRoute: FastifyPluginAsync = async (fastify) => {
-  fastify.get('/internal/tls-ask', async (request, reply) => {
-    const query = request.query as Record<string, string>
-    const domain = query.domain?.toLowerCase().trim()
-    if (!domain) return reply.status(400).send('domain is required')
+  fastify.get(
+    '/internal/tls-ask',
+    { schema: { response: openApiMediaResponse('text/plain') } },
+    async (request, reply) => {
+      const query = request.query as Record<string, string>
+      const domain = query.domain?.toLowerCase().trim()
+      if (!domain) return reply.status(400).send('domain is required')
 
-    if (
-      isValidWildcardLabel(domain, 'tahti.live') ||
-      isValidWildcardLabel(domain, 'staging.tahti.live')
-    ) {
-      return reply.status(200).send('ok')
-    }
-    if (domain.endsWith('.tahti.live')) {
-      return reply.status(403).send('reserved or invalid subdomain')
-    }
+      if (
+        isValidWildcardLabel(domain, 'tahti.live') ||
+        isValidWildcardLabel(domain, 'staging.tahti.live')
+      ) {
+        return reply.status(200).send('ok')
+      }
+      if (domain.endsWith('.tahti.live')) {
+        return reply.status(403).send('reserved or invalid subdomain')
+      }
 
-    const channel = await fastify.prisma.channel.findFirst({
-      where: { customDomain: domain, customDomainVerified: true },
-      select: { id: true },
-    })
-    if (channel) return reply.status(200).send('ok')
+      const channel = await fastify.prisma.channel.findFirst({
+        where: { customDomain: domain, customDomainVerified: true },
+        select: { id: true },
+      })
+      if (channel) return reply.status(200).send('ok')
 
-    return reply.status(403).send('unknown domain')
-  })
+      return reply.status(403).send('unknown domain')
+    },
+  )
 }
 
 export default tlsAskRoute
