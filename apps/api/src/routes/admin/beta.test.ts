@@ -40,6 +40,7 @@ describe('admin beta applications', () => {
     const apply = await app.inject({
       method: 'POST',
       url: '/api/beta/apply',
+      headers: { 'accept-language': 'fi-FI,fi;q=0.9,en;q=0.5' },
       payload: {
         name: 'Beta Artist',
         email: `${PREFIX}artist@example.com`,
@@ -82,14 +83,15 @@ describe('admin beta applications', () => {
     expect(body.setupUrl).toContain('/setup-password?token=')
     expect(body.userId).toBeTruthy()
 
-    expect(sendBetaApprovedEmail).toHaveBeenCalled()
+    expect(sendBetaApprovedEmail).toHaveBeenCalledWith(expect.objectContaining({ uiLocale: 'fi' }))
 
     const user = await prisma.user.findUnique({
       where: { id: body.userId },
-      select: { passwordHash: true, emailVerifiedAt: true, username: true },
+      select: { passwordHash: true, emailVerifiedAt: true, username: true, uiLocale: true },
     })
     expect(user?.passwordHash).toBeNull()
     expect(user?.emailVerifiedAt).toBeTruthy()
     expect(user?.username).toBe('beta-invite-artist')
+    expect(user?.uiLocale).toBe('fi')
   })
 })

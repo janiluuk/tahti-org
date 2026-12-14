@@ -10,6 +10,7 @@ import {
   meetingTimeLabel,
   verifyEmailEmail,
   passwordResetEmail,
+  betaApprovedEmail,
   securityNotice,
   securityNoticeCopy,
   signInPlaceLabel,
@@ -249,5 +250,23 @@ describe('governanceMeetingNoticeEmail', () => {
     expect(fi.text).toContain('Aika: ti 12.1.2027 klo 18.00')
     expect(fi.text).toContain('Esityslista:\n1. Avaus')
     expect(fi.text).not.toContain('GENERAL')
+  })
+})
+
+describe('betaApprovedEmail', () => {
+  it('invites in Finnish or English with the setup link', () => {
+    const fi = betaApprovedEmail('fi', {
+      displayName: 'Aino',
+      setupUrl: 'https://tahti.live/setup-password?token=t',
+    })
+    expect(fi.subject).toBe('Tahti-betakutsusi – luo salasanasi')
+    expect(fi.text).toContain('Linkki vanhenee 7 päivän kuluttua.')
+    expect(fi.text).toContain('https://tahti.live/setup-password?token=t')
+    const en = betaApprovedEmail('en', {
+      displayName: '<b>Al</b>',
+      setupUrl: 'https://tahti.live/setup-password?token=t',
+    })
+    expect(en.subject).toBe('Your Tahti beta invite — create your password')
+    expect(en.html).toContain('&lt;b&gt;Al&lt;/b&gt;')
   })
 })

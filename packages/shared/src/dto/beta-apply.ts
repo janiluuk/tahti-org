@@ -38,6 +38,7 @@ export const BetaApplySchema = z.object({
   artistType: z.string().trim().min(1, 'Artist type is required').max(200),
   links: BetaApplyLinksSchema,
   message: z.string().trim().max(5000).optional(),
+  uiLocale: z.enum(['en', 'fi']).optional(),
 })
 
 export const BetaApplyResponseSchema = z.object({

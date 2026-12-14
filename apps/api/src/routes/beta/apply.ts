@@ -43,6 +43,9 @@ const betaApplyRoutes: FastifyPluginAsync = async (fastify) => {
 
       const data = parsed.data
       const origin = request.headers.origin ?? ''
+      const uiLocale =
+        data.uiLocale ??
+        (/^\s*fi\b/i.test(String(request.headers['accept-language'] ?? '')) ? 'fi' : null)
       const source: 'website' | 'app' =
         origin.includes('app.tahti.live') ||
         origin.startsWith('http://localhost:3000') ||
@@ -75,6 +78,7 @@ const betaApplyRoutes: FastifyPluginAsync = async (fastify) => {
                 links: data.links?.trim() || null,
                 message: data.message?.trim() || null,
                 source,
+                ...(uiLocale ? { uiLocale } : {}),
               },
             })
             applicationId = updated.id
@@ -87,6 +91,7 @@ const betaApplyRoutes: FastifyPluginAsync = async (fastify) => {
                 links: data.links?.trim() || null,
                 message: data.message?.trim() || null,
                 source,
+                uiLocale,
               },
             })
             applicationId = created.id

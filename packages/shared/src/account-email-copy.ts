@@ -543,3 +543,42 @@ export function governanceMeetingNoticeEmail(
     `,
   }
 }
+
+export function betaApprovedEmail(
+  locale: EmailLocale,
+  opts: { displayName: string; setupUrl: string },
+): EmailContent {
+  const fi = locale === 'fi'
+  const intro = fi
+    ? 'Hakemuksesi Tahdin yksityiseen betaan on hyväksytty.'
+    : 'Your application for the Tahti private beta has been approved.'
+  const action = fi
+    ? 'Luo salasanasi ja kirjaudu sisään tästä:'
+    : 'Create your password and sign in here:'
+  const linkText = fi ? 'Luo salasana ja kirjaudu sisään' : 'Create your password and sign in'
+  const expiry = fi ? 'Linkki vanhenee 7 päivän kuluttua.' : 'This link expires in 7 days.'
+  return {
+    subject: fi
+      ? 'Tahti-betakutsusi – luo salasanasi'
+      : 'Your Tahti beta invite — create your password',
+    text: [
+      emailGreeting(locale, opts.displayName),
+      '',
+      intro,
+      '',
+      action,
+      opts.setupUrl,
+      '',
+      expiry,
+      '',
+      EMAIL_SIGN_OFF,
+    ].join('\n'),
+    html: `
+      <p>${escapeEmailHtml(emailGreeting(locale, opts.displayName))}</p>
+      <p>${intro}</p>
+      <p><a href="${opts.setupUrl}">${linkText}</a></p>
+      <p>${expiry}</p>
+      <p>${EMAIL_SIGN_OFF}</p>
+    `,
+  }
+}

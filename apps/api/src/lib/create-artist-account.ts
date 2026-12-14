@@ -16,6 +16,7 @@ export async function createArtistAccount(
     passwordHash?: string | null
     emailVerifiedAt?: Date | null
     membershipStatus?: MembershipStatus
+    uiLocale?: string | null
   },
 ) {
   const channelSlug = opts.username
@@ -32,6 +33,7 @@ export async function createArtistAccount(
       username: opts.username,
       displayName: safeDisplayName(opts.displayName, opts.username),
       emailVerifiedAt: opts.emailVerifiedAt ?? null,
+      uiLocale: opts.uiLocale ?? null,
       membership: {
         create: {
           status: opts.membershipStatus ?? 'PENDING_EMAIL',

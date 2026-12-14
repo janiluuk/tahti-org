@@ -161,6 +161,7 @@ const adminBetaRoutes: FastifyPluginAsync = async (fastify) => {
           passwordHash: null,
           emailVerifiedAt: new Date(),
           membershipStatus: 'PENDING_PAYMENT',
+          uiLocale: application.uiLocale,
         })
 
         await tx.betaApplication.update({
@@ -183,6 +184,7 @@ const adminBetaRoutes: FastifyPluginAsync = async (fastify) => {
         to: result.email,
         displayName: result.displayName,
         setupUrl: url,
+        uiLocale: application.uiLocale,
       }).catch((err: unknown) => fastify.log.error({ err }, 'beta approved email failed'))
 
       return reply.send({ ok: true as const, userId: result.id, setupUrl: url })
@@ -244,7 +246,13 @@ const adminBetaRoutes: FastifyPluginAsync = async (fastify) => {
         where: { id },
         include: {
           user: {
-            select: { id: true, email: true, displayName: true, passwordHash: true },
+            select: {
+              id: true,
+              email: true,
+              displayName: true,
+              passwordHash: true,
+              uiLocale: true,
+            },
           },
         },
       })
@@ -265,6 +273,7 @@ const adminBetaRoutes: FastifyPluginAsync = async (fastify) => {
         to: application.user.email,
         displayName: application.user.displayName,
         setupUrl: url,
+        uiLocale: application.user.uiLocale,
       }).catch((err: unknown) => fastify.log.error({ err }, 'beta setup resend email failed'))
 
       return reply.send({ ok: true as const, setupUrl: url })
