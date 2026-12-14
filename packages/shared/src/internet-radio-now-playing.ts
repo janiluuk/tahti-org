@@ -114,8 +114,13 @@ const BAUER_STATION_CODES: Record<string, string> = {
   'radio-nova': 'nfi',
 }
 
+/** The Planet Radio station code behind a rayo.fi / radioplay.fi page. */
+export function bauerStationCode(pageUrl: URL): string | null {
+  return BAUER_STATION_CODES[bauerStationSlug(pageUrl) ?? ''] ?? null
+}
+
 function bauerFeedUrl(pageUrl: URL): string | null {
-  const code = BAUER_STATION_CODES[bauerStationSlug(pageUrl) ?? '']
+  const code = bauerStationCode(pageUrl)
   return code ? `https://listenapi.planetradio.co.uk/api9.2/nowplaying/${code}` : null
 }
 

@@ -6,6 +6,7 @@ import {
   fetchProgrammeGuide,
   hasProgrammeGuide,
   helsinkiWallClockToIso,
+  parseBauerSchedule,
   parseRadioHelsinkiGuide,
 } from './internet-radio-programme-guide.js'
 
@@ -59,7 +60,9 @@ describe('programme guide', () => {
 
   it('only knows stations with a schedule feed', async () => {
     expect(hasProgrammeGuide('https://www.radiohelsinki.fi/ohjelmakartta/')).toBe(true)
-    expect(hasProgrammeGuide('https://www.rayo.fi/nrj')).toBe(false)
+    expect(hasProgrammeGuide('https://www.rayo.fi/nrj')).toBe(true)
+    expect(hasProgrammeGuide('https://www.rayo.fi/some-other-station')).toBe(false)
+    expect(hasProgrammeGuide('https://supla.fi/radiorock')).toBe(false)
     const calls: string[] = []
     const fake = (async (url: string) => {
       calls.push(url)
@@ -72,6 +75,61 @@ describe('programme guide', () => {
     )
     expect(airings).toHaveLength(2)
     expect(calls[0]).toMatch(/djonline\.js\?dt=\d+$/)
-    expect(await fetchProgrammeGuide('https://www.rayo.fi/nrj', fake)).toEqual([])
+    expect(await fetchProgrammeGuide('https://supla.fi/radiorock', fake)).toEqual([])
+  })
+
+  it("reads a Bauer station's schedule, skipping placeholders, past shows and repeats", () => {
+    const body = JSON.stringify({
+      '2026-12-14': [
+        {
+          episodeid: 1,
+          start: '2026-12-14T00:00:00+02:00',
+          title: 'HIT MUSIC ONLY',
+          duration: 25200,
+        },
+        {
+          episodeid: 2,
+          start: '2026-12-14T14:00:00+02:00',
+          title: 'NRJ ILTAPÄIVÄ',
+          duration: 14400,
+        },
+        { episodeid: 3, start: '2026-12-14T18:00:00+02:00', title: 'Ilta &amp; yö', duration: 0 },
+        { episodeid: 0, start: '2026-12-14 20:00:00', title: 'Non stop music', duration: 86400 },
+        { episodeid: 4, start: '2026-12-14T22:00:00', title: 'No offset', duration: 3600 },
+      ],
+      '2026-12-15': [
+        { episodeid: 3, start: '2026-12-14T18:00:00+02:00', title: 'Ilta &amp; yö', duration: 0 },
+        { episodeid: 5, start: '2026-12-15T07:00:00+02:00', title: 'NRJ AAMU', duration: 10800 },
+      ],
+    })
+    expect(parseBauerSchedule(body, new Date('2026-12-14T13:00:00Z'))).toEqual([
+      {
+        title: 'NRJ ILTAPÄIVÄ',
+        startsAt: '2026-12-14T12:00:00.000Z',
+        endsAt: '2026-12-14T16:00:00.000Z',
+        url: null,
+      },
+      { title: 'Ilta & yö', startsAt: '2026-12-14T16:00:00.000Z', endsAt: null, url: null },
+      {
+        title: 'NRJ AAMU',
+        startsAt: '2026-12-15T05:00:00.000Z',
+        endsAt: '2026-12-15T08:00:00.000Z',
+        url: null,
+      },
+    ])
+    expect(parseBauerSchedule('[]')).toEqual([])
+    expect(parseBauerSchedule('nope')).toEqual([])
+  })
+
+  it('asks Planet Radio for today through the day after tomorrow in Helsinki', async () => {
+    const calls: string[] = []
+    const fake = (async (url: string) => {
+      calls.push(url)
+      return new Response('{}')
+    }) as unknown as typeof fetch
+    await fetchProgrammeGuide('https://rayo.fi/radio-nova', fake, new Date('2026-12-14T22:30:00Z'))
+    expect(calls).toEqual([
+      'https://listenapi.planetradio.co.uk/api9.2/schedule/nfi/2026-12-15/2026-12-17',
+    ])
   })
 })

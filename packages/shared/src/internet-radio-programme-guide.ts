@@ -3,6 +3,7 @@
 
 import {
   NOW_PLAYING_USER_AGENT,
+  bauerStationCode,
   decodeHtmlEntities,
   parserForUrl,
 } from './internet-radio-now-playing.js'
@@ -83,9 +84,79 @@ export function parseRadioHelsinkiGuide(body: string, now: Date = new Date()): P
   return airings.sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, GUIDE_LIMIT)
 }
 
+interface BauerScheduleEpisode {
+  episodeid?: unknown
+  start?: unknown
+  title?: unknown
+  duration?: unknown
+}
+
+/** Planet Radio's day-keyed schedule for a Bauer station (NRJ, Radio Nova),
+ * the one rayo.fi's schedule page shows. Placeholder episodes (`episodeid`
+ * 0, "Non stop music") fill days the station has not scheduled. */
+export function parseBauerSchedule(body: string, now: Date = new Date()): ProgrammeAiring[] {
+  let days: Record<string, unknown>
+  try {
+    days = JSON.parse(body) as Record<string, unknown>
+  } catch {
+    return []
+  }
+  if (!days || typeof days !== 'object' || Array.isArray(days)) return []
+  const airings: ProgrammeAiring[] = []
+  for (const episodes of Object.values(days)) {
+    if (!Array.isArray(episodes)) continue
+    for (const episode of episodes as BauerScheduleEpisode[]) {
+      if (!episode || typeof episode !== 'object' || !episode.episodeid) continue
+      const title =
+        typeof episode.title === 'string' ? decodeHtmlEntities(episode.title).trim() : ''
+      const start =
+        typeof episode.start === 'string' && /[+-]\d{2}:\d{2}$|Z$/.test(episode.start)
+          ? new Date(episode.start)
+          : null
+      if (!title || !start || Number.isNaN(start.getTime())) continue
+      const duration = typeof episode.duration === 'number' ? episode.duration : 0
+      const endsAt = duration > 0 ? new Date(start.getTime() + duration * 1000) : null
+      if ((endsAt ?? start).getTime() <= now.getTime()) continue
+      airings.push({
+        title,
+        startsAt: start.toISOString(),
+        endsAt: endsAt?.toISOString() ?? null,
+        url: null,
+      })
+    }
+  }
+  const byStart = new Map<string, ProgrammeAiring>()
+  for (const airing of airings) {
+    if (!byStart.has(airing.startsAt)) byStart.set(airing.startsAt, airing)
+  }
+  return [...byStart.values()]
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+    .slice(0, GUIDE_LIMIT)
+}
+
+function helsinkiDate(at: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: HELSINKI,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(at)
+}
+
 type GuideSource = {
-  url: (now: number) => string
+  url: (now: number, pageUrl: URL) => string | null
   parse: (body: string, now: Date) => ProgrammeAiring[]
+}
+
+const BAUER_GUIDE: GuideSource = {
+  url: (now, pageUrl) => {
+    const code = bauerStationCode(pageUrl)
+    if (!code) return null
+    const from = helsinkiDate(new Date(now))
+    const to = helsinkiDate(new Date(now + 2 * 86_400_000))
+    return `https://listenapi.planetradio.co.uk/api9.2/schedule/${code}/${from}/${to}`
+  },
+  parse: parseBauerSchedule,
 }
 
 const RADIO_HELSINKI_GUIDE: GuideSource = {
@@ -97,17 +168,26 @@ const RADIO_HELSINKI_GUIDE: GuideSource = {
 const GUIDES_BY_HOST: Record<string, GuideSource> = {
   'www.radiohelsinki.fi': RADIO_HELSINKI_GUIDE,
   'radiohelsinki.fi': RADIO_HELSINKI_GUIDE,
+  'www.radioplay.fi': BAUER_GUIDE,
+  'radioplay.fi': BAUER_GUIDE,
+  'www.rayo.fi': BAUER_GUIDE,
+  'rayo.fi': BAUER_GUIDE,
+}
+
+function guideRequest(programmingUrl: string, now: number): string | null {
+  if (!parserForUrl(programmingUrl)) return null
+  try {
+    const pageUrl = new URL(programmingUrl)
+    return GUIDES_BY_HOST[pageUrl.hostname]?.url(now, pageUrl) ?? null
+  } catch {
+    return null
+  }
 }
 
 /** Whether a station's programme page has a schedule feed Tahti can read
  * (and is not switched off with `NOW_PLAYING_DISABLED_HOSTS`). */
 export function hasProgrammeGuide(programmingUrl: string): boolean {
-  if (!parserForUrl(programmingUrl)) return false
-  try {
-    return Boolean(GUIDES_BY_HOST[new URL(programmingUrl).hostname])
-  } catch {
-    return false
-  }
+  return guideRequest(programmingUrl, Date.now()) !== null
 }
 
 /** The station's next programmes, soonest first; empty when the feed
@@ -117,10 +197,11 @@ export async function fetchProgrammeGuide(
   fetchImpl: typeof fetch = fetch,
   now: Date = new Date(),
 ): Promise<ProgrammeAiring[]> {
-  if (!hasProgrammeGuide(programmingUrl)) return []
+  const request = guideRequest(programmingUrl, now.getTime())
+  if (!request) return []
   const source = GUIDES_BY_HOST[new URL(programmingUrl).hostname]!
   try {
-    const res = await fetchImpl(source.url(now.getTime()), {
+    const res = await fetchImpl(request, {
       headers: { 'User-Agent': NOW_PLAYING_USER_AGENT },
     })
     if (!res.ok) return []
