@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   emailChangeLinkEmail,
+  verifyEmailEmail,
   passwordResetEmail,
   securityNotice,
   securityNoticeCopy,
@@ -182,6 +183,21 @@ describe('new sign-in place', () => {
     expect(signInPlaceLabel('en', null, 'Oslo')).toBeNull()
     expect(securityNoticeCopy('en', { kind: 'new-sign-in', deviceLabel: 'X' }).what).toContain(
       "hasn't used before: X.",
+    )
+  })
+})
+
+describe('verifyEmailEmail', () => {
+  it('asks a Finnish account to verify in Finnish', () => {
+    const fi = verifyEmailEmail('fi', {
+      displayName: 'Aino',
+      verifyUrl: 'https://t/verify?token=x',
+    })
+    expect(fi.subject).toBe('Vahvista Tahti-sähköpostiosoitteesi')
+    expect(fi.text).toContain('https://t/verify?token=x')
+    expect(fi.html).toContain('Vahvista sähköpostiosoite')
+    expect(verifyEmailEmail('en', { displayName: 'A', verifyUrl: 'u' }).subject).toBe(
+      'Verify your Tahti email address',
     )
   })
 })

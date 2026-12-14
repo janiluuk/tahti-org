@@ -35,6 +35,7 @@ export const RegisterSchema = z.object({
   gender: z.string().trim().max(40).nullable().optional(),
   countryCode: z.string().length(2).toUpperCase().nullable().optional(),
   hcaptchaToken: z.string().optional(),
+  uiLocale: z.enum(['en', 'fi']).nullable().optional(),
 })
 
 export type RegisterInput = z.infer<typeof RegisterSchema>

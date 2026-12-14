@@ -44,6 +44,7 @@ const resendVerificationRoute: FastifyPluginAsync = async (fastify) => {
           displayName: true,
           emailVerifiedAt: true,
           deletedAt: true,
+          uiLocale: true,
         },
       })
 
@@ -52,8 +53,8 @@ const resendVerificationRoute: FastifyPluginAsync = async (fastify) => {
         await fastify.prisma.emailVerification.create({
           data: { userId: user.id, token, expiresAt: verificationExpiresAt() },
         })
-        sendVerificationEmail(user.email, user.displayName, token).catch((err: unknown) =>
-          fastify.log.error({ err }, 'Failed to resend verification email'),
+        sendVerificationEmail(user.email, user.displayName, token, user.uiLocale).catch(
+          (err: unknown) => fastify.log.error({ err }, 'Failed to resend verification email'),
         )
       }
 

@@ -46,6 +46,27 @@ describe('POST /api/auth/register', () => {
     expect(body.message).toContain('verify')
   })
 
+  it('keeps the language the visitor signed up in', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/auth/register',
+      payload: {
+        email: `${TEST_EMAIL_PREFIX}fi@example.com`,
+        password: 'StrongPassword123',
+        username: 'testartistfi',
+        displayName: 'Testi Artisti',
+        uiLocale: 'fi',
+      },
+    })
+
+    expect(response.statusCode).toBe(201)
+    const user = await prisma.user.findUnique({
+      where: { email: `${TEST_EMAIL_PREFIX}fi@example.com` },
+      select: { uiLocale: true },
+    })
+    expect(user?.uiLocale).toBe('fi')
+  })
+
   it('creates a listener without a channel (provision later from Studio)', async () => {
     await app.inject({
       method: 'POST',

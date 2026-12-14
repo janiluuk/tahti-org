@@ -306,3 +306,55 @@ export function emailChangeLinkEmail(
     ].join('\n'),
   }
 }
+
+/** The link a new account opens to verify its address. */
+export function verifyEmailEmail(
+  locale: EmailLocale,
+  opts: { displayName: string; verifyUrl: string },
+): EmailContent {
+  const name = escapeEmailHtml(opts.displayName)
+  if (locale === 'fi') {
+    return {
+      subject: 'Vahvista Tahti-sähköpostiosoitteesi',
+      text: [
+        emailGreeting('fi', opts.displayName),
+        '',
+        'Vahvista sähköpostiosoitteesi avaamalla tämä linkki:',
+        '',
+        opts.verifyUrl,
+        '',
+        'Linkki vanhenee 24 tunnin kuluttua.',
+        '',
+        EMAIL_SIGN_OFF,
+      ].join('\n'),
+      html: `
+      <p>Hei ${name},</p>
+      <p>Vahvista sähköpostiosoitteesi:</p>
+      <p><a href="${opts.verifyUrl}">Vahvista sähköpostiosoite</a></p>
+      <p>Linkki vanhenee 24 tunnin kuluttua.</p>
+      <p>${EMAIL_SIGN_OFF}</p>
+    `,
+    }
+  }
+  return {
+    subject: 'Verify your Tahti email address',
+    text: [
+      emailGreeting('en', opts.displayName),
+      '',
+      'Please verify your email address by clicking the link below:',
+      '',
+      opts.verifyUrl,
+      '',
+      'This link expires in 24 hours.',
+      '',
+      EMAIL_SIGN_OFF,
+    ].join('\n'),
+    html: `
+      <p>Hi ${name},</p>
+      <p>Please verify your email address:</p>
+      <p><a href="${opts.verifyUrl}">Verify email address</a></p>
+      <p>This link expires in 24 hours.</p>
+      <p>${EMAIL_SIGN_OFF}</p>
+    `,
+  }
+}

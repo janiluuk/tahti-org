@@ -6,6 +6,7 @@ import {
   emailChangeLinkEmail,
   passwordResetEmail,
   resolveEmailLocale,
+  verifyEmailEmail,
   smtpTransportOptions,
 } from '@tahti/shared'
 import nodemailer from 'nodemailer'
@@ -127,31 +128,14 @@ export async function sendVerificationEmail(
   to: string,
   displayName: string,
   token: string,
+  uiLocale?: string | null,
 ): Promise<void> {
   const verifyUrl = `${config.appUrl}/verify?token=${token}`
 
   await getTransporter().sendMail({
     from: config.email.from,
     to,
-    subject: 'Verify your Tahti email address',
-    text: [
-      `Hi ${displayName},`,
-      '',
-      'Please verify your email address by clicking the link below:',
-      '',
-      verifyUrl,
-      '',
-      'This link expires in 24 hours.',
-      '',
-      '— Tahti ry',
-    ].join('\n'),
-    html: `
-      <p>Hi ${displayName},</p>
-      <p>Please verify your email address:</p>
-      <p><a href="${verifyUrl}">Verify email address</a></p>
-      <p>This link expires in 24 hours.</p>
-      <p>— Tahti ry</p>
-    `,
+    ...verifyEmailEmail(resolveEmailLocale(uiLocale), { displayName, verifyUrl }),
     headers: {
       'X-Source-Code': config.sourceRepoUrl,
     },
