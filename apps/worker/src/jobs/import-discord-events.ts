@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { PrismaClient } from '@tahti/db'
+import { DISCORD_EVENTS_SOURCE, discordEventSourceIds } from '@tahti/shared'
 import { importClutterReason } from '../lib/event-import-filter.js'
 import {
   IMPORT_USER_AGENT,
@@ -12,7 +13,7 @@ import {
 } from '../lib/external-event-upsert.js'
 import { plainExcerpt } from '../lib/music-feeds.js'
 
-export const DISCORD_EVENTS_SOURCE = 'discord'
+export { DISCORD_EVENTS_SOURCE }
 const DEFAULT_DISCORD_API_BASE = 'https://discord.com/api/v10'
 const DISCORD_CDN_BASE = 'https://cdn.discordapp.com'
 const MAX_CHANNEL_MESSAGES = 50
@@ -175,41 +176,19 @@ export function discordAuthHeader(token: string): string {
 export function discordEventSources(env: NodeJS.ProcessEnv = process.env): DiscordSources {
   const shared = env.DISCORD_BOT_TOKEN?.trim() ?? ''
   const tokens = sourceTokens(env.DISCORD_SOURCE_TOKENS)
-
-  const guilds: DiscordGuildSource[] = (env.DISCORD_EVENT_GUILDS ?? '')
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-    .map((entry) => {
-      const [rawId, ...rest] = entry.split(':')
-      const guildId = rawId!.trim()
-      const label = rest.join(':').trim() || guildId
-      const token = tokens.get(guildId) ?? shared
-      return { guildId, label, token }
-    })
-    .filter((source) => SNOWFLAKE_RE.test(source.guildId) && Boolean(source.token))
-
-  const channels: DiscordChannelSource[] = (env.DISCORD_EVENT_CHANNELS ?? '')
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-    .map((entry) => {
-      const [rawId, ...rest] = entry.split(':')
-      const idPart = rawId!.trim()
-      const slash = idPart.indexOf('/')
-      const guildId = slash > 0 ? idPart.slice(0, slash).trim() : null
-      const channelId = slash > 0 ? idPart.slice(slash + 1).trim() : idPart
-      const label = rest.join(':').trim() || channelId
-      const token = tokens.get(channelId) ?? (guildId ? tokens.get(guildId) : undefined) ?? shared
-      return { channelId, guildId, label, token }
-    })
-    .filter(
-      (source) =>
-        SNOWFLAKE_RE.test(source.channelId) &&
-        (source.guildId === null || SNOWFLAKE_RE.test(source.guildId)) &&
-        Boolean(source.token),
-    )
-
+  const ids = discordEventSourceIds(env)
+  const guilds: DiscordGuildSource[] = ids.guilds
+    .map((source) => ({ ...source, token: tokens.get(source.guildId) ?? shared }))
+    .filter((source) => Boolean(source.token))
+  const channels: DiscordChannelSource[] = ids.channels
+    .map((source) => ({
+      ...source,
+      token:
+        tokens.get(source.channelId) ??
+        (source.guildId ? tokens.get(source.guildId) : undefined) ??
+        shared,
+    }))
+    .filter((source) => Boolean(source.token))
   return { guilds, channels }
 }
 

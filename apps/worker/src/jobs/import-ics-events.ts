@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import { createHash } from 'node:crypto'
 import type { PrismaClient } from '@tahti/db'
-import { helsinkiWallClockToIso } from '@tahti/shared'
+import { helsinkiWallClockToIso, icsFeedUrls, icsSource } from '@tahti/shared'
 import { importClutterReason } from '../lib/event-import-filter.js'
 import {
   defaultFetchText,
@@ -19,27 +18,7 @@ import { plainExcerpt } from '../lib/music-feeds.js'
 const DAYS_AHEAD = 120
 const EVENTS_PER_FEED = 200
 
-/** Calendar feeds to import, from `EVENTS_ICS_FEEDS`: https URLs separated by
- * commas, spaces or new lines. */
-export function icsFeedUrls(value = process.env.EVENTS_ICS_FEEDS ?? ''): string[] {
-  const urls: string[] = []
-  for (const entry of value.split(/[\s,]+/)) {
-    const url = entry.trim().replace(/^webcal:\/\//i, 'https://')
-    if (!url) continue
-    try {
-      if (new URL(url).protocol === 'https:' && !urls.includes(url)) urls.push(url)
-    } catch {
-      continue
-    }
-  }
-  return urls
-}
-
-/** One source per feed, so a feed that drops an event only cancels its own. */
-export function icsSource(feedUrl: string): string {
-  const host = new URL(feedUrl).hostname.replace(/^www\./, '')
-  return `ics:${host}:${createHash('sha256').update(feedUrl).digest('hex').slice(0, 8)}`
-}
+export { icsFeedUrls, icsSource }
 
 interface IcsProperty {
   params: Record<string, string>
