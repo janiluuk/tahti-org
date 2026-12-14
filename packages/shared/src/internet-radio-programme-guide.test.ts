@@ -7,6 +7,7 @@ import {
   hasProgrammeGuide,
   helsinkiWallClockToIso,
   parseBauerSchedule,
+  parseNelonenGuide,
   parseRadioHelsinkiGuide,
 } from './internet-radio-programme-guide.js'
 
@@ -62,7 +63,9 @@ describe('programme guide', () => {
     expect(hasProgrammeGuide('https://www.radiohelsinki.fi/ohjelmakartta/')).toBe(true)
     expect(hasProgrammeGuide('https://www.rayo.fi/nrj')).toBe(true)
     expect(hasProgrammeGuide('https://www.rayo.fi/some-other-station')).toBe(false)
-    expect(hasProgrammeGuide('https://supla.fi/radiorock')).toBe(false)
+    expect(hasProgrammeGuide('https://www.supla.fi/suomipop')).toBe(true)
+    expect(hasProgrammeGuide('https://www.radiorock.fi/')).toBe(true)
+    expect(hasProgrammeGuide('https://example.com/radio')).toBe(false)
     const calls: string[] = []
     const fake = (async (url: string) => {
       calls.push(url)
@@ -75,7 +78,7 @@ describe('programme guide', () => {
     )
     expect(airings).toHaveLength(2)
     expect(calls[0]).toMatch(/djonline\.js\?dt=\d+$/)
-    expect(await fetchProgrammeGuide('https://supla.fi/radiorock', fake)).toEqual([])
+    expect(await fetchProgrammeGuide('https://example.com/radio', fake)).toEqual([])
   })
 
   it("reads a Bauer station's schedule, skipping placeholders, past shows and repeats", () => {
@@ -131,5 +134,47 @@ describe('programme guide', () => {
     expect(calls).toEqual([
       'https://listenapi.planetradio.co.uk/api9.2/schedule/nfi/2026-12-15/2026-12-17',
     ])
+  })
+
+  it("reads the schedule Supla's radio page renders, skipping past shows and repeated slots", () => {
+    const payload = JSON.stringify({
+      type: 'radio_overview',
+      schedule: [
+        { title: 'Aamu', start_time: '2026-12-14T05:00:00Z', end_time: '2026-12-14T09:00:00Z' },
+        {
+          title: 'Radio Rockin Iltapäivä',
+          start_time: '2026-12-14T12:00:00Z',
+          end_time: '2026-12-14T16:00:00Z',
+        },
+        {
+          title: 'Radio Rockin iltavuoro',
+          start_time: '2026-12-14T16:00:00Z',
+          end_time: '2026-12-14T19:00:00Z',
+        },
+        {
+          title: 'Radio Rockin Iltavuoro',
+          start_time: '2026-12-14T16:00:00Z',
+          end_time: '2026-12-14T19:00:00Z',
+        },
+        { title: '', start_time: '2026-12-14T19:00:00Z' },
+      ],
+      playlist: [],
+    })
+    const html = `<script>self.__next_f.push([1,${JSON.stringify(payload)}])</script>`
+    expect(parseNelonenGuide(html, new Date('2026-12-14T13:00:00Z'))).toEqual([
+      {
+        title: 'Radio Rockin Iltapäivä',
+        startsAt: '2026-12-14T12:00:00.000Z',
+        endsAt: '2026-12-14T16:00:00.000Z',
+        url: null,
+      },
+      {
+        title: 'Radio Rockin iltavuoro',
+        startsAt: '2026-12-14T16:00:00.000Z',
+        endsAt: '2026-12-14T19:00:00.000Z',
+        url: null,
+      },
+    ])
+    expect(parseNelonenGuide('<html></html>')).toEqual([])
   })
 })

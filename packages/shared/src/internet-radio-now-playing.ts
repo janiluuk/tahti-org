@@ -190,7 +190,7 @@ function jsonArrayAfter(source: string, key: string, from: number): unknown[] | 
   return null
 }
 
-interface NelonenScheduleEntry {
+export interface NelonenScheduleEntry {
   title?: unknown
   start_time?: unknown
   end_time?: unknown
@@ -211,13 +211,19 @@ function timeOf(value: unknown): number {
  * "Artist - Title"). The show is the one whose slot covers now; the song is
  * the newest playlist entry. The component API the payload came from answers
  * with empty lists when called directly, so the page is the source. */
+export function nelonenSchedule(html: string): NelonenScheduleEntry[] {
+  const payload = nextFlightPayload(html)
+  const overview = payload.indexOf('"type":"radio_overview"')
+  if (overview < 0) return []
+  return (jsonArrayAfter(payload, '"schedule":', overview) ?? []) as NelonenScheduleEntry[]
+}
+
 const parseNelonenRadio: Parser = (html) => {
   const payload = nextFlightPayload(html)
   const overview = payload.indexOf('"type":"radio_overview"')
   if (overview < 0) return null
   const now = Date.now()
-  const schedule = (jsonArrayAfter(payload, '"schedule":', overview) ??
-    []) as NelonenScheduleEntry[]
+  const schedule = nelonenSchedule(html)
   const playlist = (jsonArrayAfter(payload, '"playlist":', overview) ??
     []) as NelonenPlaylistEntry[]
   const show = schedule.find((entry) => {

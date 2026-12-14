@@ -5,6 +5,7 @@ import {
   NOW_PLAYING_USER_AGENT,
   bauerStationCode,
   decodeHtmlEntities,
+  nelonenSchedule,
   parserForUrl,
 } from './internet-radio-now-playing.js'
 
@@ -134,6 +135,27 @@ export function parseBauerSchedule(body: string, now: Date = new Date()): Progra
     .slice(0, GUIDE_LIMIT)
 }
 
+/** The `schedule` Supla's radio page renders (Radio Rock, Radio Suomipop):
+ * today's shows with UTC start and end. The page sometimes lists one slot
+ * twice; the first wins. */
+export function parseNelonenGuide(html: string, now: Date = new Date()): ProgrammeAiring[] {
+  const byStart = new Map<string, ProgrammeAiring>()
+  for (const entry of nelonenSchedule(html)) {
+    const title = typeof entry?.title === 'string' ? decodeHtmlEntities(entry.title).trim() : ''
+    const start = typeof entry?.start_time === 'string' ? new Date(entry.start_time) : null
+    if (!title || !start || Number.isNaN(start.getTime())) continue
+    const end = typeof entry.end_time === 'string' ? new Date(entry.end_time) : null
+    const endsAt = end && !Number.isNaN(end.getTime()) ? end : null
+    if ((endsAt ?? start).getTime() <= now.getTime()) continue
+    const startsAt = start.toISOString()
+    if (byStart.has(startsAt)) continue
+    byStart.set(startsAt, { title, startsAt, endsAt: endsAt?.toISOString() ?? null, url: null })
+  }
+  return [...byStart.values()]
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+    .slice(0, GUIDE_LIMIT)
+}
+
 function helsinkiDate(at: Date): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: HELSINKI,
@@ -159,6 +181,11 @@ const BAUER_GUIDE: GuideSource = {
   parse: parseBauerSchedule,
 }
 
+const NELONEN_GUIDE: GuideSource = {
+  url: (_now, pageUrl) => pageUrl.toString(),
+  parse: parseNelonenGuide,
+}
+
 const RADIO_HELSINKI_GUIDE: GuideSource = {
   url: (now) =>
     `https://www.radiohelsinki.fi/wp-content/djonline.js?dt=${Math.floor(now / 20_000) * 20_000}`,
@@ -172,6 +199,10 @@ const GUIDES_BY_HOST: Record<string, GuideSource> = {
   'radioplay.fi': BAUER_GUIDE,
   'www.rayo.fi': BAUER_GUIDE,
   'rayo.fi': BAUER_GUIDE,
+  'www.supla.fi': NELONEN_GUIDE,
+  'supla.fi': NELONEN_GUIDE,
+  'www.radiorock.fi': NELONEN_GUIDE,
+  'radiorock.fi': NELONEN_GUIDE,
 }
 
 function guideRequest(programmingUrl: string, now: number): string | null {
