@@ -319,6 +319,20 @@ describe('social sign-in (Google / Facebook)', () => {
       expect(sendVerificationEmail).toHaveBeenCalledTimes(1)
     })
 
+    it('starts a new account in the language the sign-in began in', async () => {
+      const profile = facebookProfile({ email: `${PREFIX}fi@example.com`, name: 'Aino' })
+      const { location } = await signInFlow('facebook', profile, { query: '?uiLocale=fi' })
+      expect(location).toBe(`${APP_ORIGIN}/?oauth=ok`)
+      const user = await prisma.user.findUniqueOrThrow({ where: { email: profile.email } })
+      expect(user.uiLocale).toBe('fi')
+      expect(sendVerificationEmail).toHaveBeenCalledWith(
+        profile.email,
+        expect.any(String),
+        expect.any(String),
+        'fi',
+      )
+    })
+
     it('asks for an email when the provider returns none for a new account', async () => {
       const profile = facebookProfile({ email: undefined })
       const { location } = await signInFlow('facebook', profile)
