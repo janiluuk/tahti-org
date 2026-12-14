@@ -36,6 +36,7 @@ import adminNotificationsRoutes from '../routes/admin/notifications.js'
 import meStorageRoutes from '../routes/me/storage.js'
 import adminStorageRoutes from '../routes/admin/storage.js'
 import meSoundStemsRoutes from '../routes/me/sound-stems.js'
+import meSoundMasteringRoutes from '../routes/me/sound-mastering.js'
 import meSocialRoutes from '../routes/me/social.js'
 import socialTwitterRoutes from '../routes/me/social-twitter.js'
 import socialInstagramRoutes from '../routes/me/social-instagram.js'
@@ -97,6 +98,7 @@ export async function registerStudioRoutes(fastify: FastifyInstance): Promise<vo
   await fastify.register(meStorageRoutes)
   await fastify.register(adminStorageRoutes)
   await fastify.register(meSoundStemsRoutes)
+  await fastify.register(meSoundMasteringRoutes)
   await fastify.register(meSocialRoutes)
   await fastify.register(socialTwitterRoutes)
   await fastify.register(socialInstagramRoutes)

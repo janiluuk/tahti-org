@@ -251,6 +251,22 @@ export async function enqueueSeparateStems(payload: SeparateStemsJob): Promise<v
   })
 }
 
+export interface MasterSoundJob {
+  masteringJobId: string
+  soundId: string
+  channelSlug: string
+  sourceKey: string
+  referenceKey: string
+}
+
+export async function enqueueMasterSound(payload: MasterSoundJob): Promise<void> {
+  await mediaQueue.add('master-sound', payload, {
+    jobId: `master-sound-${payload.masteringJobId}`,
+    attempts: 2,
+    backoff: { type: 'exponential', delay: 15_000 },
+  })
+}
+
 export async function enqueueWarmSoundFallbackCache(channelId: string): Promise<void> {
   await mediaQueue.add(
     'warm-sound-fallback-cache',

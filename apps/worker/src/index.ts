@@ -11,6 +11,7 @@ import { processRenderSoundEditJob } from './jobs/render-sound-edit.js'
 import { processRenderAnnouncementTrimJob } from './jobs/render-announcement-trim.js'
 import { processOpenThemePullRequestJob } from './jobs/open-theme-pull-request.js'
 import { processSeparateStemsJob } from './jobs/separate-stems.js'
+import { processMasterSoundJob, processMasteringPreviewRetentionJob } from './jobs/master-sound.js'
 import { processSweepExpiredStemsJob } from './jobs/sweep-expired-stems.js'
 import { processTranscodeBackdropVideoJob } from './jobs/transcode-backdrop-video.js'
 import { processBackdropVideoBackfill } from './jobs/backdrop-video-backfill.js'
@@ -209,6 +210,8 @@ const worker = new Worker(
         await processOpenThemePullRequestJob(job)
       } else if (job.name === 'separate-stems') {
         await processSeparateStemsJob(job)
+      } else if (job.name === 'master-sound') {
+        return await processMasterSoundJob(job)
       } else if (job.name === 'backfill-editor-peaks') {
         await processBackfillEditorPeaksJob(job)
       } else if (job.name === 'backfill-release-track-peaks') {
@@ -217,6 +220,7 @@ const worker = new Worker(
         return await runCronTasks({
           'sweep-editor-peaks-backfill': () => processSweepEditorPeaksBackfillJob(job),
           'sweep-expired-stems': () => processSweepExpiredStemsJob(),
+          'sweep-mastering-previews': () => processMasteringPreviewRetentionJob(),
           'backdrop-video-cleanup': () => processBackdropVideoCleanup(),
           'backdrop-originals-sweep': () => processBackdropOriginalsSweep(),
           'backdrop-video-backfill': () => processBackdropVideoBackfill(),

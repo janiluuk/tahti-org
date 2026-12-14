@@ -2543,6 +2543,7 @@ model Sound {
   listenEvents         ListenEvent[]
   radioPlayLogs        RadioPlayLog[]
   stemJobs             SoundStemJob[]
+  masteringJobs        SoundMasteringJob[]
   liveShowEpisodes     LiveShowEpisode[]
   shares               SoundShare[]
 
@@ -2598,6 +2599,29 @@ model SoundStemJob {
   updatedAt       DateTime      @updatedAt
 
   @@unique([soundId, stemSet])
+  @@index([expiresAt])
+  @@schema("channel")
+}
+
+/// Reference mastering (Matchering) of a track. The mastered file is a
+/// preview the artist compares with the original; it becomes a SoundVersion
+/// only when they save it. Unsaved previews are deleted after expiresAt.
+model SoundMasteringJob {
+  id            String        @id @default(cuid())
+  soundId       String
+  sound         Sound         @relation(fields: [soundId], references: [id], onDelete: Cascade)
+  requestedById String
+  referenceKey  String
+  referenceName String?
+  status        StemJobStatus @default(PENDING)
+  outputKey     String?
+  errorMessage  String?
+  versionId     String?
+  expiresAt     DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([soundId, createdAt])
   @@index([expiresAt])
   @@schema("channel")
 }
