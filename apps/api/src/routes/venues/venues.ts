@@ -16,6 +16,7 @@ import {
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  openApiMediaResponse,
 } from '@tahti/shared'
 import { restrictionErrorMessage } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
@@ -184,7 +185,13 @@ const venueRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /api/v1/venues/:slug/calendar.ics — iCalendar feed
   fastify.get(
     '/api/v1/venues/:slug/calendar.ics',
-    { schema: { tags: ['venues'], description: 'M17: venue iCalendar feed' } },
+    {
+      schema: {
+        response: openApiMediaResponse('text/calendar'),
+        tags: ['venues'],
+        description: 'M17: venue iCalendar feed',
+      },
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(SlugParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

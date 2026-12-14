@@ -15,6 +15,7 @@ import {
   SlugParamSchema,
   openApiResponse,
   parseRouteParams,
+  openApiMediaResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { getObjectBuffer } from '../../lib/minio.js'
@@ -236,26 +237,30 @@ const addonPublicRoutes: FastifyPluginAsync = async (fastify) => {
   // really the approved bytes. Public and unauthenticated by design — a
   // widget bundle is static, reviewed, non-secret code; the hash is an
   // integrity check, not a capability token.
-  fastify.get('/api/v1/addons/bundle/:bundleHash', async (request, reply) => {
-    const routeParams = parseRouteParams(AddonBundleHashParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+  fastify.get(
+    '/api/v1/addons/bundle/:bundleHash',
+    { schema: { response: openApiMediaResponse('application/javascript') } },
+    async (request, reply) => {
+      const routeParams = parseRouteParams(AddonBundleHashParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
 
-    const version = await fastify.prisma.addonVersion.findFirst({
-      where: { bundleHash: routeParams.bundleHash },
-      select: { bundleKey: true },
-    })
-    if (!version) return reply.status(404).send({ error: 'Bundle not found' })
+      const version = await fastify.prisma.addonVersion.findFirst({
+        where: { bundleHash: routeParams.bundleHash },
+        select: { bundleKey: true },
+      })
+      if (!version) return reply.status(404).send({ error: 'Bundle not found' })
 
-    let bytes: Buffer
-    try {
-      bytes = await getObjectBuffer(version.bundleKey)
-    } catch {
-      return reply.status(404).send({ error: 'Bundle not found' })
-    }
+      let bytes: Buffer
+      try {
+        bytes = await getObjectBuffer(version.bundleKey)
+      } catch {
+        return reply.status(404).send({ error: 'Bundle not found' })
+      }
 
-    reply.header('Cache-Control', 'public, max-age=31536000, immutable')
-    return reply.type('application/javascript').send(bytes)
-  })
+      reply.header('Cache-Control', 'public, max-age=31536000, immutable')
+      return reply.type('application/javascript').send(bytes)
+    },
+  )
 }
 
 export default addonPublicRoutes

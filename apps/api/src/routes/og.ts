@@ -16,6 +16,7 @@ import {
   SmartLinkSlugParamSchema,
   UsernameParamSchema,
   parseRouteParams,
+  openApiMediaResponse,
 } from '@tahti/shared'
 import { config } from '../config.js'
 import { resolveArtistUrl } from '../lib/artist-url.js'
@@ -205,217 +206,242 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
     return reply.redirect(target, 302)
   })
 
-  fastify.get('/api/og/channel/:slug', async (request, reply) => {
-    const routeParams = parseRouteParams(SlugParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
-    const { slug } = routeParams
-    const url = resolveChannelUrl(slug)
+  fastify.get(
+    '/api/og/channel/:slug',
+    { schema: { response: openApiMediaResponse('text/html') } },
+    async (request, reply) => {
+      const routeParams = parseRouteParams(SlugParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+      const { slug } = routeParams
+      const url = resolveChannelUrl(slug)
 
-    const channel = await fastify.prisma.channel.findUnique({
-      where: { slug },
-      select: {
-        user: { select: { username: true, displayName: true, bio: true, ...IMAGE_OWNER_SELECT } },
-      },
-    })
-    if (!channel) return notFoundPage(reply, url)
-
-    const name = userName(channel.user)
-    const image = profileImage(channel.user)
-    const description =
-      channel.user.bio || `Listen to ${name}'s live channel, sound, and programme on Tahti.`
-    reply.header('Cache-Control', CACHE_CONTROL)
-    return reply.type('text/html').send(
-      ogPage({
-        title: `${name} live on Tahti`,
-        description,
-        image,
-        url,
-        jsonLd: {
-          '@context': 'https://schema.org',
-          '@type': 'MusicGroup',
-          name,
-          url,
-          description,
-          image: image.url,
+      const channel = await fastify.prisma.channel.findUnique({
+        where: { slug },
+        select: {
+          user: { select: { username: true, displayName: true, bio: true, ...IMAGE_OWNER_SELECT } },
         },
-      }),
-    )
-  })
+      })
+      if (!channel) return notFoundPage(reply, url)
 
-  fastify.get('/api/og/profile/:username', async (request, reply) => {
-    const routeParams = parseRouteParams(UsernameParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
-    const { username } = routeParams
-    const url = resolveArtistUrl(username)
-
-    const user = await fastify.prisma.user.findUnique({
-      where: { username },
-      select: { username: true, displayName: true, bio: true, ...IMAGE_OWNER_SELECT },
-    })
-    if (!user) return notFoundPage(reply, url)
-    const name = userName(user)
-    const image = profileImage(user)
-    const description =
-      user.bio || `Explore ${name}'s music, releases, collections, and live channel on Tahti.`
-
-    reply.header('Cache-Control', CACHE_CONTROL)
-    return reply.type('text/html').send(
-      ogPage({
-        title: `${name} on Tahti`,
-        description,
-        image,
-        url,
-        jsonLd: {
-          '@context': 'https://schema.org',
-          '@type': 'MusicGroup',
-          name,
-          url,
+      const name = userName(channel.user)
+      const image = profileImage(channel.user)
+      const description =
+        channel.user.bio || `Listen to ${name}'s live channel, sound, and programme on Tahti.`
+      reply.header('Cache-Control', CACHE_CONTROL)
+      return reply.type('text/html').send(
+        ogPage({
+          title: `${name} live on Tahti`,
           description,
-          image: image.url,
-        },
-      }),
-    )
-  })
+          image,
+          url,
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@type': 'MusicGroup',
+            name,
+            url,
+            description,
+            image: image.url,
+          },
+        }),
+      )
+    },
+  )
 
-  fastify.get('/api/og/release/:smartLinkSlug', async (request, reply) => {
-    const routeParams = parseRouteParams(SmartLinkSlugParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
-    const { smartLinkSlug } = routeParams
-    const url = `${config.appUrl.replace(/\/$/, '')}/r/${smartLinkSlug}`
+  fastify.get(
+    '/api/og/profile/:username',
+    { schema: { response: openApiMediaResponse('text/html') } },
+    async (request, reply) => {
+      const routeParams = parseRouteParams(UsernameParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+      const { username } = routeParams
+      const url = resolveArtistUrl(username)
 
-    const release = await findPublishedRelease(smartLinkSlug)
-    if (!release) return notFoundPage(reply, url)
+      const user = await fastify.prisma.user.findUnique({
+        where: { username },
+        select: { username: true, displayName: true, bio: true, ...IMAGE_OWNER_SELECT },
+      })
+      if (!user) return notFoundPage(reply, url)
+      const name = userName(user)
+      const image = profileImage(user)
+      const description =
+        user.bio || `Explore ${name}'s music, releases, collections, and live channel on Tahti.`
 
-    const image = ogImageForPage(
-      releaseImageSource(release),
-      stableOgImageUrl('release', smartLinkSlug),
-    )
-    reply.header('Cache-Control', CACHE_CONTROL)
-    return reply.type('text/html').send(
-      ogPage({
-        title: `${release.title} by ${userName(release.user)} on Tahti`,
-        description:
-          release.description || `Listen to ${release.title} and find its official links on Tahti.`,
-        image,
-        url,
-      }),
-    )
-  })
+      reply.header('Cache-Control', CACHE_CONTROL)
+      return reply.type('text/html').send(
+        ogPage({
+          title: `${name} on Tahti`,
+          description,
+          image,
+          url,
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@type': 'MusicGroup',
+            name,
+            url,
+            description,
+            image: image.url,
+          },
+        }),
+      )
+    },
+  )
+
+  fastify.get(
+    '/api/og/release/:smartLinkSlug',
+    { schema: { response: openApiMediaResponse('text/html') } },
+    async (request, reply) => {
+      const routeParams = parseRouteParams(SmartLinkSlugParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+      const { smartLinkSlug } = routeParams
+      const url = `${config.appUrl.replace(/\/$/, '')}/r/${smartLinkSlug}`
+
+      const release = await findPublishedRelease(smartLinkSlug)
+      if (!release) return notFoundPage(reply, url)
+
+      const image = ogImageForPage(
+        releaseImageSource(release),
+        stableOgImageUrl('release', smartLinkSlug),
+      )
+      reply.header('Cache-Control', CACHE_CONTROL)
+      return reply.type('text/html').send(
+        ogPage({
+          title: `${release.title} by ${userName(release.user)} on Tahti`,
+          description:
+            release.description ||
+            `Listen to ${release.title} and find its official links on Tahti.`,
+          image,
+          url,
+        }),
+      )
+    },
+  )
 
   // Public, finished tracks only: a private track's share link (?key=) must
   // not hand its title to whichever bot unfurls it.
-  fastify.get('/api/og/track/:id', async (request, reply) => {
-    const routeParams = parseRouteParams(IdParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
-    const { id } = routeParams
-    const url = `${config.appUrl.replace(/\/$/, '')}/t/${encodeURIComponent(id)}`
+  fastify.get(
+    '/api/og/track/:id',
+    { schema: { response: openApiMediaResponse('text/html') } },
+    async (request, reply) => {
+      const routeParams = parseRouteParams(IdParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+      const { id } = routeParams
+      const url = `${config.appUrl.replace(/\/$/, '')}/t/${encodeURIComponent(id)}`
 
-    const track = await fastify.prisma.sound.findFirst({
-      where: {
-        id,
-        isPublic: true,
-        status: 'READY',
-        channel: { user: { deletedAt: null, suspendedAt: null } },
-      },
-      select: {
-        title: true,
-        artistName: true,
-        description: true,
-        bannerUrl: true,
-        channel: {
-          select: {
-            user: { select: { username: true, displayName: true, ...IMAGE_OWNER_SELECT } },
+      const track = await fastify.prisma.sound.findFirst({
+        where: {
+          id,
+          isPublic: true,
+          status: 'READY',
+          channel: { user: { deletedAt: null, suspendedAt: null } },
+        },
+        select: {
+          title: true,
+          artistName: true,
+          description: true,
+          bannerUrl: true,
+          channel: {
+            select: {
+              user: { select: { username: true, displayName: true, ...IMAGE_OWNER_SELECT } },
+            },
           },
         },
-      },
-    })
-    if (!track) return notFoundPage(reply, url)
+      })
+      if (!track) return notFoundPage(reply, url)
 
-    const artist = trackArtistName(track)
-    const image = publicOgImage([track.bannerUrl, ...ownerImageCandidates(track.channel.user)])
-    const description = track.description || `Listen to ${track.title} by ${artist} on Tahti.`
-    const artistUrl = resolveArtistUrl(track.channel.user.username)
-    reply.header('Cache-Control', CACHE_CONTROL)
-    return reply.type('text/html').send(
-      ogPage({
-        title: `${track.title} by ${artist} on Tahti`,
-        description,
-        image,
-        url,
-        jsonLd: {
-          '@context': 'https://schema.org',
-          '@type': 'MusicRecording',
-          name: track.title,
-          url,
+      const artist = trackArtistName(track)
+      const image = publicOgImage([track.bannerUrl, ...ownerImageCandidates(track.channel.user)])
+      const description = track.description || `Listen to ${track.title} by ${artist} on Tahti.`
+      const artistUrl = resolveArtistUrl(track.channel.user.username)
+      reply.header('Cache-Control', CACHE_CONTROL)
+      return reply.type('text/html').send(
+        ogPage({
+          title: `${track.title} by ${artist} on Tahti`,
           description,
-          image: image.url,
-          byArtist: {
-            '@type': 'MusicGroup',
-            name: artist,
-            url: artistUrl,
+          image,
+          url,
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@type': 'MusicRecording',
+            name: track.title,
+            url,
+            description,
+            image: image.url,
+            byArtist: {
+              '@type': 'MusicGroup',
+              name: artist,
+              url: artistUrl,
+            },
           },
-        },
-      }),
-    )
-  })
+        }),
+      )
+    },
+  )
 
   // Verified venues only, matching GET /api/v1/venues/:slug.
-  fastify.get('/api/og/venue/:slug', async (request, reply) => {
-    const routeParams = parseRouteParams(SlugParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
-    const { slug } = routeParams
-    const url = `${config.appUrl.replace(/\/$/, '')}/v/${encodeURIComponent(slug)}`
+  fastify.get(
+    '/api/og/venue/:slug',
+    { schema: { response: openApiMediaResponse('text/html') } },
+    async (request, reply) => {
+      const routeParams = parseRouteParams(SlugParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+      const { slug } = routeParams
+      const url = `${config.appUrl.replace(/\/$/, '')}/v/${encodeURIComponent(slug)}`
 
-    const venue = await fastify.prisma.venue.findFirst({
-      where: { slug, verifiedAt: { not: null } },
-      select: { name: true, city: true, description: true, photos: true },
-    })
-    if (!venue) return notFoundPage(reply, url)
+      const venue = await fastify.prisma.venue.findFirst({
+        where: { slug, verifiedAt: { not: null } },
+        select: { name: true, city: true, description: true, photos: true },
+      })
+      if (!venue) return notFoundPage(reply, url)
 
-    reply.header('Cache-Control', CACHE_CONTROL)
-    return reply.type('text/html').send(
-      ogPage({
-        title: `${venue.name}, ${venue.city} on Tahti`,
-        description:
-          venue.description || `Live sets and upcoming broadcasts from ${venue.name} on Tahti.`,
-        image: publicOgImage(venue.photos),
-        url,
-      }),
-    )
-  })
+      reply.header('Cache-Control', CACHE_CONTROL)
+      return reply.type('text/html').send(
+        ogPage({
+          title: `${venue.name}, ${venue.city} on Tahti`,
+          description:
+            venue.description || `Live sets and upcoming broadcasts from ${venue.name} on Tahti.`,
+          image: publicOgImage(venue.photos),
+          url,
+        }),
+      )
+    },
+  )
 
   // Slug is globally unique (Collection.slug @unique) — no username needed
   // to look it up, even though the canonical URL nests it under one
   // (/u/:username/c/:slug) for readability. Matches the SPA's own
   // fetchCollection(slug) call.
-  fastify.get('/api/og/collection/:slug', async (request, reply) => {
-    const routeParams = parseRouteParams(SlugParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
-    const { slug } = routeParams
+  fastify.get(
+    '/api/og/collection/:slug',
+    { schema: { response: openApiMediaResponse('text/html') } },
+    async (request, reply) => {
+      const routeParams = parseRouteParams(SlugParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+      const { slug } = routeParams
 
-    const collection = await findCollection(slug)
-    const fallbackUrl = `${config.appUrl.replace(/\/$/, '')}/u/${collection?.user.username ?? ''}/c/${slug}`
-    if (!collection || !isPreviewable(collection)) return notFoundPage(reply, fallbackUrl)
+      const collection = await findCollection(slug)
+      const fallbackUrl = `${config.appUrl.replace(/\/$/, '')}/u/${collection?.user.username ?? ''}/c/${slug}`
+      if (!collection || !isPreviewable(collection)) return notFoundPage(reply, fallbackUrl)
 
-    const url = `${config.appUrl.replace(/\/$/, '')}/u/${collection.user.username}/c/${slug}`
-    const image = ogImageForPage(
-      collectionImageSource(collection),
-      stableOgImageUrl('collection', slug),
-    )
-    const owner = userName(collection.user)
-    reply.header('Cache-Control', CACHE_CONTROL)
-    return reply.type('text/html').send(
-      ogPage({
-        title: `${collection.name} by ${owner} on Tahti`,
-        description:
-          collection.description ||
-          `Listen to ${collection.name}, a collection by ${owner} on Tahti.`,
-        image,
-        url,
-        noindex: !collection.isPublic,
-      }),
-    )
-  })
+      const url = `${config.appUrl.replace(/\/$/, '')}/u/${collection.user.username}/c/${slug}`
+      const image = ogImageForPage(
+        collectionImageSource(collection),
+        stableOgImageUrl('collection', slug),
+      )
+      const owner = userName(collection.user)
+      reply.header('Cache-Control', CACHE_CONTROL)
+      return reply.type('text/html').send(
+        ogPage({
+          title: `${collection.name} by ${owner} on Tahti`,
+          description:
+            collection.description ||
+            `Listen to ${collection.name}, a collection by ${owner} on Tahti.`,
+          image,
+          url,
+          noindex: !collection.isPublic,
+        }),
+      )
+    },
+  )
 }
 
 export default ogRoutes

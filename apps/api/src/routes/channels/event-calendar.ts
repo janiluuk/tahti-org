@@ -12,6 +12,7 @@ import {
   UpcomingEventListSchema,
   UpcomingEventSchema,
   UsernameParamSchema,
+  openApiMediaResponse,
 } from '@tahti/shared'
 import {
   eventHostedWhere,
@@ -169,7 +170,13 @@ const eventCalendarRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /api/v1/events.ics — every published event in the next 90 days
   fastify.get(
     '/api/v1/events.ics',
-    { schema: { tags: ['channel'], description: 'iCalendar feed of upcoming Tahti events' } },
+    {
+      schema: {
+        response: openApiMediaResponse('text/calendar'),
+        tags: ['channel'],
+        description: 'iCalendar feed of upcoming Tahti events',
+      },
+    },
     async (_request, reply) => {
       const now = new Date()
       const rows = await fastify.prisma.artistEvent.findMany({
@@ -193,7 +200,13 @@ const eventCalendarRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /api/v1/u/:username/events.ics — one artist's events, incl. accepted tags
   fastify.get(
     '/api/v1/u/:username/events.ics',
-    { schema: { tags: ['channel'], description: "iCalendar feed of an artist's events" } },
+    {
+      schema: {
+        response: openApiMediaResponse('text/calendar'),
+        tags: ['channel'],
+        description: "iCalendar feed of an artist's events",
+      },
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(UsernameParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

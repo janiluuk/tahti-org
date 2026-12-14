@@ -15,6 +15,7 @@ import {
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  openApiMediaResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { config } from '../../config.js'
@@ -380,68 +381,80 @@ export const publicCollectionRoutes: FastifyPluginAsync = async (fastify) => {
   )
 
   // GET /api/v1/collections/:slug/rss.xml — collection RSS feed
-  fastify.get('/api/v1/collections/:slug/rss.xml', async (request, reply) => {
-    const routeParams = parseRouteParams(SlugParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
-    const { slug } = routeParams
+  fastify.get(
+    '/api/v1/collections/:slug/rss.xml',
+    { schema: { response: openApiMediaResponse('application/rss+xml') } },
+    async (request, reply) => {
+      const routeParams = parseRouteParams(SlugParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+      const { slug } = routeParams
 
-    const col = await fastify.prisma.collection.findFirst({
-      where: { slug, ...linkReachableCollectionWhere },
-      include: {
-        user: { select: { username: true, displayName: true } },
-        items: {
-          where: publicCollectionItemWhere,
-          orderBy: { position: 'asc' },
-          include: collectionItemInclude,
+      const col = await fastify.prisma.collection.findFirst({
+        where: { slug, ...linkReachableCollectionWhere },
+        include: {
+          user: { select: { username: true, displayName: true } },
+          items: {
+            where: publicCollectionItemWhere,
+            orderBy: { position: 'asc' },
+            include: collectionItemInclude,
+          },
         },
-      },
-    })
-    if (!col) return reply.status(404).send({ error: 'Collection not found' })
+      })
+      if (!col) return reply.status(404).send({ error: 'Collection not found' })
 
-    const xml = buildRss({
-      title: col.name,
-      description: col.description ?? `${col.name} by ${safeUser(col.user).displayName}`,
-      link: `${config.appUrl}/u/${col.user.username}/c/${col.slug}`,
-      items: collectionRssItems(
-        sortCollectionItems(col.items, col.trackSortMode),
-        col.user.username,
-      ),
-    })
+      const xml = buildRss({
+        title: col.name,
+        description: col.description ?? `${col.name} by ${safeUser(col.user).displayName}`,
+        link: `${config.appUrl}/u/${col.user.username}/c/${col.slug}`,
+        items: collectionRssItems(
+          sortCollectionItems(col.items, col.trackSortMode),
+          col.user.username,
+        ),
+      })
 
-    return reply.header('Content-Type', 'application/rss+xml; charset=utf-8').send(xml)
-  })
+      return reply.header('Content-Type', 'application/rss+xml; charset=utf-8').send(xml)
+    },
+  )
 
   // GET /api/v1/c/:slug/rss.xml — channel sound RSS feed
-  fastify.get('/api/v1/c/:slug/rss.xml', async (request, reply) => {
-    const routeParams = parseRouteParams(SlugParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
-    const { slug } = routeParams
+  fastify.get(
+    '/api/v1/c/:slug/rss.xml',
+    { schema: { response: openApiMediaResponse('application/rss+xml') } },
+    async (request, reply) => {
+      const routeParams = parseRouteParams(SlugParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+      const { slug } = routeParams
 
-    const channel = await loadChannelSoundRssSource(fastify, slug)
-    if (!channel) return reply.status(404).send({ error: 'Channel not found' })
+      const channel = await loadChannelSoundRssSource(fastify, slug)
+      if (!channel) return reply.status(404).send({ error: 'Channel not found' })
 
-    return reply
-      .header('Content-Type', 'application/rss+xml; charset=utf-8')
-      .send(buildChannelSoundRssXml(channel))
-  })
+      return reply
+        .header('Content-Type', 'application/rss+xml; charset=utf-8')
+        .send(buildChannelSoundRssXml(channel))
+    },
+  )
 
   // GET /api/v1/u/:username/rss.xml — artist sound RSS (podcast clients use @handle)
-  fastify.get('/api/v1/u/:username/rss.xml', async (request, reply) => {
-    const routeParams = parseRouteParams(UsernameParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
-    const { username } = routeParams
+  fastify.get(
+    '/api/v1/u/:username/rss.xml',
+    { schema: { response: openApiMediaResponse('application/rss+xml') } },
+    async (request, reply) => {
+      const routeParams = parseRouteParams(UsernameParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+      const { username } = routeParams
 
-    const user = await fastify.prisma.user.findUnique({
-      where: { username },
-      select: { channel: { select: { slug: true } } },
-    })
-    if (!user?.channel) return reply.status(404).send({ error: 'Artist not found' })
+      const user = await fastify.prisma.user.findUnique({
+        where: { username },
+        select: { channel: { select: { slug: true } } },
+      })
+      if (!user?.channel) return reply.status(404).send({ error: 'Artist not found' })
 
-    const channel = await loadChannelSoundRssSource(fastify, user.channel.slug)
-    if (!channel) return reply.status(404).send({ error: 'Channel not found' })
+      const channel = await loadChannelSoundRssSource(fastify, user.channel.slug)
+      if (!channel) return reply.status(404).send({ error: 'Channel not found' })
 
-    return reply
-      .header('Content-Type', 'application/rss+xml; charset=utf-8')
-      .send(buildChannelSoundRssXml(channel))
-  })
+      return reply
+        .header('Content-Type', 'application/rss+xml; charset=utf-8')
+        .send(buildChannelSoundRssXml(channel))
+    },
+  )
 }
