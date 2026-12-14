@@ -55,3 +55,71 @@ export const ArchiveItemAccessPatchSchema = z.object({
 })
 
 export type ArchiveItemAccessPatch = z.infer<typeof ArchiveItemAccessPatchSchema>
+
+export const ManagedPurchaseTierSchema = z.object({
+  id: z.string(),
+  artistUserId: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  priceCents: z.number().int(),
+  priceOptional: z.boolean(),
+  active: z.boolean(),
+  position: z.number().int(),
+  createdAt: z.coerce.date().or(z.string()),
+  updatedAt: z.coerce.date().or(z.string()),
+})
+
+export const ManagedPurchaseTierListSchema = z.array(ManagedPurchaseTierSchema)
+
+export const PublicPurchaseTiersSchema = z.object({
+  tiers: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      description: z.string().nullable(),
+      priceCents: z.number().int(),
+      priceOptional: z.boolean(),
+    }),
+  ),
+  paymentsReady: z.boolean(),
+})
+
+const PurchasePersonSchema = z.object({
+  username: z.string(),
+  displayName: z.string(),
+})
+
+export const PurchaseOrderListSchema = z.array(
+  z.object({
+    id: z.string(),
+    amountCents: z.number().int(),
+    createdAt: z.coerce.date().or(z.string()),
+    tier: z.object({ id: z.string(), name: z.string() }),
+    buyer: PurchasePersonSchema.extend({ avatarUrl: z.string().nullable() }),
+  }),
+)
+
+export const MyPurchaseListSchema = z.array(
+  z.object({
+    id: z.string(),
+    tierName: z.string(),
+    amountCents: z.number().int(),
+    createdAt: z.coerce.date().or(z.string()),
+    artist: PurchasePersonSchema,
+    tracks: z.array(z.object({ id: z.string(), title: z.string() })),
+  }),
+)
+
+export const PurchaseCheckoutStartedSchema = z.object({
+  checkoutUrl: z.string().nullable(),
+  sessionId: z.string(),
+})
+
+export const PurchaseActivatedSchema = z.object({
+  activated: z.literal(true),
+  purchaseId: z.string(),
+})
+
+export const StoreSettingsSchema = z.object({
+  storeEnabled: z.boolean(),
+})
