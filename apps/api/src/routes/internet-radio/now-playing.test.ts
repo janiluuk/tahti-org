@@ -143,7 +143,7 @@ describe('GET /api/v1/internet-radio/coming-up', () => {
   it('answers 404 for a station without a schedule feed', async () => {
     const res = await app.inject({
       method: 'GET',
-      url: `/api/v1/internet-radio/coming-up?url=${encodeURIComponent('https://www.rayo.fi/nrj')}`,
+      url: `/api/v1/internet-radio/coming-up?url=${encodeURIComponent('https://example.com/radio')}`,
     })
     expect(res.statusCode).toBe(404)
   })
