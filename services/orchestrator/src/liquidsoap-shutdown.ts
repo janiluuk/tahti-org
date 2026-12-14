@@ -14,6 +14,8 @@ export const LIQUIDSOAP_NOW_PLAYING_COMMAND = 'now_playing'
  * liquidsoap-channel.liq.template. archive.skip is auto-registered by
  * playlist(id="archive"); jump_queue.push by request.queue(id="jump_queue"). */
 export const LIQUIDSOAP_SKIP_COMMAND = 'archive.skip'
+/** Re-reads the rotation playlist now instead of at the next half-hour reload. */
+export const LIQUIDSOAP_RELOAD_COMMAND = 'archive.reload'
 export const LIQUIDSOAP_PAUSE_COMMAND = 'pause'
 export const LIQUIDSOAP_RESUME_COMMAND = 'resume'
 

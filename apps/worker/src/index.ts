@@ -63,6 +63,7 @@ import { processImportMusicNewsJob } from './jobs/import-music-news.js'
 import { processImportHelsinkiMusicEventsJob } from './jobs/import-helsinki-music-events.js'
 import { processImportFacebookPageEventsJob } from './jobs/import-facebook-page-events.js'
 import { processImportClubEventsJob } from './jobs/import-club-events.js'
+import { processImportIcsEventsJob } from './jobs/import-ics-events.js'
 import { processImportDiscordEventsJob } from './jobs/import-discord-events.js'
 import {
   processMembershipLapseJob,
@@ -72,6 +73,7 @@ import { processMentionDigestJob } from './jobs/mention-digest.js'
 import { processWeeklyRecaps } from './lib/weekly-recap.js'
 import { processPostPublishNotifyJob } from './jobs/post-publish-notify.js'
 import { processListeningPartyAnnounceJob } from './jobs/listening-party-announce.js'
+import { processListeningPartyPlayoutJob } from './jobs/listening-party-playout.js'
 import { processListeningPartyRemindersJob } from './jobs/listening-party-reminders.js'
 import { processListenSessionCloseJob } from './jobs/listen-session-close.js'
 import { expireAbandonedJams } from './jobs/jam-session-expire.js'
@@ -290,6 +292,10 @@ const worker = new Worker(
           { parallel: true },
         )
       } else if (job.name === 'listening-party-announce') {
+        const playout = await processListeningPartyPlayoutJob(prisma)
+        if (playout.started > 0 || playout.ended > 0) {
+          console.log('[worker] listening-party-playout:', JSON.stringify(playout))
+        }
         const summary = await processListeningPartyAnnounceJob(prisma)
         if (summary.announced > 0 || summary.failed > 0) {
           console.log('[worker] listening-party-announce:', JSON.stringify(summary))
@@ -326,6 +332,7 @@ const worker = new Worker(
           'import-city-events': () => processImportHelsinkiMusicEventsJob(prisma),
           'import-facebook-page-events': () => processImportFacebookPageEventsJob(prisma),
           'import-club-events': () => processImportClubEventsJob(prisma),
+          'import-ics-events': () => processImportIcsEventsJob(prisma),
           'import-discord-events': () => processImportDiscordEventsJob(prisma),
         })
       } else if (job.name === 'membership-daily') {

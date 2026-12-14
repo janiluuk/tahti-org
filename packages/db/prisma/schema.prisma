@@ -2241,6 +2241,11 @@ model ListeningParty {
   /// Host-set chat slow mode while the party is live: seconds a chatter
   /// waits between messages in the host channel's chat (0, 5, 15 or 30).
   chatSlowModeSec   Int       @default(0)
+  /// When the worker switched the host channel's stream to the party; claimed
+  /// with a conditional update so it happens once.
+  playoutStartedAt  DateTime?
+  /// When the worker switched the stream back to the channel's rotation.
+  playoutEndedAt    DateTime?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
