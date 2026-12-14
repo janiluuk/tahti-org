@@ -92,8 +92,10 @@ const releaseTrackRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/releases/:id/tracks/:trackId/upload',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ReleaseTrackUploadSchema, 'ReleaseTrackUpload'),
         response: openApiResponse(ReleaseTrackUploadUrlSchema, 'ReleaseTrackUploadUrl'),
       },
     },

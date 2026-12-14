@@ -26,6 +26,7 @@ import {
 } from '../../lib/annual-report.js'
 import { presignedGetUrl, putObjectText } from '../../lib/minio.js'
 import { auditLog } from '../../lib/audit.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 function reportRow(report: {
   id: bigint
@@ -163,8 +164,10 @@ const adminReportsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/admin/reports/annual/:year/approve',
     {
+      ...handlerValidatedBody,
       preHandler: requireBoard,
       schema: {
+        body: openApiBody(ApproveAnnualReportSchema, 'ApproveAnnualReport'),
         tags: ['admin'],
         response: openApiResponse(AdminAnnualReportRowSchema, 'AdminAnnualReportRow'),
       },

@@ -8,10 +8,12 @@ import {
   RevelatorExportWebhookBodySchema,
   openApiResponse,
   parseRouteParams,
+  openApiBody,
 } from '@tahti/shared'
 import { config } from '../../config.js'
 import { EXPORT_PLUGIN_PROVIDERS } from '../../lib/export-plugin-providers.js'
 import { applyRevelatorWebhookStatus } from '../../lib/revelator-delivery.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const ProviderParamSchema = z.object({
   provider: z.string().min(1),
@@ -40,7 +42,9 @@ const exportWebhookRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/webhooks/export/:provider',
     {
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(RevelatorExportWebhookBodySchema, 'RevelatorExportWebhookBody'),
         tags: ['webhooks'],
         summary: 'Export provider delivery webhook',
         description:

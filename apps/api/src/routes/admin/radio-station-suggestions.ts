@@ -10,9 +10,11 @@ import {
   RejectRadioStationSuggestionSchema,
   openApiResponse,
   parseRouteParams,
+  openApiBody,
 } from '@tahti/shared'
 import { notifySubmitterOfStationReview } from '@tahti/db'
 import { requireBoard } from '../../plugins/auth.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const LIST_LIMIT = 100
 
@@ -127,8 +129,10 @@ const adminRadioStationSuggestionRoutes: FastifyPluginAsync = async (fastify) =>
   fastify.post(
     '/api/admin/radio-station-suggestions/:id/reject',
     {
+      ...handlerValidatedBody,
       preHandler: requireBoard,
       schema: {
+        body: openApiBody(RejectRadioStationSuggestionSchema, 'RejectRadioStationSuggestion'),
         tags: ['admin'],
         response: openApiResponse(
           RadioStationSuggestionReviewResponseSchema,

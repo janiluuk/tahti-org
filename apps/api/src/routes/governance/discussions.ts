@@ -29,6 +29,7 @@ import {
   notifyDiscussionMentions,
   notifyDiscussionParticipants,
 } from '../../lib/discussion-notifications.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 /** Replies per page: the topic read sends the latest page, older pages come
  * from GET .../posts?before=<postId>. */
@@ -354,8 +355,10 @@ const discussionRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/v1/governance/discussions/:id/posts/:postId',
     {
+      ...handlerValidatedBody,
       preHandler: requireMember,
       schema: {
+        body: openApiBody(CreateDiscussionPostSchema, 'CreateDiscussionPost'),
         tags: ['governance'],
         response: openApiResponse(DiscussionPostViewSchema, 'DiscussionPost'),
       },

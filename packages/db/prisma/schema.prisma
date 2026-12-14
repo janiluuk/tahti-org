@@ -1386,6 +1386,7 @@ model BetaApplication {
   links        String?
   message      String?
   source       String
+  uiLocale     String?
   status       BetaApplicationStatus @default(PENDING)
   userId       String?               @unique
   user         User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)

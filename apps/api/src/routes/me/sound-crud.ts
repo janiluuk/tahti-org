@@ -1073,8 +1073,10 @@ const meSoundCrudRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/sound/:id/import-embed',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(ImportEmbedBodySchema, 'ImportEmbedBody'),
         response: {
           ...openApiResponses([{ status: 202, schema: JobStatusSchema, name: 'JobStatus' }]),
           ...openApiNoContentResponse(),

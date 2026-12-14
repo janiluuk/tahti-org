@@ -9,6 +9,7 @@ import {
   MembershipCheckoutResponseSchema,
   MembershipStatusResponseSchema,
   openApiResponse,
+  openApiBody,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { config } from '../../config.js'
@@ -20,6 +21,7 @@ import {
   listInvoices,
 } from '../../lib/stripe.js'
 import { activateMembership, membershipRenewalDueAt } from '../../lib/membership.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 function safeAppReturnPath(path: string | undefined, fallback: string, appUrl: string): string {
   if (!path || !path.startsWith('/') || path.startsWith('//')) return fallback
@@ -66,8 +68,10 @@ const membershipRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/membership/checkout',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(MembershipCheckoutBodySchema, 'MembershipCheckoutBody'),
         tags: ['auth'],
         response: openApiResponse(MembershipCheckoutResponseSchema, 'MembershipCheckout'),
       },

@@ -11,12 +11,14 @@ import {
   openApiResponse,
   openApiResponses,
   parseRouteParams,
+  openApiBody,
 } from '@tahti/shared'
 import { nanoid } from 'nanoid'
 import { z } from 'zod'
 import { requireAuth } from '../../plugins/auth.js'
 import { auditLog } from '../../lib/audit.js'
 import { notifyGranteeOfShare } from '../../lib/track-share-notice.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const MAX_SHARES_PER_SOUND = 50
 
@@ -95,8 +97,10 @@ const meSoundShareRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/sound/:id/share',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(CreateSoundShareSchema, 'CreateSoundShare'),
         tags: ['channel'],
         summary: 'Create a keyed share link for a sound',
         description:

@@ -15,6 +15,7 @@ import {
   OkResponseSchema,
   RadioSubmissionRejectResponseSchema,
   AdminRadioSubmissionAudioSchema,
+  openApiBody,
 } from '@tahti/shared'
 import {
   notifyArtistOfRadioSubmissionAccepted,
@@ -24,6 +25,7 @@ import {
 import { requireBoard } from '../../plugins/auth.js'
 import { objectExists, presignedGetUrl } from '../../lib/minio.js'
 import { userName, withSafeName } from '../../lib/safe-names.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const adminRadioSubmissionRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /api/admin/radio-submissions?status=PENDING
@@ -234,8 +236,10 @@ const adminRadioSubmissionRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/admin/radio-submissions/:id/reject',
     {
+      ...handlerValidatedBody,
       preHandler: requireBoard,
       schema: {
+        body: openApiBody(RejectRadioSubmissionSchema, 'RejectRadioSubmission'),
         tags: ['admin'],
         response: openApiResponse(RadioSubmissionRejectResponseSchema, 'RadioSubmissionReject'),
       },

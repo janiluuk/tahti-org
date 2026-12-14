@@ -14,10 +14,12 @@ import {
   StashShareCreatedSchema,
   openApiResponse,
   openApiResponses,
+  openApiBody,
 } from '@tahti/shared'
 import { restrictionErrorMessage } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
 import { presignedPutUrl, presignedGetUrl } from '../../lib/minio.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const PRESIGN_TTL_SEC = 900
 
@@ -249,8 +251,10 @@ const meStashRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/stash/:id/share',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(CreateStashShareSchema, 'CreateStashShare'),
         tags: ['imports'],
         summary: 'Create a stash share link',
         description:
