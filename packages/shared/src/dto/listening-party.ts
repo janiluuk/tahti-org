@@ -88,6 +88,10 @@ export const ListeningPartyDtoSchema = z.object({
   /** Seconds between a chatter's messages while LIVE; 0 is off. The host
    * and channel moderators are not held to it. */
   chatSlowModeSec: z.number().int().nonnegative(),
+  /** The host channel's HLS stream while the party airs on it; null while
+   * listeners play the tracks themselves (before the switch, or when the
+   * channel is off air). */
+  streamUrl: z.string().nullable(),
   channel: z.object({
     slug: z.string(),
     name: z.string(),

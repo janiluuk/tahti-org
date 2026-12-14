@@ -358,6 +358,36 @@ describe('listening parties', () => {
       expect(body.nowPlaying.offsetSec).toBeLessThan(60)
     })
 
+    it("points at the host channel's stream only while the party airs on it", async () => {
+      const release = await createRelease(host.id)
+      const party = await insertParty(host, release.id, new Date(Date.now() - 150_000))
+      const read = async () =>
+        (await app.inject({ method: 'GET', url: `/api/v1/listening-parties/${party.id}` })).json()
+          .streamUrl
+      try {
+        expect(await read()).toBeNull()
+        await prisma.listeningParty.update({
+          where: { id: party.id },
+          data: { playoutStartedAt: new Date() },
+        })
+        expect(await read()).toBeNull()
+        await prisma.channel.update({ where: { id: host.channel!.id }, data: { state: 'LIVE' } })
+        expect(await read()).toMatch(new RegExp(`${host.channel!.slug}.*\\.m3u8$`))
+        const live = await prisma.broadcast.create({
+          data: { channelId: host.channel!.id, source: 'RTMP' },
+        })
+        expect(await read()).toBeNull()
+        await prisma.broadcast.update({ where: { id: live.id }, data: { endedAt: new Date() } })
+        await prisma.listeningParty.update({
+          where: { id: party.id },
+          data: { playoutEndedAt: new Date() },
+        })
+        expect(await read()).toBeNull()
+      } finally {
+        await prisma.channel.update({ where: { id: host.channel!.id }, data: { state: 'OFFLINE' } })
+      }
+    })
+
     it('still returns a canceled party', async () => {
       const release = await createRelease(host.id)
       const party = await insertParty(host, release.id, new Date(Date.now() + HOUR), new Date())
