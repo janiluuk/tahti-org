@@ -42,6 +42,7 @@ export async function processSweepStuckSoundTranscodesJob(): Promise<{
   const cutoff = new Date(Date.now() - STUCK_TRANSCODE_AFTER_MS)
   const stuckWhere = {
     status: { in: ['PENDING' as const, 'PROCESSING' as const] },
+    rightsState: { notIn: ['CHECKING' as const, 'HELD' as const] },
     rawKey: { not: null },
     updatedAt: { lt: cutoff },
   }

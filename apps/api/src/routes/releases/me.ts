@@ -37,6 +37,7 @@ import { auditLog } from '../../lib/audit.js'
 import { recordMentions } from '../../lib/mentions.js'
 import { presignedGetUrl } from '../../lib/minio.js'
 import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
+import { heldReleaseTrackTitles } from '../../lib/rights-gate.js'
 
 function slugify(title: string): string {
   return title
@@ -338,6 +339,15 @@ const meReleaseRoutes: FastifyPluginAsync = async (fastify) => {
       if (body.state) {
         if (body.state === 'PUBLISHED' && existing._count.tracks < 1) {
           return reply.status(400).send({ error: 'Add at least one track before publishing' })
+        }
+        if (body.state === 'PUBLISHED' && existing.state !== 'PUBLISHED') {
+          const held = await heldReleaseTrackTitles(fastify.prisma, id)
+          if (held.length > 0) {
+            return reply.status(409).send({
+              error: `Not published: ${held.map((title) => `"${title}"`).join(', ')} matches a recording that is already out. Ask the board to review it.`,
+              code: 'RIGHTS_HELD',
+            })
+          }
         }
         data.state = body.state
         data.publishedAt = body.state === 'PUBLISHED' ? new Date() : null

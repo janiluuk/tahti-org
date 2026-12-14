@@ -67,6 +67,7 @@ describe('processSweepStuckSoundTranscodesJob', () => {
     const args = prismaMock.sound.findMany.mock.calls[0]![0]
     expect(args.where).toEqual({
       status: { in: ['PENDING', 'PROCESSING'] },
+      rightsState: { notIn: ['CHECKING', 'HELD'] },
       rawKey: { not: null },
       updatedAt: { lt: new Date(NOW.getTime() - STUCK_TRANSCODE_AFTER_MS) },
     })

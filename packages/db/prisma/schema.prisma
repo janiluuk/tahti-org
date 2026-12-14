@@ -490,6 +490,7 @@ enum AuditAction {
   AI_DJ_SETTINGS_UPDATE
   AI_DJ_SEGMENT_REVIEW
   AI_DJ_TEMPLATE_UPDATE
+  RIGHTS_CHECK_CLEAR
 
   @@schema("governance")
 }
@@ -2539,6 +2540,10 @@ model Sound {
   stemJobs             SoundStemJob[]
   liveShowEpisodes     LiveShowEpisode[]
   shares               SoundShare[]
+  rightsChecks         RightsCheck[]
+  /// Copyright screening gate. New tracks stay unreleased (status PROCESSING)
+  /// while CHECKING and while HELD on a match; legacy rows are UNCHECKED.
+  rightsState          SoundRightsState    @default(UNCHECKED)
 
   @@index([channelId, createdAt(sort: Desc)])
   @@index([channelId, isPublic, status])
@@ -5392,4 +5397,66 @@ model ImageOriginal {
   @@index([userId])
   @@index([originalKey])
   @@schema("media")
+}
+
+/// What a rights check scanned: an uploaded track, a new version of one, or a release track.
+enum RightsCheckSubject {
+  SOUND
+  SOUND_VERSION
+  RELEASE_TRACK
+
+  @@schema("channel")
+}
+
+/// MATCH: the fingerprint matched a known recording. SIGNALS: a weak match, or
+/// the file's tags look store-bought or name a label. UNCHECKED: no fingerprint
+/// service configured.
+enum RightsCheckOutcome {
+  CLEAN
+  MATCH
+  SIGNALS
+  UNCHECKED
+  ERROR
+
+  @@schema("channel")
+}
+
+enum SoundRightsState {
+  UNCHECKED
+  CHECKING
+  CLEAR
+  HELD
+  CLEARED
+
+  @@schema("channel")
+}
+
+/// One copyright screening pass over uploaded audio. `blocking` checks keep
+/// the track unreleased until the board clears them.
+model RightsCheck {
+  id          String             @id @default(cuid())
+  subjectType RightsCheckSubject
+  subjectId   String
+  soundId     String?
+  sound       Sound?             @relation(fields: [soundId], references: [id], onDelete: Cascade)
+  ownerUserId String
+  title       String
+  contentType String?
+  provider    String
+  outcome     RightsCheckOutcome
+  topScore    Float?
+  matches     Json?
+  signals     Json?
+  fingerprint String?
+  durationSec Int?
+  blocking    Boolean            @default(false)
+  clearedById String?
+  clearedAt   DateTime?
+  createdAt   DateTime           @default(now())
+
+  @@index([subjectType, subjectId, createdAt(sort: Desc)])
+  @@index([outcome, createdAt(sort: Desc)])
+  @@index([ownerUserId, createdAt(sort: Desc)])
+  @@index([soundId])
+  @@schema("channel")
 }

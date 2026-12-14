@@ -10,6 +10,7 @@ export const SoundViewSchema = z
     title: z.string(),
     status: z.string(),
     processingError: z.string().nullable().optional(),
+    rightsState: z.enum(['UNCHECKED', 'CHECKING', 'CLEAR', 'HELD', 'CLEARED']).optional(),
     effectiveBpm: z.number().nullable().optional(),
     effectiveKey: z.string().nullable().optional(),
     sourceFormat: z.string().nullable().optional(),
@@ -133,6 +134,8 @@ export const SoundProcessingStatusSchema = z.object({
       id: z.string(),
       title: z.string(),
       status: z.enum(['PENDING', 'PROCESSING']),
+      /** CHECKING while the copyright check runs; HELD when it matched someone else's recording. */
+      rightsState: z.enum(['UNCHECKED', 'CHECKING', 'CLEAR', 'HELD', 'CLEARED']).optional(),
     }),
   ),
   settled: z.array(
@@ -140,6 +143,7 @@ export const SoundProcessingStatusSchema = z.object({
       id: z.string(),
       status: z.enum(['READY', 'ERROR']),
       processingError: z.string().nullable().optional(),
+      rightsState: z.enum(['UNCHECKED', 'CHECKING', 'CLEAR', 'HELD', 'CLEARED']).optional(),
     }),
   ),
 })

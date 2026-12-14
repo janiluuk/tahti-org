@@ -33,6 +33,8 @@ import { processSweepEditorPeaksBackfillJob } from './jobs/sweep-editor-peaks-ba
 import { processBackfillReleaseTrackPeaksJob } from './jobs/backfill-release-track-peaks.js'
 import { processTranscodeReleaseTrackJob } from './jobs/transcode-release-track.js'
 import { processFingerprintReleaseTrackJob } from './jobs/fingerprint-release-track.js'
+import { processRightsScanJob } from './jobs/rights-scan.js'
+import { processSweepRightsChecksJob } from './jobs/sweep-rights-checks.js'
 import { processTranscodeReleaseTrackVersionJob } from './jobs/transcode-release-track-version.js'
 import { processMixcloudUploadJob } from './jobs/mixcloud-upload.js'
 import { processCloudImportGoogleDriveJob } from './jobs/cloud-import-google-drive.js'
@@ -225,6 +227,8 @@ const worker = new Worker(
         await processTranscodeReleaseTrackVersionJob(job)
       } else if (job.name === 'fingerprint-release-track') {
         return await processFingerprintReleaseTrackJob(job)
+      } else if (job.name === 'rights-scan') {
+        await processRightsScanJob(job)
       } else if (job.name === 'mixcloud-upload') {
         await processMixcloudUploadJob(job)
       } else if (job.name === 'cloud-import-google-drive') {
@@ -259,6 +263,7 @@ const worker = new Worker(
             'sound-fallback-cache-sync': () => processSoundFallbackCacheSyncJob(prisma, job),
             'hls-live-prune': () => processHlsLivePruneJob(job),
             'sweep-stuck-sound-transcodes': () => processSweepStuckSoundTranscodesJob(),
+            'sweep-rights-checks': () => processSweepRightsChecksJob(),
             'rotation-audio-audit': () => processRotationAudioAuditJob(prisma),
           },
           { parallel: true },
