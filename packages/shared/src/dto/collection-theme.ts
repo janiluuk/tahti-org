@@ -119,3 +119,13 @@ export function isActiveCollectionTextLayer(
 ): boolean {
   return layer.textLayerMode !== 'NONE' && layer.textLayerText.trim().length > 0
 }
+
+export const GallerySettingsSchema = z.object({
+  galleryMode: z.string(),
+  slideshowImages: z.array(z.string()),
+  videoBackgroundUrl: z.string().nullable(),
+})
+
+export const SlideshowImagesSchema = z.object({
+  slideshowImages: z.array(z.string()),
+})
