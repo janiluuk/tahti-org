@@ -178,7 +178,12 @@ const rtmpRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/internal/rtmp/on_done',
     {
-      schema: { tags: ['internal'], response: openApiResponse(IngestOkTextSchema, 'IngestOkText') },
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(RtmpWebhookBodySchema, 'RtmpWebhookBody'),
+        tags: ['internal'],
+        response: openApiResponse(IngestOkTextSchema, 'IngestOkText'),
+      },
     },
     async (request, reply) => {
       const parsed = RtmpWebhookBodySchema.safeParse(request.body)

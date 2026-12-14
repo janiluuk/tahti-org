@@ -13,10 +13,12 @@ import {
   openApiResponse,
   parseRouteParams,
   openApiNoContentResponse,
+  openApiBody,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { resolveSoundEditorSource } from '../../lib/sound-editor-source.js'
 import { presignedGetUrl } from '../../lib/minio.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const EMPTY_TIMELINE = { tracks: [] as unknown[] }
 
@@ -63,8 +65,10 @@ const meEditorProjectRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/editor/projects',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(EditorProjectCreateSchema, 'EditorProjectCreate'),
         tags: ['channel'],
         description: 'M21 v1: create editor project (optionally seed from sound item)',
         response: openApiResponse(EditorProjectRowSchema, 'EditorProjectRow'),
@@ -171,8 +175,10 @@ const meEditorProjectRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.patch(
     '/api/me/editor/projects/:id',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(EditorProjectUpdateSchema, 'EditorProjectUpdate'),
         tags: ['channel'],
         description: 'M21 v1: autosave editor project timeline',
         response: openApiResponse(EditorProjectRowSchema, 'EditorProjectRow'),

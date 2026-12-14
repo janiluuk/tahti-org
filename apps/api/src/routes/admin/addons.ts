@@ -314,7 +314,11 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/admin/addons/:id/approve',
     {
-      schema: { response: openApiResponse(AddonAdminItemSchema, 'AddonAdminItem') },
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(ModerateAddonSchema, 'ModerateAddon'),
+        response: openApiResponse(AddonAdminItemSchema, 'AddonAdminItem'),
+      },
       preHandler: requireBoard,
     },
     async (request, reply) => {
@@ -390,7 +394,11 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/admin/addons/:id/disable',
     {
-      schema: { response: openApiResponse(AddonAdminItemSchema, 'AddonAdminItem') },
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(ModerateAddonSchema, 'ModerateAddon'),
+        response: openApiResponse(AddonAdminItemSchema, 'AddonAdminItem'),
+      },
       preHandler: requireBoard,
     },
     async (request, reply) => {

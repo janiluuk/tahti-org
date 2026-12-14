@@ -212,8 +212,10 @@ const meEventRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/events/:id/publish',
     {
+      ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        body: openApiBody(PublishArtistEventSchema, 'PublishArtistEvent'),
         tags: ['channel'],
         response: openApiResponse(ArtistEventSchema, 'ArtistEvent'),
       },

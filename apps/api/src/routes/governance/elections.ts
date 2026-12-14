@@ -28,6 +28,7 @@ import {
   notifyCandidatesOfElectionResult,
   notifyMembersOfElectionOpened,
 } from '../../lib/election-notifications.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 // Board elections. A term could name the meeting that elected it, but
 // nothing recorded the election itself: the role, the seats, and who stood.
@@ -463,8 +464,10 @@ const electionRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/v1/governance/elections/:id/candidacy',
     {
+      ...handlerValidatedBody,
       preHandler: requireMember,
       schema: {
+        body: openApiBody(StandForElectionSchema, 'StandForElection'),
         tags: ['governance'],
         response: openApiResponses([
           {

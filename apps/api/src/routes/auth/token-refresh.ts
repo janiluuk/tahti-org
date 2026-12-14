@@ -3,11 +3,12 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { AuthTokenRefreshResponseSchema, openApiResponse } from '@tahti/shared'
+import { AuthTokenRefreshResponseSchema, openApiResponse, openApiBody } from '@tahti/shared'
 import { config } from '../../config.js'
 import { signAccessToken } from '../../auth/tokens/access-jwt.js'
 import { rotateRefreshToken } from '../../auth/tokens/refresh.js'
 import { clearRefreshCookie, setRefreshCookie } from '../../auth/tokens/cookies.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const BodySchema = z.object({
   refreshToken: z.string().min(1).optional(),
@@ -17,7 +18,9 @@ const tokenRefreshRoute: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/auth/token/refresh',
     {
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(BodySchema, 'TokenRefreshBody'),
         tags: ['auth'],
         response: openApiResponse(AuthTokenRefreshResponseSchema, 'AuthTokenRefresh'),
       },

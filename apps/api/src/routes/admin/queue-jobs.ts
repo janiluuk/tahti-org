@@ -15,9 +15,11 @@ import {
   openApiResponse,
   parseRouteParams,
   type AdminQueueJobState,
+  openApiBody,
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 import { enqueueTranscode, mediaQueue } from '../../lib/queue.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const DEFAULT_LIMIT = 50
 const MAX_LIMIT = 100
@@ -295,8 +297,10 @@ const adminQueueJobsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/admin/queues/media/stuck-pending/requeue',
     {
+      ...handlerValidatedBody,
       preHandler: requireBoard,
       schema: {
+        body: openApiBody(AdminStuckPendingRequeueBodySchema, 'AdminStuckPendingRequeueBody'),
         tags: ['admin'],
         description:
           'Re-queue transcode for one stuck PENDING/PROCESSING sound, or all currently listed stuck sounds.',

@@ -205,7 +205,11 @@ const newsletterMeRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/me/newsletter/send/:draftId',
     {
-      schema: { response: openApiResponse(NewsletterSendQueuedSchema, 'NewsletterSendQueued') },
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(NewsletterSendSchema, 'NewsletterSend'),
+        response: openApiResponse(NewsletterSendQueuedSchema, 'NewsletterSendQueued'),
+      },
       preHandler: requireAuth,
     },
     async (request, reply) => {
