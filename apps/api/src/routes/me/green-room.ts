@@ -12,6 +12,7 @@ import {
   openApiResponse,
   openApiResponses,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import {
@@ -271,7 +272,7 @@ const meGreenRoomRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/me/channel/green-room/invites/:userId',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(UserIdParamSchema, request.params)

@@ -30,6 +30,7 @@ import {
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { notifyAuthorOfAddonReview } from '../../lib/addon-review-notice.js'
 import { requireBoard } from '../../plugins/auth.js'
@@ -180,16 +181,20 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
   // published versions, and every install row (all cascade via FK —
   // see Addon.versions/installs in schema.prisma). Unlike /disable,
   // there is no undo: re-adding it means registering a new widget.
-  fastify.delete('/api/admin/addons/:id', { preHandler: requireBoard }, async (request, reply) => {
-    const routeParams = parseRouteParams(AddonIdParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+  fastify.delete(
+    '/api/admin/addons/:id',
+    { preHandler: requireBoard, schema: { response: openApiNoContentResponse() } },
+    async (request, reply) => {
+      const routeParams = parseRouteParams(AddonIdParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
 
-    const widget = await fastify.prisma.addon.findUnique({ where: { id: routeParams.id } })
-    if (!widget) return reply.status(404).send({ error: 'Widget not found' })
+      const widget = await fastify.prisma.addon.findUnique({ where: { id: routeParams.id } })
+      if (!widget) return reply.status(404).send({ error: 'Widget not found' })
 
-    await fastify.prisma.addon.delete({ where: { id: routeParams.id } })
-    return reply.status(204).send()
-  })
+      await fastify.prisma.addon.delete({ where: { id: routeParams.id } })
+      return reply.status(204).send()
+    },
+  )
 
   // POST /api/admin/addons/:id/prepare-upload
   fastify.post(
@@ -587,7 +592,7 @@ const adminAddonsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/admin/addons/installs/:id',
-    { preHandler: requireBoard },
+    { preHandler: requireBoard, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const routeParams = parseRouteParams(AddonIdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

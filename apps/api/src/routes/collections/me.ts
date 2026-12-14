@@ -320,7 +320,7 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/me/collections/:slug',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(SlugParamSchema, request.params)
@@ -510,7 +510,7 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/me/collections/:slug/items/:itemId
   fastify.delete(
     '/api/me/collections/:slug/items/:itemId',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(ChannelSoundParamsSchema, request.params)

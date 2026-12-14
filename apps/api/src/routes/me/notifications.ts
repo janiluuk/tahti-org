@@ -120,7 +120,7 @@ const meNotificationRoutes: FastifyPluginAsync = async (fastify) => {
   // Sticky notices are not cleared by read-all / opening the bell.
   fastify.patch(
     '/api/me/notifications/:id/read',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

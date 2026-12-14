@@ -13,6 +13,7 @@ import {
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 
 const PatchInternetRadioPresetSchema = UpsertInternetRadioPresetSchema.partial()
@@ -139,7 +140,7 @@ const adminInternetRadioRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/admin/internet-radio-presets/:id',
-    { preHandler: requireBoard },
+    { preHandler: requireBoard, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

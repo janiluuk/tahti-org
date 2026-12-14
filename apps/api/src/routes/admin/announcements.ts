@@ -18,6 +18,7 @@ import {
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 import { presignedGetUrl, presignedPutUrl } from '../../lib/minio.js'
@@ -184,7 +185,7 @@ const adminAnnouncementsRoutes: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/admin/announcements/:id
   fastify.delete(
     '/api/admin/announcements/:id',
-    { preHandler: requireBoard },
+    { preHandler: requireBoard, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

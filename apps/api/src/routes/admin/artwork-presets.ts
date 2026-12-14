@@ -11,6 +11,7 @@ import {
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { ARTWORK_PRESET_SELECT, presetDto } from '../../lib/artwork-presets.js'
 import { auditLog } from '../../lib/audit.js'
@@ -112,7 +113,7 @@ const adminArtworkPresetRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/admin/artwork-presets/:id',
-    { preHandler: requireBoard },
+    { preHandler: requireBoard, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

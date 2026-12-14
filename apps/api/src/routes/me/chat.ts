@@ -15,6 +15,7 @@ import {
   openApiResponse,
   openApiResponses,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { recordMentions } from '../../lib/mentions.js'
@@ -132,7 +133,7 @@ const meChat: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/me/chat/announcements/:id
   fastify.delete(
     '/api/me/chat/announcements/:id',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(IdParamSchema, request.params)
@@ -198,7 +199,7 @@ const meChat: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/me/chat/ban/:fingerprintHash
   fastify.delete(
     '/api/me/chat/ban/:fingerprintHash',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(FingerprintHashParamSchema, request.params)

@@ -287,6 +287,7 @@ const adminAiDjRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireBoard,
       schema: {
+        response: openApiNoContentResponse(),
         tags: ['admin'],
         body: openApiBody(PutAiDjPromptTemplateSchema, 'PutAiDjPromptTemplate'),
       },

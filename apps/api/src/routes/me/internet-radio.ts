@@ -15,6 +15,7 @@ import {
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
@@ -154,7 +155,7 @@ const meInternetRadioRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/me/internet-radio/:id',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

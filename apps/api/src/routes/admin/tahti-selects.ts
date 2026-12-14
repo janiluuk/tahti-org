@@ -9,6 +9,10 @@ import {
   TAHTI_SELECTS_SLUG,
   openApiResponse,
   OkResponseSchema,
+  openApiResponses,
+  OkIdResponseSchema,
+  TahtiSelectsGenerateResponseSchema,
+  TahtiSelectsStreamStartResponseSchema,
 } from '@tahti/shared'
 import { filterRotationReady, notifyArtistOfSelectsPick } from '@tahti/db'
 import { requireBoard } from '../../plugins/auth.js'
@@ -109,7 +113,13 @@ const adminTahtiSelectsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/api/admin/tahti-selects/items',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: {
+        tags: ['admin'],
+        response: openApiResponses([{ status: 201, schema: OkIdResponseSchema, name: 'OkId' }]),
+      },
+    },
     async (request, reply) => {
       const { soundId } = request.body as { soundId?: string }
       if (!soundId) return reply.status(400).send({ error: 'soundId required' })
@@ -201,7 +211,13 @@ const adminTahtiSelectsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/api/admin/tahti-selects/stream/start',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: {
+        tags: ['admin'],
+        response: openApiResponse(TahtiSelectsStreamStartResponseSchema, 'TahtiSelectsStreamStart'),
+      },
+    },
     async (request, reply) => {
       const channel = await fastify.prisma.channel.findUnique({
         where: { slug: TAHTI_SELECTS_SLUG },
@@ -255,7 +271,13 @@ const adminTahtiSelectsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/api/admin/tahti-selects/generate',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: {
+        tags: ['admin'],
+        response: openApiResponse(TahtiSelectsGenerateResponseSchema, 'TahtiSelectsGenerate'),
+      },
+    },
     async (request, reply) => {
       const mode = (request.body as { mode?: string }).mode
       if (mode !== 'add' && mode !== 'replace') {

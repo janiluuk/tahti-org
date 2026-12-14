@@ -12,6 +12,7 @@ import {
   IdParamSchema,
   openApiResponse,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { resolveSoundEditorSource } from '../../lib/sound-editor-source.js'
@@ -213,7 +214,7 @@ const meEditorProjectRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/me/editor/projects/:id',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(IdParamSchema, request.params)

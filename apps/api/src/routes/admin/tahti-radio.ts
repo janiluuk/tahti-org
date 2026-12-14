@@ -8,6 +8,8 @@ import {
   TAHTI_RADIO_SLUG,
   openApiResponse,
   OkResponseSchema,
+  openApiResponses,
+  OkIdResponseSchema,
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 import {
@@ -56,7 +58,13 @@ const adminTahtiRadioRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/api/admin/tahti-radio/items',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: {
+        tags: ['admin'],
+        response: openApiResponses([{ status: 201, schema: OkIdResponseSchema, name: 'OkId' }]),
+      },
+    },
     async (request, reply) => {
       const { soundId } = request.body as { soundId?: string }
       if (!soundId) return reply.status(400).send({ error: 'soundId required' })

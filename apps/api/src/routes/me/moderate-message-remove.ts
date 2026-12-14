@@ -2,7 +2,11 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { ModerateChatItemParamsSchema, parseRouteParams } from '@tahti/shared'
+import {
+  ModerateChatItemParamsSchema,
+  parseRouteParams,
+  openApiNoContentResponse,
+} from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { config } from '../../config.js'
 import { auditLog } from '../../lib/audit.js'
@@ -33,7 +37,7 @@ const meModerateMessageRemove: FastifyPluginAsync = async (fastify) => {
   // gets it, and chats already open are told to drop it.
   fastify.delete(
     '/api/me/moderate/:slug/chat/messages/:id',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(ModerateChatItemParamsSchema, request.params)

@@ -11,6 +11,7 @@ import {
   SlugParamSchema,
   parseRouteParams,
   openApiBody,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { isUniqueConstraintError } from '../../lib/prisma-errors.js'
@@ -213,31 +214,35 @@ const meGroupRoutes: FastifyPluginAsync = async (fastify) => {
     },
   )
 
-  fastify.delete('/api/me/groups/:slug', { preHandler: requireAuth }, async (request, reply) => {
-    const user = request.sessionUser!
-    const routeParams = parseRouteParams(SlugParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+  fastify.delete(
+    '/api/me/groups/:slug',
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const routeParams = parseRouteParams(SlugParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
 
-    const loaded = await loadGroupForUser(fastify, routeParams.slug, user.id)
-    if (!loaded || !loaded.role) return reply.status(404).send({ error: 'Group not found' })
-    if (loaded.role !== 'OWNER') {
-      return reply.status(403).send({ error: 'Only the group owner can delete the group' })
-    }
-    // The playlist owns the group row (cascade), so one delete takes both,
-    // along with members, requests and submissions.
-    const members = await fastify.prisma.artistGroupMember.findMany({
-      where: { groupId: loaded.group.id, user: availableUserWhere },
-      select: { userId: true },
-    })
-    await fastify.prisma.collection.delete({ where: { id: loaded.group.collectionId } })
-    await notifyGroupDeleted(
-      fastify.prisma,
-      loaded.group.name,
-      members.map((m) => m.userId),
-      user.id,
-    ).catch((err: unknown) => fastify.log.warn({ err }, 'group deleted notice failed'))
-    return reply.status(204).send()
-  })
+      const loaded = await loadGroupForUser(fastify, routeParams.slug, user.id)
+      if (!loaded || !loaded.role) return reply.status(404).send({ error: 'Group not found' })
+      if (loaded.role !== 'OWNER') {
+        return reply.status(403).send({ error: 'Only the group owner can delete the group' })
+      }
+      // The playlist owns the group row (cascade), so one delete takes both,
+      // along with members, requests and submissions.
+      const members = await fastify.prisma.artistGroupMember.findMany({
+        where: { groupId: loaded.group.id, user: availableUserWhere },
+        select: { userId: true },
+      })
+      await fastify.prisma.collection.delete({ where: { id: loaded.group.collectionId } })
+      await notifyGroupDeleted(
+        fastify.prisma,
+        loaded.group.name,
+        members.map((m) => m.userId),
+        user.id,
+      ).catch((err: unknown) => fastify.log.warn({ err }, 'group deleted notice failed'))
+      return reply.status(204).send()
+    },
+  )
 
   fastify.post('/api/me/groups/:slug/join', { preHandler: requireAuth }, async (request, reply) => {
     const user = request.sessionUser!
@@ -295,7 +300,7 @@ const meGroupRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/me/groups/:slug/members/me',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(SlugParamSchema, request.params)

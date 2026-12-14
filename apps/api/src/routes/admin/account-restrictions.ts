@@ -9,6 +9,7 @@ import {
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  OkResponseSchema,
 } from '@tahti/shared'
 import { notifyUserOfAccountRestriction } from '@tahti/db'
 import { requireBoard } from '../../plugins/auth.js'
@@ -103,7 +104,7 @@ const adminAccountRestrictionRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/admin/users/:id/restrictions/:restrictionId',
-    { preHandler: requireBoard },
+    { preHandler: requireBoard, schema: { response: openApiResponse(OkResponseSchema, 'Ok') } },
     async (request, reply) => {
       const { id: userId, restrictionId } = request.params as {
         id: string
