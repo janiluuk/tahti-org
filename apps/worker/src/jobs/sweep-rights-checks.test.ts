@@ -16,7 +16,9 @@ import { processSweepRightsChecksJob, RIGHTS_MAX_FAILED_SCANS } from './sweep-ri
 const old = new Date(Date.now() - 60 * 60 * 1000)
 const error = { outcome: 'ERROR', createdAt: old }
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+})
 
 describe('processSweepRightsChecksJob', () => {
   it('scans again a held track whose scan failed or never ran', async () => {
