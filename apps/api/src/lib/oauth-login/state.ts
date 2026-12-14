@@ -25,7 +25,14 @@ export interface OAuthLoginState {
   webOrigin: string
   /** Set when the signed-in user asked to attach the identity to their account. */
   linkUserId: string | null
+  /** The app language at /start; a new account starts in it. */
+  uiLocale?: 'en' | 'fi' | null
   expiresAt: number
+}
+
+/** `en` | `fi` from the /start query, else null. */
+export function parseUiLocale(raw: unknown): 'en' | 'fi' | null {
+  return raw === 'en' || raw === 'fi' ? raw : null
 }
 
 export function generatePkce(): { codeVerifier: string; codeChallenge: string } {

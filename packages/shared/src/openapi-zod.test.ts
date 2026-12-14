@@ -10,6 +10,7 @@ import {
   openApiResponse,
   openApiResponses,
   zodOpenApiComponents,
+  openApiMediaResponse,
 } from './openapi-zod.js'
 
 describe('openApiRedirectResponse', () => {
@@ -101,5 +102,20 @@ describe('zodOpenApiComponents', () => {
       properties: { pong: { type: 'boolean' } },
     })
     expect(JSON.stringify(components.Ping)).toContain('pong')
+  })
+})
+
+describe('openApiMediaResponse', () => {
+  it('documents text bodies as strings and files as binary', () => {
+    expect(openApiMediaResponse('text/calendar')).toEqual({
+      200: {
+        description: 'text/calendar',
+        content: { 'text/calendar': { schema: { type: 'string' } } },
+      },
+    })
+    expect(openApiMediaResponse('application/zip')[200].content['application/zip'].schema).toEqual({
+      type: 'string',
+      format: 'binary',
+    })
   })
 })

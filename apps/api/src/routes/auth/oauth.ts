@@ -31,6 +31,7 @@ import {
   generateOAuthState,
   generatePkce,
   parseReturnTo,
+  parseUiLocale,
   readOAuthStateCookie,
   resolveWebOrigin,
   setOAuthStateCookie,
@@ -39,7 +40,7 @@ import {
 } from '../../lib/oauth-login/state.js'
 
 type ProviderParams = { provider: string }
-type StartQuery = { returnTo?: string; link?: string }
+type StartQuery = { returnTo?: string; link?: string; uiLocale?: string }
 type CallbackQuery = { code?: string; state?: string; error?: string }
 
 function redirectError(reply: FastifyReply, webOrigin: string, code: OAuthErrorCode) {
@@ -67,7 +68,7 @@ const oauthLoginRoutes: FastifyPluginAsync = async (fastify) => {
         tags: ['auth'],
         summary: 'Start social sign-in',
         description:
-          'Browser navigation: redirects 302 to the provider consent screen (authorization code + PKCE). `returnTo` is a same-origin relative path (default `/`). `link=1` attaches the identity to the signed-in account instead of signing in.',
+          'Browser navigation: redirects 302 to the provider consent screen (authorization code + PKCE). `returnTo` is a same-origin relative path (default `/`). `link=1` attaches the identity to the signed-in account instead of signing in. `uiLocale` (`en` | `fi`) is the language a new account starts in and gets its verification email in.',
         response: openApiRedirectResponse(302),
       },
     },
@@ -98,6 +99,7 @@ const oauthLoginRoutes: FastifyPluginAsync = async (fastify) => {
         returnTo,
         webOrigin,
         linkUserId: linkUser?.id ?? null,
+        uiLocale: parseUiLocale(request.query.uiLocale),
         expiresAt: Date.now() + OAUTH_STATE_TTL_SEC * 1000,
       })
       return reply.redirect(buildOAuthLoginAuthorizeUrl(provider, { state, codeChallenge }), 302)
@@ -174,11 +176,18 @@ const oauthLoginRoutes: FastifyPluginAsync = async (fastify) => {
           actorId: created.id,
           meta: { username: created.username, provider },
         })
+        const uiLocale = parseUiLocale(pending.uiLocale)
+        if (uiLocale) {
+          await fastify.prisma.user
+            .update({ where: { id: created.id }, data: { uiLocale } })
+            .catch((err: unknown) => request.log.warn({ err }, 'oauth sign-up language not saved'))
+        }
         if (created.verificationToken) {
           sendVerificationEmail(
             created.email,
             created.displayName,
             created.verificationToken,
+            uiLocale,
           ).catch((err: unknown) => request.log.error({ err }, 'Failed to send verification email'))
         }
         if (pictureUrl) {

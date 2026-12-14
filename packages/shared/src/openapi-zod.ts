@@ -143,6 +143,26 @@ export function openApiNoContentResponse(status = 204): Record<number, { type: '
   }
 }
 
+const BINARY_MEDIA = /^(?:image|audio|video)\/|^application\/(?:zip|octet-stream|pdf)$/
+
+/** A non-JSON success body (RSS, iCalendar, CSV, an image, a zip) by its
+ * media type. Fastify only serializes JSON, so this documents the body
+ * without touching what the handler sends. */
+export function openApiMediaResponse(
+  mediaType: string,
+  status = 200,
+): Record<
+  number,
+  { description: string; content: Record<string, { schema: Record<string, string> }> }
+> {
+  const schema: Record<string, string> = BINARY_MEDIA.test(mediaType)
+    ? { type: 'string', format: 'binary' }
+    : { type: 'string' }
+  return {
+    [status]: { description: mediaType, content: { [mediaType]: { schema } } },
+  }
+}
+
 /** Register Zod schemas under OpenAPI `components.schemas` (PLAT-014). */
 export function zodOpenApiComponents(
   schemas: Record<string, z.ZodTypeAny>,

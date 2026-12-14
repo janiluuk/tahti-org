@@ -15,6 +15,7 @@ import {
   openApiResponse,
   openApiResponses,
   parseRouteParams,
+  openApiMediaResponse,
 } from '@tahti/shared'
 import { requireAuth, requireSession } from '../../plugins/auth.js'
 import { buildPressKit, formatPressKitText } from '../../lib/press-kit.js'
@@ -254,6 +255,7 @@ const publicPressKitRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/v1/u/:username/press-kit.zip',
     {
       schema: {
+        response: openApiMediaResponse('application/zip'),
         tags: ['releases'],
         description: 'Downloadable press-kit zip: bio.txt + selected promo images',
       },

@@ -453,3 +453,93 @@ export function accountReinstatedEmail(
     `,
   }
 }
+
+const MEETING_TYPE_NAMES: Record<EmailLocale, Record<string, string>> = {
+  en: {
+    GENERAL: 'general meeting',
+    EXTRAORDINARY_GENERAL: 'extraordinary general meeting',
+    BOARD: 'board meeting',
+  },
+  fi: {
+    GENERAL: 'yhdistyksen kokous',
+    EXTRAORDINARY_GENERAL: 'ylimääräinen yhdistyksen kokous',
+    BOARD: 'hallituksen kokous',
+  },
+}
+
+/** "Mon 12 Jan 2027, 18:00 (Helsinki time)" / "ma 12.1.2027 klo 18.00 (Suomen aikaa)". */
+export function meetingTimeLabel(locale: EmailLocale, at: Date): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat(locale === 'fi' ? 'fi-FI' : 'en-GB', {
+      timeZone: 'Europe/Helsinki',
+      weekday: 'short',
+      day: 'numeric',
+      month: locale === 'fi' ? 'numeric' : 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(at)
+      .map((part) => [part.type, part.value]),
+  )
+  return locale === 'fi'
+    ? `${parts.weekday} ${parts.day}.${parts.month}.${parts.year} klo ${parts.hour}.${parts.minute} (Suomen aikaa)`
+    : `${parts.weekday} ${parts.day} ${parts.month} ${parts.year}, ${parts.hour}:${parts.minute} (Helsinki time)`
+}
+
+/** Notice of an upcoming association meeting to each member. */
+export function governanceMeetingNoticeEmail(
+  locale: EmailLocale,
+  opts: {
+    displayName: string
+    meetingTitle: string
+    meetingType: string
+    scheduledAt: Date | null
+    location: string | null
+    remoteUrl: string | null
+    agendaItems: Array<{ position: number; title: string }>
+  },
+): EmailContent {
+  const fi = locale === 'fi'
+  const tbc = fi ? 'vahvistetaan myöhemmin' : 'to be confirmed'
+  const kind = MEETING_TYPE_NAMES[locale][opts.meetingType] ?? opts.meetingType
+  const when = opts.scheduledAt ? meetingTimeLabel(locale, opts.scheduledAt) : tbc
+  const where = [opts.location, opts.remoteUrl].filter(Boolean).join(' / ') || tbc
+  const agenda = opts.agendaItems
+  const intro = fi
+    ? `Kutsu Tahti ry:n tulevaan kokoukseen: ${opts.meetingTitle} (${kind}).`
+    : `You are being notified of an upcoming Tahti ry meeting: ${opts.meetingTitle} (${kind}).`
+  const whenLabel = fi ? 'Aika' : 'When'
+  const whereLabel = fi ? 'Paikka' : 'Where'
+  const agendaLabel = fi ? 'Esityslista' : 'Agenda'
+  const text = [
+    emailGreeting(locale, opts.displayName),
+    '',
+    intro,
+    '',
+    `${whenLabel}: ${when}`,
+    `${whereLabel}: ${where}`,
+    ...(agenda.length > 0
+      ? ['', `${agendaLabel}:`, ...agenda.map((item) => `${item.position}. ${item.title}`)]
+      : []),
+    '',
+    EMAIL_SIGN_OFF,
+  ].join('\n')
+  const agendaHtml =
+    agenda.length > 0
+      ? `<p>${agendaLabel}:</p><ol>${agenda.map((item) => `<li>${escapeEmailHtml(item.title)}</li>`).join('')}</ol>`
+      : ''
+  return {
+    subject: fi ? `Kokouskutsu: ${opts.meetingTitle}` : `Meeting notice: ${opts.meetingTitle}`,
+    text,
+    html: `
+      <p>${escapeEmailHtml(emailGreeting(locale, opts.displayName))}</p>
+      <p>${escapeEmailHtml(intro)}</p>
+      <p>${whenLabel}: ${escapeEmailHtml(when)}</p>
+      <p>${whereLabel}: ${escapeEmailHtml(where)}</p>
+      ${agendaHtml}
+      <p>${EMAIL_SIGN_OFF}</p>
+    `,
+  }
+}
