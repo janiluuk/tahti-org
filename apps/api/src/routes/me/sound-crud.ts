@@ -34,6 +34,7 @@ import {
   type SoundListFilter,
   openApiNoContentResponse,
   JobStatusSchema,
+  SoundPatchBodySchema,
 } from '@tahti/shared'
 import { notifyFollowersOfNewTrack } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
@@ -897,7 +898,9 @@ const meSoundCrudRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/sound/:id',
     {
       preHandler: requireAuth,
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(SoundPatchBodySchema, 'SoundPatchBody'),
         tags: ['channel'],
         description: 'M22: patch sound item metadata (SoundMetadataPatchSchema body)',
         response: openApiResponse(SoundViewSchema, 'Sound'),
@@ -958,8 +961,8 @@ const meSoundCrudRoutes: FastifyPluginAsync = async (fastify) => {
       if (patch.data.isFallback === true && !item.isFallback) {
         const count = await fallbackCount(fastify.prisma, item.channelId)
         if (count >= MAX_FALLBACK_ITEMS) {
-          const body = request.body as { replaceFallbackItemId?: string }
-          const replaceId = body.replaceFallbackItemId
+          const replaceId = (request.body as { replaceFallbackItemId?: string })
+            .replaceFallbackItemId
           if (!replaceId) {
             const oldest = await oldestFallbackItem(fastify.prisma, item.channelId)
             return reply.status(409).send({

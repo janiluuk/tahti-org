@@ -11,7 +11,10 @@ import {
   openApiResponse,
   parseRouteParams,
   openApiNoContentResponse,
+  openApiBody,
+  SoundMetadataPatchSchema,
 } from '@tahti/shared'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 import { notifyArtistOfBoardTrackEdit } from '@tahti/db'
 import { requireBoard } from '../../plugins/auth.js'
 import {
@@ -140,7 +143,9 @@ const adminSoundRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/admin/channels/:slug/sound/:itemId',
     {
       preHandler: requireBoard,
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(SoundMetadataPatchSchema, 'SoundMetadataPatchBody'),
         tags: ['admin'],
         description: "Board access: patch sound item metadata for any channel's track",
         response: openApiResponse(SoundViewSchema, 'Sound'),

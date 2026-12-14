@@ -15,6 +15,8 @@ import {
   openApiResponse,
   openApiResponses,
   openApiBody,
+  StashPrepareBodySchema,
+  StashCreateBodySchema,
 } from '@tahti/shared'
 import { restrictionErrorMessage } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
@@ -92,7 +94,9 @@ const meStashRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/stash/prepare',
     {
       preHandler: requireAuth,
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(StashPrepareBodySchema, 'StashPrepareBody'),
         tags: ['imports'],
         summary: 'Prepare a stash file upload',
         description:
@@ -106,16 +110,11 @@ const meStashRoutes: FastifyPluginAsync = async (fastify) => {
       const uploadBanError = await restrictionErrorMessage(fastify.prisma, user.id, 'UPLOAD')
       if (uploadBanError) return reply.status(403).send({ error: uploadBanError })
 
-      const body = request.body as {
-        filename?: string
-        contentType?: string
-        sizeBytes?: number
-        format?: string
-      }
-
-      if (!body.filename || !body.contentType) {
+      const parsed = StashPrepareBodySchema.safeParse(request.body)
+      if (!parsed.success) {
         return reply.status(400).send({ error: 'filename and contentType required' })
       }
+      const body = parsed.data
 
       const ext = body.filename.includes('.') ? body.filename.split('.').pop() : 'bin'
       const objectKey = `stash/${user.id}/${nanoid(16)}.${ext}`
@@ -132,7 +131,9 @@ const meStashRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/stash',
     {
       preHandler: requireAuth,
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(StashCreateBodySchema, 'StashCreateBody'),
         tags: ['imports'],
         summary: 'Register a completed stash upload',
         description:
@@ -144,21 +145,13 @@ const meStashRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request, reply) => {
       const user = request.sessionUser!
-      const body = request.body as {
-        objectKey?: string
-        filename?: string
-        contentType?: string
-        sizeBytes?: number
-        format?: string
-        bitDepth?: number
-        sampleRate?: number
-      }
-
-      if (!body.objectKey || !body.filename || !body.contentType || body.sizeBytes == null) {
+      const parsed = StashCreateBodySchema.safeParse(request.body)
+      if (!parsed.success) {
         return reply
           .status(400)
           .send({ error: 'objectKey, filename, contentType, sizeBytes required' })
       }
+      const body = parsed.data
 
       const expectedPrefix = `stash/${user.id}/`
       if (!body.objectKey.startsWith(expectedPrefix)) {

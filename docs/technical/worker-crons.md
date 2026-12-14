@@ -30,10 +30,11 @@ To add a cron: extend `WORKER_CRON_JOBS` in `packages/shared/src/worker-cron-job
 
 ### Auth row retention (`auth-row-retention`)
 
-On the request path, rows are deleted only by logout, revocation, or presenting an expired session again; rows nobody presents again are left to this sweep. It deletes 5,000 rows per `DELETE` by primary key, looping until a batch comes back short. The grace period is `AUTH_ROW_GRACE_DAYS` (whole days, default 7); `cutoff = now - grace`. Result: `{ sessions, refreshTokens, batches, graceDays }`.
+On the request path, rows are deleted only by logout, revocation, or presenting an expired session again; rows nobody presents again are left to this sweep. It deletes 5,000 rows per `DELETE` by primary key, looping until a batch comes back short. The grace period is `AUTH_ROW_GRACE_DAYS` (whole days, default 7); `cutoff = now - grace`. Result: `{ sessions, refreshTokens, scrubbedIps, batches, graceDays }`.
 
 - **`RefreshToken`:** a token stops working at `revokedAt` (rotated or revoked) or `expiresAt`, whichever is first. A token is deleted only when **every token in its family** stopped working before the cutoff. Reuse detection (`rotateRefreshToken`) needs a family's retired tokens while any token in it can still mint: replaying a retired token is what revokes the live tip and deletes the session. A family is bounded by `REFRESH_TOKEN_ABSOLUTE_CAP_SEC` (default 365 days), so its rows go at most that plus the grace period after login.
 - **`Session`:** deleted when `expiresAt` is before the cutoff **and** no refresh token on it is unrevoked with `expiresAt` at or after the cutoff. There is no revoked state (revocation deletes the row). A refresh pushes `Session.expiresAt` forward without checking it, and refresh tokens (60 days) outlive sessions (30 days), so an expired session with a usable refresh token can still come back. Deleting a session cascades to its remaining (dead) refresh tokens; the sweep runs the token rule first so those are mostly already counted.
+- **Session IP data:** `ipAddress` and `countryCode` are cleared as soon as a session has expired and no unrevoked refresh token can bring it back (no grace period), so the privacy page's promise that session IP data goes when the session ends holds while the row waits for deletion.
 
 Neither table has an `expiresAt` index, so each batch scans the table; `Session(expiresAt)` and `RefreshToken(expiresAt)` indexes would serve it.
 

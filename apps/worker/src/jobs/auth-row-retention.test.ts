@@ -112,6 +112,30 @@ describe('processAuthRowRetentionJob', () => {
     expect(summary.batches).toBeGreaterThanOrEqual(2)
   })
 
+  it('clears the IP and country of a session as soon as it ends', async () => {
+    const located = { ipAddress: '203.0.113.7', countryCode: 'FI' }
+    const ended = await seedSession(days(-1))
+    const live = await seedSession(days(10))
+    const revivable = await seedSession(days(-1))
+    await seedToken(revivable, 'ip-revivable', { expiresAt: days(20) })
+    await prisma.session.updateMany({
+      where: { id: { in: [ended, live, revivable] } },
+      data: located,
+    })
+
+    const summary = await processAuthRowRetentionJob(prisma, { now: NOW, graceDays: 7 })
+
+    const rows = await prisma.session.findMany({
+      where: { id: { in: [ended, live, revivable] } },
+      select: { id: true, ipAddress: true, countryCode: true },
+    })
+    const byId = new Map(rows.map((row) => [row.id, row]))
+    expect(byId.get(ended)).toMatchObject({ ipAddress: null, countryCode: null })
+    expect(byId.get(live)).toMatchObject(located)
+    expect(byId.get(revivable)).toMatchObject(located)
+    expect(summary.scrubbedIps).toBeGreaterThanOrEqual(1)
+  })
+
   it('keeps an expired session that an unrevoked refresh token can still extend', async () => {
     const revivable = await seedSession(days(-30))
     await seedToken(revivable, 'revivable', { expiresAt: days(20) })

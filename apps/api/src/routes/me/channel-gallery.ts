@@ -4,7 +4,14 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { requireAuth } from '../../plugins/auth.js'
 import { patchChannelGallery } from './sound-helpers.js'
-import { openApiResponse, GallerySettingsSchema, SlideshowImagesSchema } from '@tahti/shared'
+import {
+  openApiResponse,
+  GallerySettingsSchema,
+  SlideshowImagesSchema,
+  openApiBody,
+  ChannelGalleryPatchSchema,
+} from '@tahti/shared'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const meChannelGalleryRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -28,7 +35,11 @@ const meChannelGalleryRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/channel/gallery',
     {
       preHandler: requireAuth,
-      schema: { response: openApiResponse(GallerySettingsSchema, 'GallerySettings') },
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(ChannelGalleryPatchSchema, 'ChannelGalleryPatchBody'),
+        response: openApiResponse(GallerySettingsSchema, 'GallerySettings'),
+      },
     },
     async (request, reply) => {
       const result = await patchChannelGallery(fastify, request.sessionUser!.id, request.body)
@@ -45,7 +56,11 @@ const meChannelGalleryRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/channel/slideshow',
     {
       preHandler: requireAuth,
-      schema: { response: openApiResponse(SlideshowImagesSchema, 'SlideshowImages') },
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(ChannelGalleryPatchSchema, 'ChannelGalleryPatchBody'),
+        response: openApiResponse(SlideshowImagesSchema, 'SlideshowImages'),
+      },
     },
     async (request, reply) => {
       const result = await patchChannelGallery(fastify, request.sessionUser!.id, request.body)

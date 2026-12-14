@@ -18,7 +18,9 @@ import {
   openApiResponse,
   openApiNoContentResponse,
   OkResponseSchema,
+  AdminFilePatchSchema,
 } from '@tahti/shared'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 import { requireBoard } from '../../plugins/auth.js'
 import { auditLog } from '../../lib/audit.js'
 import { notifyOfBoardRemoval } from '../../lib/board-removal-notice.js'
@@ -417,7 +419,9 @@ const adminFilesRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/admin/files/:id',
     {
       preHandler: requireBoard,
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(AdminFilePatchSchema, 'AdminFilePatchBody'),
         response: openApiResponse(OkResponseSchema, 'Ok'),
         tags: ['admin'],
         description: 'Patch one sound file by id (board)',
@@ -426,7 +430,7 @@ const adminFilesRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       const actor = request.sessionUser!
       const { id } = request.params as { id: string }
-      const body = request.body as Record<string, unknown>
+      const body = (request.body ?? {}) as Record<string, unknown>
 
       const item = await fastify.prisma.sound.findUnique({
         where: { id },

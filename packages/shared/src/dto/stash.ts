@@ -77,3 +77,20 @@ export const StashShareCreatedSchema = z.object({
 export const StashOkSchema = z.object({
   ok: z.literal(true),
 })
+
+export const StashPrepareBodySchema = z.object({
+  filename: z.string().min(1),
+  contentType: z.string().min(1),
+  sizeBytes: z.number().int().min(0).optional(),
+  format: z.string().optional(),
+})
+
+export const StashCreateBodySchema = z.object({
+  objectKey: z.string().min(1),
+  filename: z.string().min(1),
+  contentType: z.string().min(1),
+  sizeBytes: z.number().int().min(0),
+  format: z.string().nullable().optional(),
+  bitDepth: z.number().int().nullable().optional(),
+  sampleRate: z.number().int().nullable().optional(),
+})
