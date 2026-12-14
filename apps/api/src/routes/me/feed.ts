@@ -9,6 +9,7 @@ import { resolveChannelUrl } from '../../lib/channel-url.js'
 import { availableUserWhere } from '../../lib/listed-artist.js'
 import { resolveReleaseArtwork } from '../../lib/release-artwork.js'
 import { resolveGatedPlaybackUrl } from '../../lib/playback-url.js'
+import { repostFeedItems } from '../../lib/feed-reposts.js'
 
 const FEED_LIMIT = 40
 
@@ -40,7 +41,7 @@ const meFeedRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.send({ items: [], followingCount: 0 })
       }
 
-      const [posts, tracks, releases] = await Promise.all([
+      const [posts, tracks, releases, reposts] = await Promise.all([
         fastify.prisma.artistPost.findMany({
           where: { userId: { in: artistIds }, publishAt: { lte: new Date() } },
           orderBy: { publishAt: 'desc' },
@@ -91,6 +92,11 @@ const meFeedRoutes: FastifyPluginAsync = async (fastify) => {
             smartLinkSlug: true,
             user: { select: { username: true, displayName: true, avatarUrl: true } },
           },
+        }),
+        repostFeedItems(fastify.prisma, {
+          reposterIds: artistIds,
+          viewerUserId: user.id,
+          limit: FEED_LIMIT,
         }),
       ])
 
@@ -176,6 +182,7 @@ const meFeedRoutes: FastifyPluginAsync = async (fastify) => {
           }
         }),
         ...releaseItems,
+        ...reposts,
       ]
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
         .slice(0, FEED_LIMIT)
