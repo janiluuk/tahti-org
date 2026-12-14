@@ -24,7 +24,7 @@ export async function sendMeetingNoticeAndRecordDeliveries(
 ): Promise<number> {
   const recipients = await prisma.user.findMany({
     where: { isMember: true },
-    select: { id: true, email: true, username: true, displayName: true },
+    select: { id: true, email: true, username: true, displayName: true, uiLocale: true },
   })
 
   // The numbered agenda goes into the notice once the board has listed it.
@@ -47,6 +47,7 @@ export async function sendMeetingNoticeAndRecordDeliveries(
         location: meeting.location,
         remoteUrl: meeting.remoteUrl,
         agendaItems,
+        uiLocale: recipient.uiLocale,
       })
       await prisma.governanceNoticeDelivery.upsert({
         where: { meetingId_memberId: { meetingId: meeting.id, memberId: recipient.id } },

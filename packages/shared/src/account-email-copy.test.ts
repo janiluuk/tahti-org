@@ -6,6 +6,8 @@ import {
   accountReinstatedEmail,
   accountSuspendedEmail,
   emailChangeLinkEmail,
+  governanceMeetingNoticeEmail,
+  meetingTimeLabel,
   verifyEmailEmail,
   passwordResetEmail,
   securityNotice,
@@ -223,5 +225,29 @@ describe('account suspension emails', () => {
     expect(accountReinstatedEmail('en', { displayName: 'A', signInUrl: 'u' }).subject).toBe(
       'Your Tahti account is active again',
     )
+  })
+})
+
+describe('governanceMeetingNoticeEmail', () => {
+  const at = new Date('2027-01-12T16:00:00Z')
+  it("gives the time in Helsinki, written the reader's way", () => {
+    expect(meetingTimeLabel('en', at)).toBe('Tue 12 Jan 2027, 18:00 (Helsinki time)')
+    expect(meetingTimeLabel('fi', at)).toBe('ti 12.1.2027 klo 18.00 (Suomen aikaa)')
+  })
+  it('writes the Finnish notice with the meeting kind in words', () => {
+    const fi = governanceMeetingNoticeEmail('fi', {
+      displayName: 'Aino',
+      meetingTitle: 'Vuosikokous',
+      meetingType: 'GENERAL',
+      scheduledAt: at,
+      location: 'Helsinki',
+      remoteUrl: null,
+      agendaItems: [{ position: 1, title: 'Avaus' }],
+    })
+    expect(fi.subject).toBe('Kokouskutsu: Vuosikokous')
+    expect(fi.text).toContain('(yhdistyksen kokous)')
+    expect(fi.text).toContain('Aika: ti 12.1.2027 klo 18.00')
+    expect(fi.text).toContain('Esityslista:\n1. Avaus')
+    expect(fi.text).not.toContain('GENERAL')
   })
 })

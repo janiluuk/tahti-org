@@ -77,7 +77,7 @@ describe('sendGovernanceMeetingNoticeEmail', () => {
     })
     const mail = nodemailerSendMail.mock.calls[0]?.[0]
     expect(mail?.text).toContain('Agenda:\n1. Opening\n2. Budget <draft>')
-    expect(mail?.html).toContain('<ol><li>Opening</li><li>Budget &lt;draft></li></ol>')
+    expect(mail?.html).toContain('<ol><li>Opening</li><li>Budget &lt;draft&gt;</li></ol>')
 
     await sendGovernanceMeetingNoticeEmail(notice)
     expect(nodemailerSendMail.mock.calls[1]?.[0]?.text).not.toContain('Agenda:')
