@@ -1,0 +1,4 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+python-multipart==0.0.9
+matchering @ git+https://github.com/sergree/matchering@49ee375df81bfa26d58486580413b7142d8df181

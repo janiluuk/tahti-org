@@ -24,6 +24,7 @@ export const WORKER_JOB_LANES = {
     'render-announcement-trim',
     'ai-dj',
     'separate-stems',
+    'master-sound',
     'backfill-editor-peaks',
     'media-daily-sweeps',
     'cloud-import-google-drive',

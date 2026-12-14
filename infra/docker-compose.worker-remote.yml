@@ -57,6 +57,7 @@ services:
       # Colocated on this same host/compose project now — was
       # http://192.168.2.100:8090 (vimage) before stem-separator moved here.
       STEM_SEPARATOR_URL: http://stem-separator:8090
+      MASTERING_URL: http://mastering:8091
       ORCHESTRATOR_URL: ${ORCHESTRATOR_URL:-}
       INTERNAL_SECRET: ${INTERNAL_SECRET}
       RTMP_KEY_ENC_KEY: ${RTMP_KEY_ENC_KEY:-}
@@ -90,6 +91,14 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [gpu]
+
+  # Reference mastering (Matchering) for the master-sound jobs this worker's
+  # transcode lane runs. CPU only.
+  mastering:
+    build:
+      context: ..
+      dockerfile: services/mastering/Dockerfile
+    restart: unless-stopped
 
   # Lets vimage's main Dozzle instance (infra/docker-compose.stack.yml,
   # DOZZLE_REMOTE_AGENT) show this host's container logs — worker-transcode

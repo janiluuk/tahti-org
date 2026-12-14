@@ -109,6 +109,8 @@ x-app-env: &app-env
   # required to boot; the worker's separate-stems job just fails that one
   # job if unreachable.
   STEM_SEPARATOR_URL: ${STEM_SEPARATOR_URL:-http://192.168.2.187:8090}
+  # Reference mastering (services/mastering, Matchering).
+  MASTERING_URL: ${MASTERING_URL:-http://mastering:8091}
   ICECAST_HOST: icecast:8000
   ICECAST_BASE_URL: http://icecast:8000
   ICECAST_PUBLIC_URL: ${ICECAST_PUBLIC_URL:-http://localhost:${ICECAST_PORT:-18100}}
@@ -603,6 +605,15 @@ services:
         condition: service_healthy
       db-push:
         condition: service_completed_successfully
+
+  # Reference mastering with Matchering: CPU-only numpy/scipy, a few seconds
+  # per track, so it runs on this host. Internal only (no published port).
+  mastering:
+    restart: unless-stopped
+    logging: *loki-logging
+    build:
+      context: ..
+      dockerfile: services/mastering/Dockerfile
 
   # stem-separator moved to vimage7 (GPU) — see
   # infra/docker-compose.worker-remote.yml. Nothing runs on this host for it
