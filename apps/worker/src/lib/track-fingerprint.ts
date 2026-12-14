@@ -43,20 +43,28 @@ export async function fingerprintAndIdentify(
   durationSec: number,
   /** Track owner's user id, so an installed per-user AcoustID key is preferred over the global one. */
   userId?: string,
-): Promise<{ fingerprint: string | null; match: AcoustidFullMatch | null }> {
+  /** A failed lookup reports `fingerprint: null` instead of "no match". */
+  strict = false,
+): Promise<{
+  fingerprint: string | null
+  match: AcoustidFullMatch | null
+  /** True when the AcoustID lookup ran (a key is configured). */
+  checked: boolean
+}> {
   const apiKey = await resolveAcoustidApiKey(userId)
 
   try {
     const fp = await generateChromaprintFingerprint(inputPath)
-    if (!fp) return { fingerprint: null, match: null }
+    if (!fp) return { fingerprint: null, match: null, checked: false }
 
-    if (!apiKey) return { fingerprint: fp.fingerprint, match: null }
+    if (!apiKey) return { fingerprint: fp.fingerprint, match: null, checked: false }
 
     const match = await lookupAcoustidFullTrack(fp.fingerprint, fp.duration || durationSec, {
       apiKey,
+      strict,
     })
-    return { fingerprint: fp.fingerprint, match }
+    return { fingerprint: fp.fingerprint, match, checked: true }
   } catch {
-    return { fingerprint: null, match: null }
+    return { fingerprint: null, match: null, checked: false }
   }
 }

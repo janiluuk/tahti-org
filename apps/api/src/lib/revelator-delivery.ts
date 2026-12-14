@@ -16,6 +16,7 @@ import {
 import { distributionNameTakenBy } from './artist-name-claim.js'
 import { releaseCatalogSelect } from './release-catalog.js'
 import { mediaQueue } from './queue.js'
+import { heldReleaseTrackTitles } from './rights-gate.js'
 
 const SUBMITTABLE_STATUSES = new Set(['failed', null])
 
@@ -131,6 +132,15 @@ export async function submitRevelatorRelease(
 
   if (release.tracks.length < 1) {
     return { ok: false, status: 400, error: 'Add at least one track before DSP submit' }
+  }
+
+  const held = await heldReleaseTrackTitles(prisma, releaseId)
+  if (held.length > 0) {
+    return {
+      ok: false,
+      status: 409,
+      error: `Not sent: ${held.map((title) => `"${title}"`).join(', ')} matches a recording that is already out. Ask the board to review it.`,
+    }
   }
 
   const hasIdentifier =

@@ -24,6 +24,7 @@ import { enqueueVersionTranscode, getMediaJob } from '../../lib/queue.js'
 import { ensureInitialVersion, syncActiveVersionToItem, restrictionErrorMessage } from '@tahti/db'
 import { serializeSoundVersion } from '../../lib/sound-versions.js'
 import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
+import { versionRightsBlock } from '../../lib/rights-gate.js'
 
 const PRESIGN_TTL_SEC = 900
 
@@ -31,7 +32,7 @@ const meSoundVersionRoutes: FastifyPluginAsync = async (fastify) => {
   async function ownedItem(userId: string, itemId: string) {
     return fastify.prisma.sound.findFirst({
       where: { id: itemId, channel: { userId } },
-      select: { id: true, channel: { select: { slug: true } } },
+      select: { id: true, contentType: true, channel: { select: { slug: true } } },
     })
   }
 
@@ -354,6 +355,20 @@ const meSoundVersionRoutes: FastifyPluginAsync = async (fastify) => {
       if (!version) return reply.status(404).send({ error: 'Version not found' })
       if (version.status !== 'READY') {
         return reply.status(400).send({ error: 'Version is not ready yet' })
+      }
+      const rightsBlock = await versionRightsBlock(fastify.prisma, version, item.contentType)
+      if (rightsBlock === 'checking') {
+        return reply.status(409).send({
+          error: 'This version is still being checked for copyright. Try again in a few minutes.',
+          code: 'RIGHTS_CHECKING',
+        })
+      }
+      if (rightsBlock === 'held') {
+        return reply.status(409).send({
+          error:
+            'This version matches a recording that is already out. Ask the board to review it.',
+          code: 'RIGHTS_HELD',
+        })
       }
 
       await fastify.prisma.$transaction([

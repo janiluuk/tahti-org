@@ -92,7 +92,12 @@ const ACOUSTID_LOOKUP_URL = 'https://api.acoustid.org/v2/lookup'
 export async function lookupAcoustidFullTrack(
   fingerprint: string,
   durationSec: number,
-  opts: { apiKey: string; fetchFn?: typeof fetch },
+  opts: {
+    apiKey: string
+    fetchFn?: typeof fetch
+    /** Throw on a failed lookup instead of reporting "no match" (copyright gate). */
+    strict?: boolean
+  },
 ): Promise<AcoustidFullMatch | null> {
   const apiKey = opts.apiKey.trim()
   if (!apiKey) return null
@@ -113,18 +118,26 @@ export async function lookupAcoustidFullTrack(
       body,
       signal: AbortSignal.timeout(8000),
     })
-  } catch {
+  } catch (err) {
+    if (opts.strict) throw err
     return null
   }
 
-  if (!res.ok) return null
+  if (!res.ok) {
+    if (opts.strict) throw new Error(`AcoustID lookup failed with HTTP ${res.status}`)
+    return null
+  }
 
   let json: unknown
   try {
     json = await res.json()
-  } catch {
+  } catch (err) {
+    if (opts.strict) throw err
     return null
   }
 
+  if (opts.strict && (json as { status?: unknown } | null)?.status !== 'ok') {
+    throw new Error('AcoustID lookup did not answer ok')
+  }
   return parseAcoustidFullLookupResponse(json)
 }

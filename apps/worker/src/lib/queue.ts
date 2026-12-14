@@ -118,3 +118,18 @@ export async function enqueueBackfillEditorPeaks(itemId: string): Promise<void> 
     await queue.close()
   }
 }
+
+export type RightsScanSubject = 'SOUND' | 'SOUND_VERSION' | 'RELEASE_TRACK'
+
+/** Copyright screening for new audio (jobs/rights-scan.ts). */
+export async function enqueueRightsScan(
+  subjectType: RightsScanSubject,
+  subjectId: string,
+): Promise<void> {
+  const queue = new Queue('media', { connection, defaultJobOptions })
+  try {
+    await queue.add('rights-scan', { subjectType, subjectId })
+  } finally {
+    await queue.close()
+  }
+}

@@ -30,6 +30,7 @@ vi.mock('../lib/source-cache.js', () => ({ downloadSourceCached }))
 vi.mock('../lib/minio.js', () => ({ uploadFile: vi.fn() }))
 vi.mock('../lib/queue.js', () => ({
   enqueueEncodeStreamingCopy: vi.fn(),
+  enqueueRightsScan: vi.fn(),
   enqueueWarmSoundFallbackCache: vi.fn(),
 }))
 vi.mock('../lib/new-track-announcement.js', () => ({
@@ -243,5 +244,42 @@ describe('rowPeaksOrRetry', () => {
   it('leaves null for the backfill when both reads fail', async () => {
     vi.mocked(extractWaveformPeaks).mockResolvedValue(null)
     expect(await rowPeaksOrRetry(null, '/tmp/out.mp3')).toBeNull()
+  })
+})
+
+describe('rightsGate', () => {
+  it('holds a new track for the copyright check', async () => {
+    const { rightsGate } = await import('./transcode.js')
+    expect(
+      rightsGate({ contentType: 'TRACK', rightsState: 'UNCHECKED' }, 240, true, false),
+    ).toEqual({
+      gated: true,
+      scan: true,
+      rightsState: 'CHECKING',
+    })
+  })
+
+  it('scans a real set but releases it at once', async () => {
+    const { rightsGate } = await import('./transcode.js')
+    expect(
+      rightsGate({ contentType: 'DJ_SET', rightsState: 'UNCHECKED' }, 3600, true, false),
+    ).toEqual({
+      gated: false,
+      scan: true,
+    })
+  })
+
+  it('keeps a held track held through a re-transcode and leaves old tracks alone', async () => {
+    const { rightsGate } = await import('./transcode.js')
+    expect(rightsGate({ contentType: 'TRACK', rightsState: 'HELD' }, 240, false, true)).toEqual({
+      gated: true,
+      scan: false,
+    })
+    expect(
+      rightsGate({ contentType: 'TRACK', rightsState: 'UNCHECKED' }, 240, false, false),
+    ).toEqual({
+      gated: false,
+      scan: false,
+    })
   })
 })

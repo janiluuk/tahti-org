@@ -11,6 +11,7 @@ import {
 export const soundMetadataSelect = {
   id: true,
   title: true,
+  rightsState: true,
   artistName: true,
   credits: true,
   description: true,

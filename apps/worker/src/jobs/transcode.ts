@@ -11,6 +11,7 @@ import {
   chooseLossyOutputBitrateKbps,
   deriveQualityBadge,
   isLosslessCodec,
+  isRightsGatedContent,
   isLosslessSource,
   mergeDetectedSoundMetadata,
   mergeParsedSoundTags,
@@ -23,6 +24,7 @@ import { uploadFile } from '../lib/minio.js'
 import {
   enqueueBackfillEditorPeaks,
   enqueueEncodeStreamingCopy,
+  enqueueRightsScan,
   enqueueWarmSoundFallbackCache,
 } from '../lib/queue.js'
 import { announceNewPublicTrack, isFirstTranscode } from '../lib/new-track-announcement.js'
@@ -131,7 +133,7 @@ function ffmpegToFlac(inputPath: string, outputPath: string): Promise<void> {
 }
 
 /** Read embedded ID3/Vorbis tags from format + audio stream. */
-function ffprobeEmbeddedTags(filePath: string): Promise<Record<string, unknown>> {
+export function ffprobeEmbeddedTags(filePath: string): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     ffmpeg.ffprobe(filePath, (err, metadata) => {
       if (err) return reject(err)
@@ -203,6 +205,24 @@ export function uploadReadyNotice(item: {
   }
 }
 
+/**
+ * Whether this transcode holds the track back for the copyright check. A new
+ * track (or one already held) stays PROCESSING until `rights-scan` releases
+ * it; sets are scanned for the record but released at once. A held track is
+ * never re-scanned by a re-transcode: only the board clears it.
+ */
+export function rightsGate(
+  item: { contentType: string; rightsState: string },
+  durationSec: number,
+  firstTranscode: boolean,
+  heldForRights: boolean,
+): { gated: boolean; scan: boolean; rightsState?: 'CHECKING' } {
+  if (item.rightsState === 'HELD') return { gated: true, scan: false }
+  if (!firstTranscode && !heldForRights) return { gated: false, scan: false }
+  if (!isRightsGatedContent(item.contentType, durationSec)) return { gated: false, scan: true }
+  return { gated: true, scan: true, rightsState: 'CHECKING' }
+}
+
 export async function processTranscodeJob(job: Job): Promise<void> {
   const { itemId } = job.data as { itemId: string }
   const startedAt = Date.now()
@@ -222,6 +242,7 @@ export async function processTranscodeJob(job: Job): Promise<void> {
 
   logLine({ itemId }, `sound item ${itemId} transcode starting`)
   const firstTranscode = await isFirstTranscode(prisma, itemId, item.status)
+  const heldForRights = item.rightsState === 'CHECKING' || item.rightsState === 'HELD'
 
   const tmpDir = await mkdtemp(join(tmpdir(), 'tahti-transcode-'))
   let stage: SoundProcessingStage | null = 'download'
@@ -257,10 +278,12 @@ export async function processTranscodeJob(job: Job): Promise<void> {
       await withDeadline(uploadFile(flacKey, flacPath, 'audio/flac'), STORE_TIMEOUT_MS, 'store')
       stage = null
 
+      const gate = rightsGate(item, sourceMeta.duration, firstTranscode, heldForRights)
       await prisma.sound.update({
         where: { id: itemId },
         data: {
-          status: 'READY',
+          status: gate.gated ? 'PROCESSING' : 'READY',
+          ...(gate.rightsState ? { rightsState: gate.rightsState } : {}),
           processingError: null,
           unplayableAt: null,
           flacKey,
@@ -282,10 +305,11 @@ export async function processTranscodeJob(job: Job): Promise<void> {
         },
       })
       await ensureInitialVersion(prisma, itemId)
-      if (firstTranscode) {
+      if (firstTranscode && !gate.gated) {
         await announceNewPublicTrack(prisma, itemId)
         await notifyJobOutcome(prisma, uploadReadyNotice(item))
       }
+      if (gate.scan) await enqueueRightsScan('SOUND', itemId)
       await enqueueWarmSoundFallbackCache(item.channelId)
       await enqueueEncodeStreamingCopy(itemId)
       if (!peaks || !editorPeaks) {
@@ -309,10 +333,12 @@ export async function processTranscodeJob(job: Job): Promise<void> {
     await withDeadline(uploadFile(mp3Key, mp3Path, 'audio/mpeg'), STORE_TIMEOUT_MS, 'store')
     stage = null
 
+    const gate = rightsGate(item, sourceMeta.duration, firstTranscode, heldForRights)
     await prisma.sound.update({
       where: { id: itemId },
       data: {
-        status: 'READY',
+        status: gate.gated ? 'PROCESSING' : 'READY',
+        ...(gate.rightsState ? { rightsState: gate.rightsState } : {}),
         processingError: null,
         unplayableAt: null,
         mp3Key,
@@ -329,10 +355,11 @@ export async function processTranscodeJob(job: Job): Promise<void> {
     })
 
     await ensureInitialVersion(prisma, itemId)
-    if (firstTranscode) {
+    if (firstTranscode && !gate.gated) {
       await announceNewPublicTrack(prisma, itemId)
       await notifyJobOutcome(prisma, uploadReadyNotice(item))
     }
+    if (gate.scan) await enqueueRightsScan('SOUND', itemId)
     await enqueueWarmSoundFallbackCache(item.channelId)
     if (!peaks || !editorPeaks) {
       await enqueueBackfillEditorPeaks(itemId)

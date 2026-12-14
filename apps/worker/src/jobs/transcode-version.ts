@@ -13,6 +13,7 @@ import {
   syncActiveVersionToItem,
   type JobOutcome,
 } from '@tahti/db'
+import { enqueueRightsScan } from '../lib/queue.js'
 import { isFinalAttempt } from '../lib/sound-processing-error.js'
 import {
   chooseLossyOutputBitrateKbps,
@@ -196,6 +197,7 @@ export async function processTranscodeVersionJob(job: Job): Promise<void> {
     if (version.isActive) {
       await syncActiveVersionToItem(prisma, itemId)
     }
+    await enqueueRightsScan('SOUND_VERSION', versionId)
     await pruneSoundRevisions(prisma, itemId)
     logLine(
       { itemId, versionId, targetFormat, elapsedMs: Date.now() - startedAt },

@@ -32,6 +32,7 @@ import {
   parseRouteParams,
   safeDisplayName,
   type SoundListFilter,
+  RIGHTS_HELD_PROCESSING_MESSAGE,
 } from '@tahti/shared'
 import { notifyFollowersOfNewTrack } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
@@ -318,19 +319,39 @@ const meSoundCrudRoutes: FastifyPluginAsync = async (fastify) => {
 
       const [processing, settled] = await Promise.all([
         fastify.prisma.sound.findMany({
-          where: { channelId: channel.id, status: { in: ['PENDING', 'PROCESSING'] } },
+          where: {
+            channelId: channel.id,
+            status: { in: ['PENDING', 'PROCESSING'] },
+            rightsState: { not: 'HELD' },
+          },
           orderBy: { createdAt: 'desc' },
           take: MAX_WATCHED_IDS,
-          select: { id: true, title: true, status: true },
+          select: { id: true, title: true, status: true, rightsState: true },
         }),
         ids.length > 0
           ? fastify.prisma.sound.findMany({
-              where: { channelId: channel.id, id: { in: ids }, status: { in: ['READY', 'ERROR'] } },
-              select: { id: true, status: true, processingError: true },
+              where: {
+                channelId: channel.id,
+                id: { in: ids },
+                OR: [{ status: { in: ['READY', 'ERROR'] } }, { rightsState: 'HELD' }],
+              },
+              select: { id: true, status: true, processingError: true, rightsState: true },
             })
           : Promise.resolve([]),
       ])
-      return reply.send({ processing, settled })
+      return reply.send({
+        processing,
+        settled: settled.map(({ rightsState, ...row }) =>
+          rightsState === 'HELD'
+            ? {
+                ...row,
+                status: 'ERROR' as const,
+                processingError: RIGHTS_HELD_PROCESSING_MESSAGE,
+                rightsState,
+              }
+            : row,
+        ),
+      })
     },
   )
 

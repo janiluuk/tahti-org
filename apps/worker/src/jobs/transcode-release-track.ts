@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join, extname } from 'node:path'
 import ffmpeg from 'fluent-ffmpeg'
 import { prisma, notifyJobOutcome, Prisma, type JobOutcome } from '@tahti/db'
+import { enqueueRightsScan } from '../lib/queue.js'
 import { downloadToFile, uploadFile } from '../lib/minio.js'
 import { writeThroughToR2 } from '../lib/release-r2-sync.js'
 import { fingerprintAndIdentify } from '../lib/track-fingerprint.js'
@@ -198,6 +199,7 @@ export async function processTranscodeReleaseTrackJob(job: Job): Promise<void> {
       },
     })
     if (match) await notifyJobOutcome(prisma, fingerprintMatchNotice(track, match))
+    await enqueueRightsScan('RELEASE_TRACK', trackId)
     logLine(
       { trackId, hasFlac: Boolean(flacKey), elapsedMs: Date.now() - startedAt },
       `release track ${trackId} transcode done in ${((Date.now() - startedAt) / 1000).toFixed(1)}s`,
