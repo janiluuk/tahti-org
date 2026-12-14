@@ -16,6 +16,8 @@ import {
   openApiResponse,
   parseRouteParams,
   openApiMediaResponse,
+  openApiResponses,
+  CollectionItemRowSchema,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { config } from '../../config.js'
@@ -154,6 +156,9 @@ export const publicCollectionRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: openApiResponses([
+          { status: 201, schema: CollectionItemRowSchema, name: 'CollectionItemRow' },
+        ]),
         tags: ['releases'],
         body: openApiBody(AddCollaborativeTrackSchema, 'AddCollaborativeTrack'),
       },
@@ -265,7 +270,12 @@ export const publicCollectionRoutes: FastifyPluginAsync = async (fastify) => {
   // POST /api/v1/collections/:slug/subscribe
   fastify.post(
     '/api/v1/collections/:slug/subscribe',
-    { preHandler: requireAuth },
+    {
+      schema: {
+        response: openApiResponse(CollectionSubscriptionResponseSchema, 'CollectionSubscription'),
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(SlugParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
@@ -302,7 +312,12 @@ export const publicCollectionRoutes: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/v1/collections/:slug/subscribe
   fastify.delete(
     '/api/v1/collections/:slug/subscribe',
-    { preHandler: requireAuth },
+    {
+      schema: {
+        response: openApiResponse(CollectionSubscriptionResponseSchema, 'CollectionSubscription'),
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(SlugParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

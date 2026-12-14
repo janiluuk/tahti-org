@@ -44,3 +44,34 @@ export const CatalogTrackSearchResponseSchema = z.object({
   tracks: z.array(CatalogTrackSearchResultSchema),
   hasMore: z.boolean(),
 })
+
+export const CollectionItemRowSchema = z
+  .object({
+    id: z.string(),
+    position: z.number().int(),
+  })
+  .passthrough()
+
+export const CollectionItemsResponseSchema = z.object({
+  items: z.array(CollectionItemRowSchema),
+})
+
+export const ManagedCollectionSchema = z
+  .object({
+    id: z.string(),
+    slug: z.string(),
+    name: z.string(),
+    isPublic: z.boolean(),
+  })
+  .passthrough()
+
+export const ManagedCollectionListSchema = z.array(ManagedCollectionSchema)
+
+export const AdminCollectionViewSchema = z
+  .object({
+    id: z.string(),
+    slug: z.string(),
+    name: z.string(),
+    items: z.array(CollectionItemRowSchema),
+  })
+  .passthrough()
