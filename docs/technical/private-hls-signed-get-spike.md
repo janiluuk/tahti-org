@@ -56,8 +56,14 @@ signer; prefer MinIO presign for single-file downloads.
       also covers sibling segments). Commented sketch in `infra/Caddyfile`.
 - [x] Playlist stamp helper: `stampPrivateHlsPlaylistBody` (relative + absolute
       segment lines get `?md5=&expires=`)
-- [ ] Edge: uncomment `forward_auth` on `stream.tahti.live` + wire playlist
-      body rewrite (helper ready; Caddy response filter or API proxy)
+- [x] Playlist body rewrite: `GET /internal/hls-playlist` (API proxy) reads
+      the live playlist from the HLS bucket, checks it like `/internal/hls-auth`
+      and stamps a signed playlist's segment lines; `no-store`. Only requests
+      with `md5` reach it (Caddy `@signedPlaylist`), so PUBLIC playlists keep
+      the direct MinIO path and its cache.
+- [ ] Edge: uncomment the `@signedPlaylist` handle and `forward_auth` on
+      `stream.tahti.live` (sketch in `infra/Caddyfile`), with
+      `PRIVATE_HLS_SIGNING_SECRET` set on the API
 - [ ] One PRIVATE show plays in Go live preview with a signed playlist and
       rejects an unsigned GET
 - [x] No change to PUBLIC stream URLs or cache keys (signing is owner-only,
