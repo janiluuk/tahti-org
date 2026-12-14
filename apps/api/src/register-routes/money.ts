@@ -20,6 +20,7 @@ import soundLikeRoutes from '../routes/engagement/sound-likes.js'
 import soundAudienceRoutes from '../routes/engagement/sound-audience.js'
 import soundRepostAckRoutes from '../routes/engagement/sound-repost-ack.js'
 import userRepostsRoutes from '../routes/engagement/user-reposts.js'
+import recentRepostsRoutes from '../routes/engagement/recent-reposts.js'
 import meLikesRoutes from '../routes/engagement/me-likes.js'
 import userLikesRoutes from '../routes/engagement/user-likes.js'
 import listenEventsRoutes from '../routes/engagement/listen-events.js'
@@ -61,6 +62,7 @@ export async function registerMoneyRoutes(fastify: FastifyInstance): Promise<voi
   await fastify.register(meListeningRoutes)
   await fastify.register(soundRepostAckRoutes)
   await fastify.register(userRepostsRoutes)
+  await fastify.register(recentRepostsRoutes)
   await fastify.register(userLikesRoutes)
   await fastify.register(meGrantsRoutes)
   await fastify.register(adminGrantsRoutes)

@@ -198,9 +198,49 @@ export const FeedItemSchema = z.discriminatedUnion('kind', [
     trackArtist: FeedArtistSchema,
     url: z.string(),
   }),
+  z.object({
+    kind: z.literal('repost'),
+    /** `<reposter id>:<sound id>`; unique per repost. */
+    id: z.string(),
+    soundId: z.string(),
+    /** When it was reposted. */
+    date: z.string().datetime(),
+    /** Who reposted it: an artist or a listener. */
+    artist: FeedArtistSchema,
+    title: z.string(),
+    /** TRACK, DJ_SET, … */
+    contentType: z.string(),
+    bannerUrl: z.string().nullable(),
+    audioUrl: z.string().nullable(),
+    peaks: z.array(z.number()).nullable().optional(),
+    gate: z
+      .object({
+        reason: z.enum(['SUBSCRIBERS_ONLY', 'PURCHASE']),
+        tierId: z.string().optional(),
+      })
+      .nullable()
+      .optional(),
+    channelSlug: z.string(),
+    /** Whose track it is. */
+    trackArtist: FeedArtistSchema,
+    liked: z.boolean(),
+    likeCount: z.number().int(),
+    url: z.string(),
+  }),
 ])
 
 export type FeedItem = z.infer<typeof FeedItemSchema>
+export type RepostFeedItem = Extract<FeedItem, { kind: 'repost' }>
+
+export const RECENT_REPOSTS_MAX = 50
+
+export const RecentRepostsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(RECENT_REPOSTS_MAX).default(20),
+})
+
+export const RecentRepostsResponseSchema = z.object({
+  items: z.array(FeedItemSchema),
+})
 
 export const MyFeedResponseSchema = z.object({
   items: z.array(FeedItemSchema),
