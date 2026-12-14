@@ -12,6 +12,14 @@ import {
   parseRouteParams,
   openApiBody,
   openApiNoContentResponse,
+  openApiResponse,
+  openApiResponses,
+  MyArtistGroupListSchema,
+  ArtistGroupWithRoleSchema,
+  GroupJoinedSchema,
+  GroupJoinRequestedSchema,
+  GroupJoinRequestListSchema,
+  GroupDecisionSchema,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { isUniqueConstraintError } from '../../lib/prisma-errors.js'
@@ -53,6 +61,9 @@ const meGroupRoutes: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['groups'],
         body: openApiBody(CreateArtistGroupSchema, 'CreateArtistGroup'),
+        response: openApiResponses([
+          { status: 201, schema: ArtistGroupWithRoleSchema, name: 'ArtistGroupWithRole' },
+        ]),
       },
     },
     async (request, reply) => {
@@ -117,40 +128,47 @@ const meGroupRoutes: FastifyPluginAsync = async (fastify) => {
     },
   )
 
-  fastify.get('/api/me/groups', { preHandler: requireAuth }, async (request, reply) => {
-    const user = request.sessionUser!
-    const memberships = await fastify.prisma.artistGroupMember.findMany({
-      where: { userId: user.id },
-      orderBy: { joinedAt: 'desc' },
-      include: {
-        group: {
-          include: {
-            ...groupSummaryInclude,
-            _count: {
-              select: {
-                members: true,
-                joinRequests: { where: { status: 'PENDING' } },
-                submissions: { where: { status: 'PENDING' } },
+  fastify.get(
+    '/api/me/groups',
+    {
+      preHandler: requireAuth,
+      schema: { response: openApiResponse(MyArtistGroupListSchema, 'MyArtistGroupList') },
+    },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const memberships = await fastify.prisma.artistGroupMember.findMany({
+        where: { userId: user.id },
+        orderBy: { joinedAt: 'desc' },
+        include: {
+          group: {
+            include: {
+              ...groupSummaryInclude,
+              _count: {
+                select: {
+                  members: true,
+                  joinRequests: { where: { status: 'PENDING' } },
+                  submissions: { where: { status: 'PENDING' } },
+                },
               },
             },
           },
         },
-      },
-    })
-    return reply.send(
-      await Promise.all(
-        memberships.map(async ({ group, role }) => {
-          const manager = canManageGroup(role)
-          return {
-            ...(await groupSummary(group)),
-            role,
-            pendingJoinRequestCount: manager ? group._count.joinRequests : 0,
-            pendingSubmissionCount: manager ? group._count.submissions : 0,
-          }
-        }),
-      ),
-    )
-  })
+      })
+      return reply.send(
+        await Promise.all(
+          memberships.map(async ({ group, role }) => {
+            const manager = canManageGroup(role)
+            return {
+              ...(await groupSummary(group)),
+              role,
+              pendingJoinRequestCount: manager ? group._count.joinRequests : 0,
+              pendingSubmissionCount: manager ? group._count.submissions : 0,
+            }
+          }),
+        ),
+      )
+    },
+  )
 
   fastify.patch(
     '/api/me/groups/:slug',
@@ -159,6 +177,7 @@ const meGroupRoutes: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['groups'],
         body: openApiBody(PatchArtistGroupSchema, 'PatchArtistGroup'),
+        response: openApiResponse(ArtistGroupWithRoleSchema, 'ArtistGroupWithRole'),
       },
     },
     async (request, reply) => {
@@ -244,59 +263,71 @@ const meGroupRoutes: FastifyPluginAsync = async (fastify) => {
     },
   )
 
-  fastify.post('/api/me/groups/:slug/join', { preHandler: requireAuth }, async (request, reply) => {
-    const user = request.sessionUser!
-    const routeParams = parseRouteParams(SlugParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+  fastify.post(
+    '/api/me/groups/:slug/join',
+    {
+      preHandler: requireAuth,
+      schema: {
+        response: openApiResponses([
+          { status: 201, schema: GroupJoinedSchema, name: 'GroupJoined' },
+          { status: 202, schema: GroupJoinRequestedSchema, name: 'GroupJoinRequested' },
+        ]),
+      },
+    },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const routeParams = parseRouteParams(SlugParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
 
-    const loaded = await loadGroupForUser(fastify, routeParams.slug, user.id)
-    if (!loaded || !(await groupVisibleTo(fastify, loaded, user.id))) {
-      return reply.status(404).send({ error: 'Group not found' })
-    }
-    if (loaded.role) return reply.status(409).send({ error: 'You are already in this group' })
-    const creator = await fastify.prisma.user.findFirst({
-      where: { id: loaded.group.createdBy.id, ...availableUserWhere },
-      select: { id: true },
-    })
-    if (!creator) return reply.status(404).send({ error: 'Group not found' })
-    const { group } = loaded
-
-    try {
-      if (group.joinPolicy === 'OPEN') {
-        await fastify.prisma.$transaction([
-          fastify.prisma.artistGroupMember.create({
-            data: { groupId: group.id, userId: user.id, role: 'MEMBER' },
-          }),
-          fastify.prisma.artistGroupJoinRequest.deleteMany({
-            where: { groupId: group.id, userId: user.id },
-          }),
-        ])
-        return reply.status(201).send({ status: 'JOINED', role: 'MEMBER' })
+      const loaded = await loadGroupForUser(fastify, routeParams.slug, user.id)
+      if (!loaded || !(await groupVisibleTo(fastify, loaded, user.id))) {
+        return reply.status(404).send({ error: 'Group not found' })
       }
-
-      const alreadyPending = await fastify.prisma.artistGroupJoinRequest.findFirst({
-        where: { groupId: group.id, userId: user.id, status: 'PENDING' },
+      if (loaded.role) return reply.status(409).send({ error: 'You are already in this group' })
+      const creator = await fastify.prisma.user.findFirst({
+        where: { id: loaded.group.createdBy.id, ...availableUserWhere },
         select: { id: true },
       })
-      const pendingRequest = await fastify.prisma.artistGroupJoinRequest.upsert({
-        where: { groupId_userId: { groupId: group.id, userId: user.id } },
-        create: { groupId: group.id, userId: user.id },
-        update: { status: 'PENDING', resolvedAt: null, resolvedByUserId: null },
-        select: { id: true, status: true },
-      })
-      if (!alreadyPending) {
-        await notifyGroupJoinRequested(fastify.prisma, group, user.id).catch((err: unknown) =>
-          fastify.log.warn({ err }, 'group join request notice failed'),
-        )
+      if (!creator) return reply.status(404).send({ error: 'Group not found' })
+      const { group } = loaded
+
+      try {
+        if (group.joinPolicy === 'OPEN') {
+          await fastify.prisma.$transaction([
+            fastify.prisma.artistGroupMember.create({
+              data: { groupId: group.id, userId: user.id, role: 'MEMBER' },
+            }),
+            fastify.prisma.artistGroupJoinRequest.deleteMany({
+              where: { groupId: group.id, userId: user.id },
+            }),
+          ])
+          return reply.status(201).send({ status: 'JOINED', role: 'MEMBER' })
+        }
+
+        const alreadyPending = await fastify.prisma.artistGroupJoinRequest.findFirst({
+          where: { groupId: group.id, userId: user.id, status: 'PENDING' },
+          select: { id: true },
+        })
+        const pendingRequest = await fastify.prisma.artistGroupJoinRequest.upsert({
+          where: { groupId_userId: { groupId: group.id, userId: user.id } },
+          create: { groupId: group.id, userId: user.id },
+          update: { status: 'PENDING', resolvedAt: null, resolvedByUserId: null },
+          select: { id: true, status: true },
+        })
+        if (!alreadyPending) {
+          await notifyGroupJoinRequested(fastify.prisma, group, user.id).catch((err: unknown) =>
+            fastify.log.warn({ err }, 'group join request notice failed'),
+          )
+        }
+        return reply.status(202).send({ status: 'REQUESTED', requestId: pendingRequest.id })
+      } catch (err) {
+        if (isUniqueConstraintError(err)) {
+          return reply.status(409).send({ error: 'You are already in this group' })
+        }
+        throw err
       }
-      return reply.status(202).send({ status: 'REQUESTED', requestId: pendingRequest.id })
-    } catch (err) {
-      if (isUniqueConstraintError(err)) {
-        return reply.status(409).send({ error: 'You are already in this group' })
-      }
-      throw err
-    }
-  })
+    },
+  )
 
   fastify.delete(
     '/api/me/groups/:slug/members/me',
@@ -331,7 +362,10 @@ const meGroupRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.get(
     '/api/me/groups/:slug/join-requests',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: { response: openApiResponse(GroupJoinRequestListSchema, 'GroupJoinRequestList') },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(SlugParamSchema, request.params)
@@ -366,6 +400,7 @@ const meGroupRoutes: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['groups'],
         body: openApiBody(ResolveJoinRequestSchema, 'ResolveJoinRequest'),
+        response: openApiResponse(GroupDecisionSchema, 'GroupDecision'),
       },
     },
     async (request, reply) => {

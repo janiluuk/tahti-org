@@ -181,3 +181,71 @@ export const PatchGroupMemberSchema = z.object({
 export const TransferArtistGroupSchema = z.object({
   username: z.string().trim().min(1).max(64),
 })
+
+export const MyArtistGroupListSchema = z.array(MyArtistGroupSchema)
+
+export const ArtistGroupWithRoleSchema = ArtistGroupSummarySchema.extend({
+  role: z.enum(ARTIST_GROUP_ROLES),
+})
+
+export const PublicArtistGroupListSchema = z.object({
+  items: z.array(ArtistGroupSummarySchema),
+  total: z.number().int(),
+})
+
+export const GroupJoinedSchema = z.object({
+  status: z.literal('JOINED'),
+  role: z.enum(ARTIST_GROUP_ROLES),
+})
+
+export const GroupJoinRequestedSchema = z.object({
+  status: z.literal('REQUESTED'),
+  requestId: z.string(),
+})
+
+export const GroupJoinRequestListSchema = z.array(
+  z.object({
+    id: z.string(),
+    createdAt: z.coerce.date().or(z.string()),
+    user: z.object({ username: z.string(), displayName: z.string() }),
+  }),
+)
+
+export const GroupDecisionSchema = z.object({
+  id: z.string(),
+  status: z.string(),
+})
+
+export const GroupSubmissionApprovedSchema = GroupDecisionSchema.extend({
+  itemId: z.string(),
+})
+
+export const GroupSoundSubmissionListSchema = z.array(GroupSoundSubmissionSchema)
+
+export const GroupSoundAddedSchema = z.object({
+  status: z.literal('ADDED'),
+  item: z.object({
+    id: z.string(),
+    collectionId: z.string(),
+    soundId: z.string().nullable(),
+    position: z.number().int(),
+    addNote: z.string().nullable(),
+  }),
+})
+
+export const GroupSoundPendingSchema = z.object({
+  status: z.literal('PENDING'),
+  submission: z.object({
+    id: z.string(),
+    soundId: z.string(),
+    status: z.string(),
+    note: z.string().nullable(),
+    createdAt: z.coerce.date().or(z.string()),
+  }),
+})
+
+export const GroupTransferResultSchema = z.object({
+  slug: z.string(),
+  owner: z.string(),
+  role: z.enum(ARTIST_GROUP_ROLES),
+})
