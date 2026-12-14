@@ -16,6 +16,11 @@ import {
   openApiResponse,
   parseRouteParams,
   openApiNoContentResponse,
+  ManagedCollectionListSchema,
+  openApiResponses,
+  ManagedCollectionSchema,
+  CollectionItemRowSchema,
+  CollectionItemsResponseSchema,
 } from '@tahti/shared'
 import { notifyPlaylistOfNewTrack } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
@@ -55,7 +60,11 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/collections',
     {
       preHandler: requireAuth,
-      schema: { tags: ['releases'], description: 'M23: list artist collections' },
+      schema: {
+        response: openApiResponse(ManagedCollectionListSchema, 'ManagedCollectionList'),
+        tags: ['releases'],
+        description: 'M23: list artist collections',
+      },
     },
     async (request, reply) => {
       const user = request.sessionUser!
@@ -121,29 +130,36 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
   )
 
   // GET /api/me/collections/:slug — single collection with items (management view)
-  fastify.get('/api/me/collections/:slug', { preHandler: requireAuth }, async (request, reply) => {
-    const user = request.sessionUser!
-    const routeParams = parseRouteParams(SlugParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+  fastify.get(
+    '/api/me/collections/:slug',
+    {
+      schema: { response: openApiResponse(ManagedCollectionSchema, 'ManagedCollection') },
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const routeParams = parseRouteParams(SlugParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
 
-    const col = await fastify.prisma.collection.findFirst({
-      where: { slug: routeParams.slug, userId: user.id },
-      include: {
-        items: {
-          orderBy: { position: 'asc' },
-          take: COLLECTION_MGMT_ITEMS_TAKE,
-          include: collectionItemInclude,
+      const col = await fastify.prisma.collection.findFirst({
+        where: { slug: routeParams.slug, userId: user.id },
+        include: {
+          items: {
+            orderBy: { position: 'asc' },
+            take: COLLECTION_MGMT_ITEMS_TAKE,
+            include: collectionItemInclude,
+          },
         },
-      },
-    })
-    if (!col) return reply.status(404).send({ error: 'Collection not found' })
-    const managed = await addManagementPlayback(
-      fastify,
-      { ...withDateOnly(col), ...(await resolveCollectionCover(col)) },
-      user.id,
-    )
-    return reply.send({ ...managed, items: withTrackNumbers(managed.items) })
-  })
+      })
+      if (!col) return reply.status(404).send({ error: 'Collection not found' })
+      const managed = await addManagementPlayback(
+        fastify,
+        { ...withDateOnly(col), ...(await resolveCollectionCover(col)) },
+        user.id,
+      )
+      return reply.send({ ...managed, items: withTrackNumbers(managed.items) })
+    },
+  )
 
   // PUT /api/me/collections/reorder — reorder profile grid by slug order
   fastify.put(
@@ -192,6 +208,9 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: openApiResponses([
+          { status: 201, schema: ManagedCollectionSchema, name: 'ManagedCollection' },
+        ]),
         tags: ['releases'],
         body: openApiBody(CreateCollectionSchema, 'CreateCollection'),
       },
@@ -243,6 +262,10 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: {
+          ...openApiResponse(ManagedCollectionSchema, 'ManagedCollection'),
+          ...openApiNoContentResponse(),
+        },
         tags: ['releases'],
         body: openApiBody(PatchCollectionSchema, 'PatchCollection'),
       },
@@ -348,6 +371,9 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: openApiResponses([
+          { status: 201, schema: CollectionItemRowSchema, name: 'CollectionItemRow' },
+        ]),
         tags: ['releases'],
         body: openApiBody(AddCollectionItemSchema, 'AddCollectionItem'),
       },
@@ -474,6 +500,7 @@ const meCollectionRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: openApiResponse(CollectionItemsResponseSchema, 'CollectionItems'),
         tags: ['releases'],
         body: openApiBody(ReorderCollectionSchema, 'ReorderCollection'),
       },

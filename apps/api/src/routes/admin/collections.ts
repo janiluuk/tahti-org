@@ -7,6 +7,9 @@ import {
   SlugParamSchema,
   openApiBody,
   parseRouteParams,
+  openApiResponse,
+  AdminCollectionViewSchema,
+  CollectionItemsResponseSchema,
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 import { auditLog } from '../../lib/audit.js'
@@ -38,6 +41,7 @@ const adminCollectionRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireBoard,
       schema: {
+        response: openApiResponse(AdminCollectionViewSchema, 'AdminCollectionView'),
         tags: ['admin'],
         description:
           'Board view of any collection with every item (private ones too) in track order',
@@ -71,6 +75,7 @@ const adminCollectionRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireBoard,
       schema: {
+        response: openApiResponse(CollectionItemsResponseSchema, 'CollectionItems'),
         tags: ['admin'],
         description:
           "Board reorder of any collection's tracks; itemIds lists every item, first track first",

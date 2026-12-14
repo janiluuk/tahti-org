@@ -11,6 +11,9 @@ import {
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  ManagedFanTierListSchema,
+  openApiResponses,
+  ManagedFanTierSchema,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { stripeEnabled } from '../../lib/stripe.js'
@@ -67,14 +70,21 @@ const fanTierRoutes: FastifyPluginAsync = async (fastify) => {
   )
 
   // GET /api/me/fan-tiers — the signed-in artist's own tiers (incl. disabled)
-  fastify.get('/api/me/fan-tiers', { preHandler: requireAuth }, async (request, reply) => {
-    const user = request.sessionUser!
-    const tiers = await fastify.prisma.fanTier.findMany({
-      where: { artistUserId: user.id },
-      orderBy: { position: 'asc' },
-    })
-    return reply.send(tiers)
-  })
+  fastify.get(
+    '/api/me/fan-tiers',
+    {
+      schema: { response: openApiResponse(ManagedFanTierListSchema, 'ManagedFanTierList') },
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const tiers = await fastify.prisma.fanTier.findMany({
+        where: { artistUserId: user.id },
+        orderBy: { position: 'asc' },
+      })
+      return reply.send(tiers)
+    },
+  )
 
   // POST /api/me/fan-tiers — create a tier
   fastify.post(
@@ -82,6 +92,9 @@ const fanTierRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: openApiResponses([
+          { status: 201, schema: ManagedFanTierSchema, name: 'ManagedFanTier' },
+        ]),
         tags: ['fansubs'],
         body: openApiBody(FanTierBodySchema, 'FanTierBody'),
       },
@@ -116,6 +129,7 @@ const fanTierRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: openApiResponse(ManagedFanTierSchema, 'ManagedFanTier'),
         tags: ['fansubs'],
         body: openApiBody(FanTierPatchSchema, 'FanTierPatch'),
       },

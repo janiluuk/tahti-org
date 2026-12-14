@@ -3,7 +3,14 @@
 
 import { z } from 'zod'
 import type { FastifyPluginAsync } from 'fastify'
-import { openApiBody, openApiResponse, OkResponseSchema } from '@tahti/shared'
+import {
+  openApiBody,
+  openApiResponse,
+  OkResponseSchema,
+  AdminNewsPostListSchema,
+  openApiResponses,
+  AdminNewsPostSchema,
+} from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 
 // Blank clears the field; anything else must be an http(s) URL.
@@ -49,7 +56,13 @@ const UpdateNewsPostSchema = z.object({
 const adminNewsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
     '/api/admin/news',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: {
+        response: openApiResponse(AdminNewsPostListSchema, 'AdminNewsPostList'),
+        tags: ['admin'],
+      },
+    },
     async (_request, reply) => {
       const posts = await fastify.prisma.newsPost.findMany({
         orderBy: { createdAt: 'desc' },
@@ -63,6 +76,9 @@ const adminNewsRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireBoard,
       schema: {
+        response: openApiResponses([
+          { status: 201, schema: AdminNewsPostSchema, name: 'AdminNewsPost' },
+        ]),
         tags: ['admin'],
         body: openApiBody(CreateNewsPostSchema, 'CreateNewsPost'),
       },
@@ -95,6 +111,7 @@ const adminNewsRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireBoard,
       schema: {
+        response: openApiResponse(AdminNewsPostSchema, 'AdminNewsPost'),
         tags: ['admin'],
         body: openApiBody(UpdateNewsPostSchema, 'UpdateNewsPost'),
       },

@@ -44,3 +44,18 @@ export const FanSubCheckoutSchema = z.object({
 })
 
 export type FanSubCheckoutInput = z.infer<typeof FanSubCheckoutSchema>
+
+export const ManagedFanTierSchema = z.object({
+  id: z.string(),
+  artistUserId: z.string(),
+  name: z.string(),
+  amountCents: z.number().int(),
+  description: z.string().nullable(),
+  perks: z.array(z.string()),
+  active: z.boolean(),
+  position: z.number().int(),
+  createdAt: z.coerce.date().or(z.string()),
+  updatedAt: z.coerce.date().or(z.string()),
+})
+
+export const ManagedFanTierListSchema = z.array(ManagedFanTierSchema)
