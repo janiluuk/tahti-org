@@ -21,7 +21,9 @@ import { getCachedJson } from '../../lib/json-cache.js'
 // same cadence Radio Helsinki's own player polls its feed at.
 const CACHE_SECONDS = 20
 const HISTORY_LIMIT = 30
-const GUIDE_CACHE_SECONDS = 300
+// Schedules change a few times a day: one fetch per station per half hour.
+const GUIDE_CACHE_SECONDS = 30 * 60
+const GUIDE_SHOWN = 8
 
 const internetRadioNowPlayingRoute: FastifyPluginAsync = async (fastify) => {
   // Public (no auth) — what a catalog station is playing, read from the
@@ -121,11 +123,11 @@ const internetRadioNowPlayingRoute: FastifyPluginAsync = async (fastify) => {
         () => fetchProgrammeGuide(url),
       )
       const now = Date.now()
-      reply.header('Cache-Control', `public, max-age=${GUIDE_CACHE_SECONDS}`)
+      reply.header('Cache-Control', 'public, max-age=300')
       return reply.send({
-        programmes: programmes.filter(
-          (programme) => new Date(programme.endsAt ?? programme.startsAt).getTime() > now,
-        ),
+        programmes: programmes
+          .filter((programme) => new Date(programme.endsAt ?? programme.startsAt).getTime() > now)
+          .slice(0, GUIDE_SHOWN),
       })
     },
   )

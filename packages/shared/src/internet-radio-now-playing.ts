@@ -249,7 +249,7 @@ const YLE_SERVICE_IDS_BY_PAGE: Record<string, string> = {
   'yle.fi/ylex': 'ylex',
 }
 
-function envValue(name: string): string | undefined {
+export function envValue(name: string): string | undefined {
   const value = typeof process === 'undefined' ? undefined : process.env[name]
   return value?.trim() || undefined
 }

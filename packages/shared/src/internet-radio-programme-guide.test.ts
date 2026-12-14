@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   fetchProgrammeGuide,
   hasProgrammeGuide,
@@ -9,6 +9,7 @@ import {
   parseBauerSchedule,
   parseNelonenGuide,
   parseRadioHelsinkiGuide,
+  parseYleTeletextGuide,
 } from './internet-radio-programme-guide.js'
 
 const FEED = JSON.stringify({
@@ -176,5 +177,110 @@ describe('programme guide', () => {
       },
     ])
     expect(parseNelonenGuide('<html></html>')).toEqual([])
+  })
+
+  describe('Yle Teksti-TV', () => {
+    const line = (Text: string) => ({ Text })
+    const page = (...subpages: string[][]) =>
+      JSON.stringify({
+        teletext: {
+          page: {
+            number: '341',
+            subpage: subpages.map((lines) => ({
+              content: [
+                { type: 'text', line: lines.map(line) },
+                { type: 'all', line: [line('{Yellow}ignored 99.99 row')] },
+              ],
+            })),
+          },
+        },
+      })
+    const YLEX = page(
+      [
+        '                                    1/2 ',
+        '   YleX              Maanantai 14.12.   ',
+        ' 20.00 YleX Vaihtoehto: Raine Laaksonen ',
+        ' 22.00 YleX Aamu: Parhaat palat >346    ',
+        '        Tiistai 15.12.                  ',
+        ' 06.00 YleX Aamu: Aikku ja Mellu        ',
+        ' 10.00 Uuden musiikin X: Sonny Kylä-    ',
+        '       Liuhala                          ',
+        '       Lisätietoja sivuilla 344-348     ',
+      ],
+      ['   YleX              Tiistai 15.12.     ', ' 13.00 YleX Iltapäivä: Imppu ja Linne   '],
+    )
+
+    afterEach(() => {
+      vi.unstubAllEnvs()
+    })
+
+    it('reads the day headings, joins wrapped titles and ends each show at the next', () => {
+      expect(parseYleTeletextGuide(YLEX, new Date('2026-12-14T19:30:00Z'))).toEqual([
+        {
+          title: 'YleX Vaihtoehto: Raine Laaksonen',
+          startsAt: '2026-12-14T18:00:00.000Z',
+          endsAt: '2026-12-14T20:00:00.000Z',
+          url: null,
+        },
+        {
+          title: 'YleX Aamu: Parhaat palat',
+          startsAt: '2026-12-14T20:00:00.000Z',
+          endsAt: '2026-12-15T04:00:00.000Z',
+          url: null,
+        },
+        {
+          title: 'YleX Aamu: Aikku ja Mellu',
+          startsAt: '2026-12-15T04:00:00.000Z',
+          endsAt: '2026-12-15T08:00:00.000Z',
+          url: null,
+        },
+        {
+          title: 'Uuden musiikin X: Sonny Kylä-Liuhala',
+          startsAt: '2026-12-15T08:00:00.000Z',
+          endsAt: '2026-12-15T11:00:00.000Z',
+          url: null,
+        },
+        {
+          title: 'YleX Iltapäivä: Imppu ja Linne',
+          startsAt: '2026-12-15T11:00:00.000Z',
+          endsAt: null,
+          url: null,
+        },
+      ])
+      expect(parseYleTeletextGuide('not json')).toEqual([])
+    })
+
+    it('puts a January heading seen in December into next year', () => {
+      const body = page(['   YleX              Perjantai 1.1.     ', ' 06.00 Uusi vuosi'])
+      expect(parseYleTeletextGuide(body, new Date('2026-12-31T12:00:00Z'))[0]?.startsAt).toBe(
+        '2027-01-01T04:00:00.000Z',
+      )
+    })
+
+    it('asks Teksti-TV for the station page only when the Yle key is set', async () => {
+      expect(hasProgrammeGuide('https://areena.yle.fi/audio/ohjelmat/yle-x')).toBe(false)
+      vi.stubEnv('YLE_AREENA_APP_ID', 'id')
+      vi.stubEnv('YLE_AREENA_APP_KEY', 'key')
+      expect(hasProgrammeGuide('https://areena.yle.fi/audio/ohjelmat/yle-x')).toBe(true)
+      expect(hasProgrammeGuide('https://areena.yle.fi/audio/ohjelmat/yle-radio-suomi')).toBe(true)
+      expect(hasProgrammeGuide('https://areena.yle.fi/audio/ohjelmat/yle-vega')).toBe(false)
+      const requested: string[] = []
+      const fake = (async (url: string) => {
+        requested.push(url)
+        return new Response(YLEX)
+      }) as unknown as typeof fetch
+      const airings = await fetchProgrammeGuide(
+        'https://areena.yle.fi/audio/ohjelmat/yle-x',
+        fake,
+        new Date('2026-12-15T09:00:00Z'),
+      )
+      expect(requested).toEqual([
+        'https://external.api.yle.fi/v1/teletext/pages/341.json?app_id=id&app_key=key',
+      ])
+      expect(airings.map((airing) => airing.title)).toEqual([
+        'Uuden musiikin X: Sonny Kylä-Liuhala',
+        'YleX Iltapäivä: Imppu ja Linne',
+      ])
+    })
   })
 })

@@ -9,7 +9,7 @@ const { prismaMock, fetchNowPlaying, recordInternetRadioPlay } = vi.hoisted(() =
   prismaMock: {
     internetRadioStation: {
       findMany: vi.fn(),
-      update: vi.fn(),
+      updateMany: vi.fn(),
     },
   },
   fetchNowPlaying: vi.fn(),
@@ -43,9 +43,9 @@ describe('processInternetRadioNowPlayingSyncJob', () => {
 
     expect(result).toEqual({ checked: 2, updated: 1 })
     expect(fetchNowPlaying).toHaveBeenCalledTimes(1)
-    expect(prismaMock.internetRadioStation.update).toHaveBeenCalledTimes(1)
-    expect(prismaMock.internetRadioStation.update).toHaveBeenCalledWith({
-      where: { id: 'a' },
+    expect(prismaMock.internetRadioStation.updateMany).toHaveBeenCalledTimes(1)
+    expect(prismaMock.internetRadioStation.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['a'] } },
       data: expect.objectContaining({
         currentProgramTitle: 'CADIA',
         currentProgramArtist: 'Bloc Party — Positive Tension',
@@ -76,8 +76,8 @@ describe('processInternetRadioNowPlayingSyncJob', () => {
 
     await processInternetRadioNowPlayingSyncJob(jobStub())
 
-    expect(prismaMock.internetRadioStation.update).toHaveBeenCalledWith({
-      where: { id: 'a' },
+    expect(prismaMock.internetRadioStation.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['a'] } },
       data: expect.objectContaining({
         currentProgramTitle: null,
         currentProgramArtist: null,
@@ -96,5 +96,24 @@ describe('processInternetRadioNowPlayingSyncJob', () => {
       'https://www.radiohelsinki.fi/ohjelmakartta/',
       { title: 'CADIA', artist: 'Mew' },
     )
+  })
+
+  it('fetches a station page once however many listeners added it', async () => {
+    prismaMock.internetRadioStation.findMany.mockResolvedValue([
+      { id: 'a', programmingUrl: 'https://www.radiohelsinki.fi/ohjelmakartta/' },
+      { id: 'b', programmingUrl: 'https://www.radiohelsinki.fi/ohjelmakartta/' },
+      { id: 'c', programmingUrl: 'https://www.radiohelsinki.fi/ohjelmakartta/' },
+    ])
+    fetchNowPlaying.mockResolvedValue({ title: 'CADIA', artist: null })
+
+    const result = await processInternetRadioNowPlayingSyncJob(jobStub())
+
+    expect(result).toEqual({ checked: 3, updated: 3 })
+    expect(fetchNowPlaying).toHaveBeenCalledTimes(1)
+    expect(recordInternetRadioPlay).toHaveBeenCalledTimes(1)
+    expect(prismaMock.internetRadioStation.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['a', 'b', 'c'] } },
+      data: expect.objectContaining({ currentProgramTitle: 'CADIA' }),
+    })
   })
 })

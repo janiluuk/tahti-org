@@ -28,22 +28,25 @@ export async function processInternetRadioNowPlayingSyncJob(
     select: { id: true, programmingUrl: true },
   })
 
-  let updated = 0
+  const byUrl = new Map<string, string[]>()
   for (const station of stations) {
     if (!station.programmingUrl || !parserForUrl(station.programmingUrl)) continue
-    const nowPlaying = await fetchNowPlaying(station.programmingUrl)
-    await recordInternetRadioPlay(prisma, station.programmingUrl, nowPlaying ?? null).catch(
-      () => false,
-    )
-    await prisma.internetRadioStation.update({
-      where: { id: station.id },
+    byUrl.set(station.programmingUrl, [...(byUrl.get(station.programmingUrl) ?? []), station.id])
+  }
+
+  let updated = 0
+  for (const [programmingUrl, ids] of byUrl) {
+    const nowPlaying = await fetchNowPlaying(programmingUrl)
+    await recordInternetRadioPlay(prisma, programmingUrl, nowPlaying ?? null).catch(() => false)
+    await prisma.internetRadioStation.updateMany({
+      where: { id: { in: ids } },
       data: {
         currentProgramTitle: nowPlaying?.title ?? null,
         currentProgramArtist: nowPlaying?.artist ?? null,
         currentProgramFetchedAt: new Date(),
       },
     })
-    updated++
+    updated += ids.length
   }
 
   return { checked: stations.length, updated }
