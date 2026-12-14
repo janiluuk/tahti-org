@@ -60,7 +60,7 @@ const fanSubscriptionRoutes: FastifyPluginAsync = async (fastify) => {
       if (!parsed.success) {
         return reply.status(400).send({ error: parsed.error.issues[0]?.message ?? 'Invalid body' })
       }
-      const { tierId } = parsed.data
+      const { tierId, immediateStart } = parsed.data
 
       const artist = await fastify.prisma.user.findUnique({
         where: { username },
@@ -138,6 +138,7 @@ const fanSubscriptionRoutes: FastifyPluginAsync = async (fastify) => {
               subscriberUserId: subscriber.id,
               tierName: tier.name,
               amountCents: String(tier.amountCents),
+              ...(immediateStart ? { immediateStartConsentAt: new Date().toISOString() } : {}),
             },
           })
           return reply.send({ checkoutUrl: session.url, sessionId: session.id })

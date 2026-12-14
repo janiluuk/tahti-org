@@ -41,6 +41,9 @@ export type FanTierPatchInput = z.infer<typeof FanTierPatchSchema>
 
 export const FanSubCheckoutSchema = z.object({
   tierId: z.string().min(1, 'tierId is required'),
+  /** The fan asked for access to start now and acknowledged that this ends
+   * the 14-day right of withdrawal (Consumer Protection Act ch. 6). */
+  immediateStart: z.boolean().optional(),
 })
 
 export type FanSubCheckoutInput = z.infer<typeof FanSubCheckoutSchema>

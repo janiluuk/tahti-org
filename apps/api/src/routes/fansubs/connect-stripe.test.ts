@@ -164,6 +164,25 @@ describe('M19 — Stripe Connect (production config)', () => {
     expect(sub.json().checkoutUrl).toContain('checkout.stripe.com')
   })
 
+  it('records on the Stripe subscription that the fan asked to start now', async () => {
+    const fetchMock = globalThis.fetch as unknown as ReturnType<typeof vi.fn>
+    fetchMock.mockClear()
+    await prisma.fanSubscription.deleteMany({ where: { artistUserId: artistId } })
+
+    const sub = await app.inject({
+      method: 'POST',
+      url: '/api/v1/u/fansub-stripe-artist/subscribe',
+      headers: { cookie: fanCookie },
+      payload: { tierId, immediateStart: true },
+    })
+    expect(sub.statusCode).toBe(200)
+    const checkoutCall = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith('/checkout/sessions'),
+    )
+    const body = decodeURIComponent(String((checkoutCall?.[1] as RequestInit).body))
+    expect(body).toContain('subscription_data[metadata][immediateStartConsentAt]=')
+  })
+
   it('POST onboard creates account when missing', async () => {
     await prisma.user.update({
       where: { id: artistId },
