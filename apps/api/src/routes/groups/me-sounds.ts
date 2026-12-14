@@ -12,6 +12,12 @@ import {
   openApiResponse,
   parseRouteParams,
   safeDisplayName,
+  openApiResponses,
+  GroupSoundAddedSchema,
+  GroupSoundPendingSchema,
+  GroupSoundSubmissionListSchema,
+  GroupSubmissionApprovedSchema,
+  GroupDecisionSchema,
 } from '@tahti/shared'
 import { notifyPlaylistOfNewTrack } from '@tahti/db'
 import {
@@ -124,6 +130,10 @@ const meGroupSoundRoutes: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['groups'],
         body: openApiBody(SubmitGroupSoundSchema, 'SubmitGroupSound'),
+        response: openApiResponses([
+          { status: 201, schema: GroupSoundAddedSchema, name: 'GroupSoundAdded' },
+          { status: 202, schema: GroupSoundPendingSchema, name: 'GroupSoundPending' },
+        ]),
       },
     },
     async (request, reply) => {
@@ -239,7 +249,12 @@ const meGroupSoundRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.get(
     '/api/me/groups/:slug/submissions',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: {
+        response: openApiResponse(GroupSoundSubmissionListSchema, 'GroupSoundSubmissionList'),
+      },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(SlugParamSchema, request.params)
@@ -302,7 +317,12 @@ const meGroupSoundRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/api/me/groups/:slug/submissions/:submissionId/approve',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: {
+        response: openApiResponse(GroupSubmissionApprovedSchema, 'GroupSubmissionApproved'),
+      },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(GroupSubmissionParamsSchema, request.params)
@@ -385,7 +405,10 @@ const meGroupSoundRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/api/me/groups/:slug/submissions/:submissionId/reject',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: { response: openApiResponse(GroupDecisionSchema, 'GroupDecision') },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(GroupSubmissionParamsSchema, request.params)

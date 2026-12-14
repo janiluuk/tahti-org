@@ -7,6 +7,9 @@ import {
   CollectionTextLayerPatchSchema,
   SlugParamSchema,
   parseRouteParams,
+  openApiResponse,
+  GallerySettingsSchema,
+  CollectionTextLayerPublicSchema,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { queueBackgroundVideoCopies } from '../../lib/background-video.js'
@@ -16,7 +19,10 @@ export const collectionThemeRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.get(
     '/api/me/collections/:slug/gallery',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: { response: openApiResponse(GallerySettingsSchema, 'GallerySettings') },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(SlugParamSchema, request.params)
@@ -90,7 +96,10 @@ export const collectionThemeRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.patch(
     '/api/me/collections/:slug/gallery',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: { response: openApiResponse(GallerySettingsSchema, 'GallerySettings') },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(SlugParamSchema, request.params)
@@ -108,7 +117,10 @@ export const collectionThemeRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.get(
     '/api/me/collections/:slug/text-layer',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: { response: openApiResponse(CollectionTextLayerPublicSchema, 'CollectionTextLayer') },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(SlugParamSchema, request.params)
@@ -185,7 +197,10 @@ export const collectionThemeRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.patch(
     '/api/me/collections/:slug/text-layer',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: { response: openApiResponse(CollectionTextLayerPublicSchema, 'CollectionTextLayer') },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(SlugParamSchema, request.params)

@@ -10,6 +10,10 @@ import {
   openApiBody,
   parseRouteParams,
   openApiNoContentResponse,
+  openApiResponse,
+  GroupMemberListSchema,
+  GroupMemberSchema,
+  GroupTransferResultSchema,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { isBlockedEitherWay } from '../../lib/user-blocks.js'
@@ -26,7 +30,10 @@ const groupMemberRoutes: FastifyPluginAsync = async (fastify) => {
   // Only members see the full list; the public page shows a short preview.
   fastify.get(
     '/api/me/groups/:slug/members',
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: { response: openApiResponse(GroupMemberListSchema, 'GroupMemberList') },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(SlugParamSchema, request.params)
@@ -109,7 +116,10 @@ const groupMemberRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/groups/:slug/members/:username',
     {
       preHandler: requireAuth,
-      schema: { body: openApiBody(PatchGroupMemberSchema, 'PatchGroupMember') },
+      schema: {
+        body: openApiBody(PatchGroupMemberSchema, 'PatchGroupMember'),
+        response: openApiResponse(GroupMemberSchema, 'GroupMember'),
+      },
     },
     async (request, reply) => {
       const user = request.sessionUser!
@@ -171,7 +181,10 @@ const groupMemberRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/groups/:slug/transfer',
     {
       preHandler: requireAuth,
-      schema: { body: openApiBody(TransferArtistGroupSchema, 'TransferArtistGroup') },
+      schema: {
+        body: openApiBody(TransferArtistGroupSchema, 'TransferArtistGroup'),
+        response: openApiResponse(GroupTransferResultSchema, 'GroupTransferResult'),
+      },
     },
     async (request, reply) => {
       const user = request.sessionUser!
