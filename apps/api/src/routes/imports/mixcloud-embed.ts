@@ -17,6 +17,7 @@ import {
   openApiBody,
   openApiResponse,
   openApiResponses,
+  openApiMediaResponse,
 } from '@tahti/shared'
 import {
   getUserIntegrationCredential,
@@ -218,6 +219,7 @@ const mixcloudEmbedImportRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/v1/imports/mixcloud/cover',
     {
       schema: {
+        response: openApiMediaResponse('image/jpeg'),
         tags: ['imports'],
         summary: 'Proxy a provider cover image',
         description:

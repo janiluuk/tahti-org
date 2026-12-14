@@ -16,6 +16,7 @@ import {
   openApiResponses,
   parseRouteParams,
   openApiMediaResponse,
+  LooseRecordSchema,
 } from '@tahti/shared'
 import { requireAuth, requireSession } from '../../plugins/auth.js'
 import { buildPressKit, formatPressKitText } from '../../lib/press-kit.js'
@@ -48,6 +49,7 @@ const mePrivacyRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: openApiResponse(LooseRecordSchema, 'DataExport'),
         tags: ['channel'],
         description:
           'GDPR data export: profile, billing, uploads and activity of the signed-in user',

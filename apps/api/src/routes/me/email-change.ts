@@ -11,6 +11,7 @@ import {
   safeDisplayName,
   securityNotice,
   openApiNoContentResponse,
+  PendingEmailChangeSchema,
 } from '@tahti/shared'
 import { requireSession } from '../../plugins/auth.js'
 import { verifyPassword } from '../../lib/password.js'
@@ -98,7 +99,13 @@ const meEmailChangeRoutes: FastifyPluginAsync = async (fastify) => {
   // link is waiting at the new address. DELETE cancels it.
   fastify.get(
     '/api/me/email',
-    { preHandler: requireSession, schema: { tags: ['auth'] } },
+    {
+      preHandler: requireSession,
+      schema: {
+        response: openApiResponse(PendingEmailChangeSchema, 'PendingEmailChange'),
+        tags: ['auth'],
+      },
+    },
     async (request, reply) => {
       const pending = await fastify.prisma.emailChange.findFirst({
         where: { userId: request.sessionUser!.id, usedAt: null, expiresAt: { gt: new Date() } },

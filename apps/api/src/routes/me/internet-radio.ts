@@ -129,6 +129,7 @@ const meInternetRadioRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(InternetRadioStationSchema, 'InternetRadioStation'),
         body: openApiBody(PatchInternetRadioStationSchema, 'PatchInternetRadioStation'),
       },
       preHandler: requireAuth,

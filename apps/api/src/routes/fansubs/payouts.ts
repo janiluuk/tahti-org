@@ -6,6 +6,7 @@ import {
   FanSubPayoutsDashboardSchema,
   FanSubPayoutsSummarySchema,
   openApiResponse,
+  openApiMediaResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { sendCsv } from '../../lib/csv.js'
@@ -120,7 +121,7 @@ const fanSubPayoutRoutes: FastifyPluginAsync = async (fastify) => {
   // M19: GDPR data-subject export for the artist's fan subscribers
   fastify.get(
     '/api/me/fan-subscribers/export.csv',
-    { preHandler: requireAuth },
+    { schema: { response: openApiMediaResponse('text/csv') }, preHandler: requireAuth },
     async (request, reply) => {
       const user = request.sessionUser!
       const subs = await fastify.prisma.fanSubscription.findMany({

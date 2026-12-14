@@ -7,6 +7,7 @@ import {
   IdParamSchema,
   openApiResponse,
   parseRouteParams,
+  openApiMediaResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { resolveSoundEditorSource } from '../../lib/sound-editor-source.js'
@@ -55,6 +56,7 @@ const meSoundEditorSourceRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: openApiMediaResponse('application/octet-stream'),
         tags: ['channel'],
         description: 'Pro editor: same-origin audio stream with CORP for COEP pages',
       },

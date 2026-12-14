@@ -17,6 +17,7 @@ import {
   openApiResponse,
   openApiResponses,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireAuth, requireBoard } from '../../plugins/auth.js'
 import { encryptStreamKey, decryptStreamKey } from '../../lib/stream-key-enc.js'
@@ -291,34 +292,38 @@ const rtmpTargetRoutes: FastifyPluginAsync<{ scope?: 'radio' }> = async (fastify
   )
 
   // DELETE /api/me/rtmp-targets/:id
-  fastify.delete(`${basePath}/:id`, { preHandler: authorize }, async (request, reply) => {
-    const user = request.sessionUser!
-    const routeParams = parseRouteParams(IdParamSchema, request.params)
-    if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
-    const { id } = routeParams
+  fastify.delete(
+    `${basePath}/:id`,
+    { preHandler: authorize, schema: { response: openApiNoContentResponse() } },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const routeParams = parseRouteParams(IdParamSchema, request.params)
+      if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
+      const { id } = routeParams
 
-    const channel = await fastify.prisma.channel.findUnique({
-      where: radioScope ? { slug: TAHTI_RADIO_SLUG } : { userId: user.id },
-      select: { id: true },
-    })
-    if (!channel) return reply.status(404).send({ error: 'Channel not found' })
+      const channel = await fastify.prisma.channel.findUnique({
+        where: radioScope ? { slug: TAHTI_RADIO_SLUG } : { userId: user.id },
+        select: { id: true },
+      })
+      if (!channel) return reply.status(404).send({ error: 'Channel not found' })
 
-    const target = await fastify.prisma.rtmpTarget.findFirst({
-      where: { id, channelId: channel.id },
-    })
-    if (!target) return reply.status(404).send({ error: 'Target not found' })
+      const target = await fastify.prisma.rtmpTarget.findFirst({
+        where: { id, channelId: channel.id },
+      })
+      if (!target) return reply.status(404).send({ error: 'Target not found' })
 
-    await fastify.prisma.rtmpTarget.delete({ where: { id } })
+      await fastify.prisma.rtmpTarget.delete({ where: { id } })
 
-    await auditLog(fastify.prisma, {
-      action: 'RTMP_TARGET_DELETE',
-      actorId: user.id,
-      targetId: id,
-      meta: { label: target.label },
-    })
+      await auditLog(fastify.prisma, {
+        action: 'RTMP_TARGET_DELETE',
+        actorId: user.id,
+        targetId: id,
+        meta: { label: target.label },
+      })
 
-    return reply.status(204).send()
-  })
+      return reply.status(204).send()
+    },
+  )
 
   // GET /api/me/rtmp-targets/:id/stream-key — reveal decrypted stream key (logged)
   fastify.get(

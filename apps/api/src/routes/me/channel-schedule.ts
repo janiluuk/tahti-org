@@ -25,6 +25,9 @@ import {
   seriesShowDurationMin,
   timeRangesOverlap,
   openApiNoContentResponse,
+  openApiResponses,
+  LiveShowSeriesViewSchema,
+  ScheduledLiveShowViewSchema,
 } from '@tahti/shared'
 import {
   generateForSeries,
@@ -237,6 +240,7 @@ const channelScheduleRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(ChannelScheduleViewSchema, 'ChannelSchedule'),
         body: openApiBody(ChannelSchedulePatchSchema, 'ChannelSchedulePatch'),
       },
       preHandler: requireAuth,
@@ -346,6 +350,9 @@ const channelScheduleRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponses([
+          { status: 201, schema: LiveShowSeriesViewSchema, name: 'LiveShowSeriesView' },
+        ]),
         body: openApiBody(CreateLiveShowSeriesSchema, 'CreateLiveShowSeries'),
       },
       preHandler: requireAuth,
@@ -389,6 +396,7 @@ const channelScheduleRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(LiveShowSeriesViewSchema, 'LiveShowSeriesView'),
         body: openApiBody(PatchLiveShowSeriesSchema, 'PatchLiveShowSeries'),
       },
       preHandler: requireAuth,
@@ -438,6 +446,9 @@ const channelScheduleRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponses([
+          { status: 201, schema: ScheduledLiveShowViewSchema, name: 'ScheduledLiveShowView' },
+        ]),
         body: openApiBody(ScheduleLiveShowSchema, 'ScheduleLiveShow'),
       },
       preHandler: requireAuth,

@@ -8,6 +8,8 @@ import {
   SubmitRadioTracksSchema,
   openApiBody,
   openApiResponse,
+  openApiResponses,
+  RadioSubmissionCreatedSchema,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
@@ -72,6 +74,9 @@ const meRadioSubmissionRoutes: FastifyPluginAsync = async (fastify) => {
       ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        response: openApiResponses([
+          { status: 201, schema: RadioSubmissionCreatedSchema, name: 'RadioSubmissionCreated' },
+        ]),
         body: openApiBody(SubmitRadioTracksSchema, 'SubmitRadioTracks'),
         tags: ['channel'],
         description: 'Submit up to 5 READY sound tracks for Tahti Radio board audit',

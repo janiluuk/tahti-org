@@ -19,6 +19,7 @@ import {
   LogoUploadPrepareSchema,
   openApiBody,
   openApiResponse,
+  openApiMediaResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { presignedPutUrl } from '../../lib/minio.js'
@@ -46,7 +47,11 @@ const meAvatarRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/profile/avatar/proxy',
     {
       preHandler: requireAuth,
-      schema: { tags: ['channel'], description: 'Same-origin proxy for pasted avatar image URLs' },
+      schema: {
+        response: openApiMediaResponse('image/jpeg'),
+        tags: ['channel'],
+        description: 'Same-origin proxy for pasted avatar image URLs',
+      },
     },
     async (request, reply) => {
       const parsed = AvatarProxyQuerySchema.safeParse(request.query)

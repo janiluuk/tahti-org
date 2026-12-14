@@ -18,6 +18,10 @@ import {
   parseRouteParams,
   openApiMediaResponse,
   openApiNoContentResponse,
+  MyVenueListSchema,
+  openApiResponses,
+  VenueRowSchema,
+  VenueBroadcastRowSchema,
 } from '@tahti/shared'
 import { restrictionErrorMessage } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
@@ -218,21 +222,28 @@ const venueRoutes: FastifyPluginAsync = async (fastify) => {
   )
 
   // GET /api/me/venues — list venues owned by the authenticated user
-  fastify.get('/api/me/venues', { preHandler: requireAuth }, async (request, reply) => {
-    const user = request.sessionUser!
-    const venues = await fastify.prisma.venue.findMany({
-      where: { createdBy: user.id },
-      include: {
-        broadcasts: {
-          where: upcomingOrLive(new Date()),
-          orderBy: { startAt: 'asc' },
-          take: 10,
+  fastify.get(
+    '/api/me/venues',
+    {
+      schema: { response: openApiResponse(MyVenueListSchema, 'MyVenueList') },
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      const user = request.sessionUser!
+      const venues = await fastify.prisma.venue.findMany({
+        where: { createdBy: user.id },
+        include: {
+          broadcasts: {
+            where: upcomingOrLive(new Date()),
+            orderBy: { startAt: 'asc' },
+            take: 10,
+          },
         },
-      },
-      orderBy: { name: 'asc' },
-    })
-    return reply.send(venues)
-  })
+        orderBy: { name: 'asc' },
+      })
+      return reply.send(venues)
+    },
+  )
 
   // POST /api/v1/venues — create venue (auth required, unverified until board approves)
   fastify.post(
@@ -240,6 +251,7 @@ const venueRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponses([{ status: 201, schema: VenueRowSchema, name: 'VenueRow' }]),
         body: openApiBody(CreateVenueSchema, 'CreateVenue'),
       },
       preHandler: requireAuth,
@@ -281,6 +293,9 @@ const venueRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponses([
+          { status: 201, schema: VenueBroadcastRowSchema, name: 'VenueBroadcastRow' },
+        ]),
         body: openApiBody(CreateVenueBroadcastSchema, 'CreateVenueBroadcast'),
       },
       preHandler: requireAuth,
@@ -346,6 +361,7 @@ const venueRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(VenueRowSchema, 'VenueRow'),
         body: openApiBody(PatchVenueSchema, 'PatchVenue'),
       },
       preHandler: requireAuth,
@@ -391,6 +407,7 @@ const venueRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(VenueBroadcastRowSchema, 'VenueBroadcastRow'),
         body: openApiBody(PatchVenueBroadcastSchema, 'PatchVenueBroadcast'),
       },
       preHandler: requireAuth,

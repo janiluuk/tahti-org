@@ -7,6 +7,7 @@ import {
   openApiBody,
   openApiResponse,
   RadioFeaturedPatchResponseSchema,
+  InternalRadioCurrentLiveSchema,
 } from '@tahti/shared'
 import { config } from '../../config.js'
 import { listRadioEligibleChannels, recordRadioFeature } from '../../lib/radio-feature.js'
@@ -25,6 +26,7 @@ const internalRadioRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/v1/internal/radio/current-live',
     {
       schema: {
+        response: openApiResponse(InternalRadioCurrentLiveSchema, 'InternalRadioCurrentLive'),
         tags: ['internal'],
         description: 'M16: eligible live channels for Tahti Radio picker',
       },

@@ -2,7 +2,12 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { ChannelStreamOverlayPatchSchema, openApiBody } from '@tahti/shared'
+import {
+  ChannelStreamOverlayPatchSchema,
+  openApiBody,
+  openApiResponse,
+  ChannelStreamOverlaySchema,
+} from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
@@ -12,7 +17,10 @@ const meChannelStreamOverlayRoutes: FastifyPluginAsync = async (fastify) => {
   // of a channel's targets; falls back to display name + avatar when unset.
   fastify.get(
     '/api/me/channel/stream-overlay',
-    { preHandler: requireAuth },
+    {
+      schema: { response: openApiResponse(ChannelStreamOverlaySchema, 'ChannelStreamOverlay') },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const channel = await fastify.prisma.channel.findUnique({
@@ -38,6 +46,7 @@ const meChannelStreamOverlayRoutes: FastifyPluginAsync = async (fastify) => {
     {
       ...handlerValidatedBody,
       schema: {
+        response: openApiResponse(ChannelStreamOverlaySchema, 'ChannelStreamOverlay'),
         body: openApiBody(ChannelStreamOverlayPatchSchema, 'ChannelStreamOverlayPatch'),
       },
       preHandler: requireAuth,

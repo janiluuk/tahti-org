@@ -4,7 +4,7 @@
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { SearchQuerySchema } from '@tahti/shared'
+import { SearchQuerySchema, openApiMediaResponse } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { performSearch } from '../discover/search.js'
 import { registerLibraryTools } from './tools.js'
@@ -60,6 +60,7 @@ const mcpRoute: FastifyPluginAsync = async (fastify) => {
       preHandler: requireAuth,
       config: { methodScopeCheckExempt: true },
       schema: {
+        response: openApiMediaResponse('text/event-stream'),
         tags: ['mcp'],
         description: 'Model Context Protocol endpoint (Streamable HTTP, stateless)',
       },

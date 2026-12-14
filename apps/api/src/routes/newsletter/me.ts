@@ -18,6 +18,7 @@ import {
   openApiResponse,
   parseRouteParams,
   openApiNoContentResponse,
+  NewsletterSendQueuedSchema,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { mediaQueue } from '../../lib/queue.js'
@@ -203,7 +204,10 @@ const newsletterMeRoutes: FastifyPluginAsync = async (fastify) => {
   // POST /api/me/newsletter/send/:draftId — queue for delivery
   fastify.post(
     '/api/me/newsletter/send/:draftId',
-    { preHandler: requireAuth },
+    {
+      schema: { response: openApiResponse(NewsletterSendQueuedSchema, 'NewsletterSendQueued') },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(DraftIdParamSchema, request.params)

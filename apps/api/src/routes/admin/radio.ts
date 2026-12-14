@@ -6,7 +6,7 @@ import { notifyOwnerOfRadioInclusion } from '@tahti/db'
 import { requireBoard } from '../../plugins/auth.js'
 import { getRadioFeatureHistory, listRadioEligibleChannels } from '../../lib/radio-feature.js'
 import { userName } from '../../lib/safe-names.js'
-import { openApiResponse, OkResponseSchema } from '@tahti/shared'
+import { openApiResponse, OkResponseSchema, AdminRadioStatusSchema } from '@tahti/shared'
 
 const RADIO_URL = process.env.RADIO_SERVICE_URL ?? 'http://tahti-radio:3004'
 
@@ -14,7 +14,13 @@ const adminRadioRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /api/admin/radio — aggregate radio status for the admin panel
   fastify.get(
     '/api/admin/radio',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: {
+        response: openApiResponse(AdminRadioStatusSchema, 'AdminRadioStatus'),
+        tags: ['admin'],
+      },
+    },
     async (_request, reply) => {
       const [eligible, history, optedOut, nowPlaying] = await Promise.all([
         listRadioEligibleChannels(fastify.prisma),
