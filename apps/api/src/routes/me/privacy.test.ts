@@ -166,6 +166,29 @@ describe('M12/M19 — press kit and privacy', () => {
     expect(ticket?.subject).toBe('Account deletion request')
   })
 
+  it('tells the board about an account deletion request', async () => {
+    const board = await createTestArtist(prisma, {
+      email: `${PREFIX}board@example.com`,
+      username: 'press-kit-board',
+      displayName: 'Press Kit Board',
+    })
+    await prisma.user.update({ where: { id: board.id }, data: { isBoard: true } })
+    await prisma.supportTicket.deleteMany({ where: { subject: 'Account deletion request' } })
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/me/account/deletion-request',
+      headers: { cookie },
+      payload: { reason: 'Leaving the platform' },
+    })
+    expect(res.statusCode).toBe(200)
+    const notices = await prisma.notification.findMany({
+      where: { userId: board.id, type: 'SUPPORT_TICKET' },
+    })
+    expect(notices).toHaveLength(1)
+    expect(notices[0]?.url).toBe('/admin/moderation/support')
+  })
+
   it('hides the public press kit, gallery and zip of a suspended or deleted artist', async () => {
     const gone = await createTestArtist(prisma, {
       email: `${PREFIX}gone@example.com`,
