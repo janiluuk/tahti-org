@@ -135,7 +135,10 @@ const adminTahtiSelectsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/admin/tahti-selects/items/:id',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+    },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       const channelId = await getCuratedChannelIdBySlug(fastify.prisma, TAHTI_SELECTS_SLUG)
@@ -149,7 +152,10 @@ const adminTahtiSelectsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.put(
     '/api/admin/tahti-selects/reorder',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+    },
     async (request, reply) => {
       const itemIds = (request.body as { itemIds?: unknown }).itemIds
       if (!Array.isArray(itemIds) || itemIds.some((id) => typeof id !== 'string')) {
@@ -169,7 +175,10 @@ const adminTahtiSelectsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.patch(
     '/api/admin/tahti-selects/items/:id/reorder',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+    },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       const { position } = request.body as { position?: number }

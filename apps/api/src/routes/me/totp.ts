@@ -12,6 +12,7 @@ import {
   openApiResponse,
   safeDisplayName,
   securityNotice,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireAuth, requireSession } from '../../plugins/auth.js'
 import { hashPassword, verifyPassword } from '../../lib/password.js'
@@ -127,6 +128,7 @@ const meTotpRoutes: FastifyPluginAsync = async (fastify) => {
       ...handlerValidatedBody,
       preHandler: requireSession,
       schema: {
+        response: openApiNoContentResponse(),
         body: openApiBody(TotpDisableSchema, 'TotpDisable'),
         tags: ['auth'],
       },
