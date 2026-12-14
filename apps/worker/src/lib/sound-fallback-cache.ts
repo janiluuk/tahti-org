@@ -5,6 +5,7 @@ import { mkdir, readdir, stat, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { PrismaClient } from '@tahti/db'
 import {
+  activeListeningPartyPlayout,
   activeRadioShow,
   quarantineUnplayableSound,
   radioShowPlaybackRows,
@@ -154,7 +155,11 @@ export async function syncChannelSoundFallbackCache(
   let show: ActiveRadioShow | null = null
   let showRows: FallbackPlaybackRow[] = []
 
-  if (channel.fallbackEnabled || isTahtiRadio) {
+  const party = await activeListeningPartyPlayout(prisma, channelId)
+  if (party) {
+    baseRows = party.rows
+    playlistOrderStable = true
+  } else if (channel.fallbackEnabled || isTahtiRadio) {
     // Prefer curated rotation (Tahti Selects / Radio) — same order as the remote
     // fallback.m3u endpoint. Without this, always-on system channels stay silent
     // because they have CuratedRotationItem rows but zero isFallback sound items.
@@ -204,14 +209,16 @@ export async function syncChannelSoundFallbackCache(
     }
   }
 
-  baseRows = baseRows.slice(0, maxItems)
+  if (!party) baseRows = baseRows.slice(0, maxItems)
   const soundRowIds = new Set(baseRows.map((r) => r.id))
 
   const [systemAnnouncements, ownAnnouncements] = await Promise.all([
     systemAnnouncementRows(prisma),
     channel.announcementsEnabled ? ownAnnouncementRows(prisma, channelId) : [],
   ])
-  baseRows = interleaveAnnouncements(baseRows, systemAnnouncements, ownAnnouncements)
+  if (!party) {
+    baseRows = interleaveAnnouncements(baseRows, systemAnnouncements, ownAnnouncements)
+  }
 
   const broadcast = await prisma.broadcast.findFirst({
     where: { channelId, endedAt: null },
@@ -220,10 +227,14 @@ export async function syncChannelSoundFallbackCache(
   })
 
   let seekOffsetSec: number | undefined
-  const syncFrom = show && showRows.length > 0 ? show.startedAt : broadcast?.startedAt
+  const syncFrom = party
+    ? party.startAt
+    : show && showRows.length > 0
+      ? show.startedAt
+      : broadcast?.startedAt
   if (
     syncFrom &&
-    (showRows.length > 0 || broadcast?.wentLiveAt == null) &&
+    (party || showRows.length > 0 || broadcast?.wentLiveAt == null) &&
     baseRows.length > 0 &&
     playlistOrderStable
   ) {

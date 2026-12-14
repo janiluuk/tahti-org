@@ -72,6 +72,7 @@ import { processMentionDigestJob } from './jobs/mention-digest.js'
 import { processWeeklyRecaps } from './lib/weekly-recap.js'
 import { processPostPublishNotifyJob } from './jobs/post-publish-notify.js'
 import { processListeningPartyAnnounceJob } from './jobs/listening-party-announce.js'
+import { processListeningPartyPlayoutJob } from './jobs/listening-party-playout.js'
 import { processListeningPartyRemindersJob } from './jobs/listening-party-reminders.js'
 import { processListenSessionCloseJob } from './jobs/listen-session-close.js'
 import { expireAbandonedJams } from './jobs/jam-session-expire.js'
@@ -290,6 +291,10 @@ const worker = new Worker(
           { parallel: true },
         )
       } else if (job.name === 'listening-party-announce') {
+        const playout = await processListeningPartyPlayoutJob(prisma)
+        if (playout.started > 0 || playout.ended > 0) {
+          console.log('[worker] listening-party-playout:', JSON.stringify(playout))
+        }
         const summary = await processListeningPartyAnnounceJob(prisma)
         if (summary.announced > 0 || summary.failed > 0) {
           console.log('[worker] listening-party-announce:', JSON.stringify(summary))

@@ -27,6 +27,7 @@ const prismaMock = {
   announcementSettings: { findUnique: vi.fn() },
   announcementClip: { findMany: vi.fn() },
   broadcast: { findFirst: vi.fn() },
+  listeningParty: { findMany: vi.fn(async () => []) },
 }
 
 describe('syncChannelSoundFallbackCache', () => {
