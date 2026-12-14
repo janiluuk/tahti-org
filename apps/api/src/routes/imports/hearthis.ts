@@ -85,6 +85,11 @@ function toSetTrackResult(track: HearthisTrack, position: number) {
     downloadable,
     downloadUrl: downloadable ? (track.download_url ?? null) : null,
     downloadFilename: downloadable ? (track.download_filename ?? null) : null,
+    description: track.description?.trim() || null,
+    tags: (track.tags ?? '')
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter(Boolean),
   }
 }
 
