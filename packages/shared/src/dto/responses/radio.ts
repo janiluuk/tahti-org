@@ -241,3 +241,14 @@ export const RadioFeaturedPatchResponseSchema = z.object({
   ok: z.literal(true),
   channelId: z.string(),
 })
+
+export const AdminNewsPostSchema = NewsPostSchema.extend({
+  authorId: z.string().nullable(),
+  publishedAt: z.string().nullable(),
+  createdAt: z.coerce.date().or(z.string()),
+  updatedAt: z.coerce.date().or(z.string()),
+  sourceKey: z.string().nullable(),
+  externalId: z.string().nullable(),
+})
+
+export const AdminNewsPostListSchema = z.array(AdminNewsPostSchema)
