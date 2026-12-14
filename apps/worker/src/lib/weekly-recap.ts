@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { PrismaClient } from '@tahti/db'
+import { formatEurosFor, resolveEmailLocale, type EmailLocale } from '@tahti/shared'
 import { APP_URL, sendWorkerMail } from './mailer.js'
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
@@ -14,17 +15,47 @@ export interface WeeklyRecapNumbers {
   earnedCents: number
 }
 
-export function weeklyRecapText(displayName: string, n: WeeklyRecapNumbers): string {
-  const money = `€${(n.earnedCents / 100).toFixed(2)}`
+export function weeklyRecapSubject(locale: EmailLocale, plays: number): string {
+  return locale === 'fi'
+    ? `Viikkosi Tahdissa: ${plays.toLocaleString('fi')} kuuntelua`
+    : `Your week on Tahti: ${plays.toLocaleString('en')} plays`
+}
+
+export function weeklyRecapText(
+  displayName: string,
+  n: WeeklyRecapNumbers,
+  locale: EmailLocale = 'en',
+): string {
+  const money = formatEurosFor(locale, n.earnedCents)
+  const count = (value: number) => value.toLocaleString(locale)
+  if (locale === 'fi') {
+    return [
+      `Hei ${displayName},`,
+      '',
+      'Viikkosi Tahdissa:',
+      '',
+      `• ${count(n.plays)} kuuntelua`,
+      `• ${count(n.downloads)} latausta`,
+      `• ${count(n.newFollowers)} uutta seuraajaa`,
+      `• ${count(n.newFanSubscribers)} uutta fanitilaajaa`,
+      `• ${money} faneilta (tilaukset ja ostot ennen kuluja)`,
+      '',
+      `Tilastosi: ${APP_URL}/studio`,
+      '',
+      'Voit poistaa tämän sähköpostin käytöstä kohdassa Asetukset → Ilmoitukset.',
+      '',
+      '— Tahti',
+    ].join('\n')
+  }
   return [
     `Hi ${displayName},`,
     '',
     'Your week on Tahti:',
     '',
-    `• ${n.plays.toLocaleString('en')} plays`,
-    `• ${n.downloads.toLocaleString('en')} downloads`,
-    `• ${n.newFollowers.toLocaleString('en')} new followers`,
-    `• ${n.newFanSubscribers.toLocaleString('en')} new fan subscribers`,
+    `• ${count(n.plays)} plays`,
+    `• ${count(n.downloads)} downloads`,
+    `• ${count(n.newFollowers)} new followers`,
+    `• ${count(n.newFanSubscribers)} new fan subscribers`,
     `• ${money} from fans (subscriptions and purchases, before fees)`,
     '',
     `Your stats: ${APP_URL}/studio`,
@@ -87,6 +118,7 @@ export async function processWeeklyRecaps(prisma: PrismaClient, now: Date = new 
       email: true,
       username: true,
       displayName: true,
+      uiLocale: true,
       channel: { select: { id: true } },
     },
   })
@@ -101,11 +133,12 @@ export async function processWeeklyRecaps(prisma: PrismaClient, now: Date = new 
       quiet++
       continue
     }
+    const locale = resolveEmailLocale(artist.uiLocale)
     try {
       await sendWorkerMail({
         to: artist.email,
-        subject: `Your week on Tahti: ${numbers.plays.toLocaleString('en')} plays`,
-        text: weeklyRecapText(artist.displayName || artist.username, numbers),
+        subject: weeklyRecapSubject(locale, numbers.plays),
+        text: weeklyRecapText(artist.displayName || artist.username, numbers, locale),
       })
       sent++
     } catch (err) {

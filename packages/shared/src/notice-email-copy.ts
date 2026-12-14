@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import type { EmailLocale } from './email-locale.js'
+import { escapeEmailHtml, type EmailLocale } from './email-locale.js'
 
 /** "€5.00" in English, "5,00 €" in Finnish. */
 export function formatEurosFor(locale: EmailLocale, cents: number): string {
@@ -225,5 +225,43 @@ export function membershipEndedCopy(locale: EmailLocale): { title: string; body:
   return {
     title: 'Your Tahti membership has ended',
     body: 'Your account is on the Free plan now. Renew in Settings → Account → Membership to get your member features back.',
+  }
+}
+
+export function membershipRenewalReminderEmail(
+  locale: EmailLocale,
+  opts: { displayName: string; expiresAt: Date; renewUrl: string },
+): { subject: string; text: string; html: string } {
+  const date = opts.expiresAt.toISOString().slice(0, 10)
+  const name = escapeEmailHtml(opts.displayName)
+  if (locale === 'fi') {
+    const [y, m, d] = date.split('-')
+    const fiDate = `${Number(d)}.${Number(m)}.${y}`
+    return {
+      subject: 'Tahti-jäsenyytesi uusitaan pian',
+      text: [
+        `Hei ${opts.displayName},`,
+        '',
+        `Tahti ry:n vuosijäsenyytesi on uusittava noin ${fiDate}.`,
+        'Uusi se kohdassa Asetukset → Tili → Jäsenyys, niin häviötön lähetys ja jäsenedut jatkuvat:',
+        opts.renewUrl,
+        '',
+        '— Tahti ry',
+      ].join('\n'),
+      html: `<p>Hei ${name},</p><p>Tahti ry:n vuosijäsenyytesi on uusittava noin <strong>${fiDate}</strong>.</p><p><a href="${opts.renewUrl}">Uusi jäsenyys</a>, niin häviötön lähetys ja jäsenedut jatkuvat.</p><p>— Tahti ry</p>`,
+    }
+  }
+  return {
+    subject: 'Your Tahti membership renews soon',
+    text: [
+      `Hi ${opts.displayName},`,
+      '',
+      `Your Tahti ry annual membership is due for renewal around ${date}.`,
+      'Renew in Settings → Account → Membership to keep lossless broadcasting and member benefits:',
+      opts.renewUrl,
+      '',
+      '— Tahti ry',
+    ].join('\n'),
+    html: `<p>Hi ${name},</p><p>Your Tahti ry annual membership is due for renewal around <strong>${date}</strong>.</p><p><a href="${opts.renewUrl}">Renew your membership</a> to keep lossless broadcasting and member benefits.</p><p>— Tahti ry</p>`,
   }
 }
