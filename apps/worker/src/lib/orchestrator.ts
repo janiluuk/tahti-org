@@ -82,3 +82,9 @@ export async function spawnOrchestratorChannel(
 ): Promise<boolean> {
   return orchestratorPost('/spawn', { channelId, slug, broadcastId, template }, { warnOnly: true })
 }
+
+/** Makes a running channel play its freshly built playlist now (listening
+ * party start and end). False when the channel isn't running. */
+export async function reloadChannelRotation(channelId: string): Promise<boolean> {
+  return orchestratorPost('/reload-rotation', { channelId }, { warnOnly: true })
+}

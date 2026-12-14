@@ -21,6 +21,7 @@ import { cleanupOrphanedSidecars } from './sidecar-cleanup.js'
 import { restartDiscordBotContainer, DiscordBotNotRunningError } from './discord-bot.js'
 import {
   LIQUIDSOAP_SKIP_COMMAND,
+  LIQUIDSOAP_RELOAD_COMMAND,
   LIQUIDSOAP_PAUSE_COMMAND,
   LIQUIDSOAP_RESUME_COMMAND,
   liquidsoapJumpQueuePushCommand,
@@ -130,6 +131,20 @@ fastify.post('/skip', async (request, reply) => {
   if (!channelId) return reply.status(400).send({ error: 'channelId required' })
 
   const early = await withChannelContainer(channelId, reply, async (containerName) => {
+    await sendLiquidsoapTelnetCommand(containerName, LIQUIDSOAP_SKIP_COMMAND)
+  })
+  if (early !== undefined) return early
+  return reply.send({ ok: true })
+})
+
+// Listening party start and end: switch the rotation to the freshly built
+// playlist right away (reload, then skip to its first, time-synced entry).
+fastify.post('/reload-rotation', async (request, reply) => {
+  const { channelId } = request.body as { channelId: string }
+  if (!channelId) return reply.status(400).send({ error: 'channelId required' })
+
+  const early = await withChannelContainer(channelId, reply, async (containerName) => {
+    await sendLiquidsoapTelnetCommand(containerName, LIQUIDSOAP_RELOAD_COMMAND)
     await sendLiquidsoapTelnetCommand(containerName, LIQUIDSOAP_SKIP_COMMAND)
   })
   if (early !== undefined) return early

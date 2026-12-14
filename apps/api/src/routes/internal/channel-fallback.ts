@@ -3,7 +3,12 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import type { PrismaClient } from '@tahti/db'
-import { activeRadioShow, quarantineUnplayableSound, radioShowPlaybackRows } from '@tahti/db'
+import {
+  activeListeningPartyPlayout,
+  activeRadioShow,
+  quarantineUnplayableSound,
+  radioShowPlaybackRows,
+} from '@tahti/db'
 import {
   ChannelIdParamSchema,
   FallbackM3uBodySchema,
@@ -321,6 +326,20 @@ const channelFallbackRoute: FastifyPluginAsync = async (fastify) => {
 
       let rows: FallbackPlaybackRow[] = []
       let playlistOrderStable = false
+
+      // A listening party on this channel airs its release in order, in step
+      // with the party page, with no announcements or DJ breaks in between.
+      const party = await activeListeningPartyPlayout(fastify.prisma, channelId)
+      if (party) {
+        const synced = applyFallbackRotationSync(party.rows, party.startAt.getTime(), Date.now())
+        const verified = await dropMissingFallbackRows(
+          fastify.prisma,
+          synced.rows,
+          new Set(party.rows.map((row) => row.id)),
+        )
+        const body = renderFallbackM3u(await toM3uEntries(verified), synced.position?.offsetSec)
+        return reply.header('Content-Type', 'audio/x-mpegurl').send(body)
+      }
 
       if (!channel.fallbackEnabled && !isTahtiRadio) {
         // No rotation at all — nothing to interleave announcements into either.
