@@ -3,6 +3,8 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  accountReinstatedEmail,
+  accountSuspendedEmail,
   emailChangeLinkEmail,
   verifyEmailEmail,
   passwordResetEmail,
@@ -198,6 +200,28 @@ describe('verifyEmailEmail', () => {
     expect(fi.html).toContain('Vahvista sähköpostiosoite')
     expect(verifyEmailEmail('en', { displayName: 'A', verifyUrl: 'u' }).subject).toBe(
       'Verify your Tahti email address',
+    )
+  })
+})
+
+describe('account suspension emails', () => {
+  it('tells a Finnish account it was suspended, with the reason escaped in HTML', () => {
+    const fi = accountSuspendedEmail('fi', {
+      displayName: 'Aino',
+      reason: 'Spam <uploads>',
+      supportInbox: 'tuki@tahti.live',
+    })
+    expect(fi.subject).toBe('Tahti-tilisi on jäädytetty')
+    expect(fi.text).toContain('Syy: Spam <uploads>')
+    expect(fi.html).toContain('Syy: Spam &lt;uploads&gt;')
+    expect(fi.text).toContain('tuki@tahti.live')
+  })
+  it('tells a Finnish account it can sign in again', () => {
+    const fi = accountReinstatedEmail('fi', { displayName: 'Aino', signInUrl: 'https://t/login' })
+    expect(fi.subject).toBe('Tahti-tilisi on taas käytössä')
+    expect(fi.text).toContain('https://t/login')
+    expect(accountReinstatedEmail('en', { displayName: 'A', signInUrl: 'u' }).subject).toBe(
+      'Your Tahti account is active again',
     )
   })
 })

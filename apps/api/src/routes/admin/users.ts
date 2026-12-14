@@ -416,7 +416,14 @@ const adminUsersRoutes: FastifyPluginAsync = async (fastify) => {
 
       const user = await fastify.prisma.user.findUnique({
         where: { id },
-        select: { id: true, email: true, username: true, displayName: true, suspendedAt: true },
+        select: {
+          id: true,
+          email: true,
+          username: true,
+          displayName: true,
+          suspendedAt: true,
+          uiLocale: true,
+        },
       })
       if (!user) return reply.status(404).send({ error: 'User not found' })
 
@@ -427,6 +434,7 @@ const adminUsersRoutes: FastifyPluginAsync = async (fastify) => {
       if (!user.suspendedAt) {
         await sendAccountSuspendedEmail({
           to: user.email,
+          uiLocale: user.uiLocale,
           displayName: safeDisplayName(user.displayName, user.username),
           reason: parsed.data.reason,
         }).catch((err: unknown) => request.log.warn({ err }, 'suspension email failed'))
@@ -464,7 +472,14 @@ const adminUsersRoutes: FastifyPluginAsync = async (fastify) => {
 
       const user = await fastify.prisma.user.findUnique({
         where: { id },
-        select: { id: true, email: true, username: true, displayName: true, suspendedAt: true },
+        select: {
+          id: true,
+          email: true,
+          username: true,
+          displayName: true,
+          suspendedAt: true,
+          uiLocale: true,
+        },
       })
       if (!user) return reply.status(404).send({ error: 'User not found' })
 
@@ -475,6 +490,7 @@ const adminUsersRoutes: FastifyPluginAsync = async (fastify) => {
       if (user.suspendedAt) {
         await sendAccountReinstatedEmail({
           to: user.email,
+          uiLocale: user.uiLocale,
           displayName: safeDisplayName(user.displayName, user.username),
           signInUrl: `${config.appUrl.replace(/\/$/, '')}/login`,
         }).catch((err: unknown) => request.log.warn({ err }, 'reinstatement email failed'))
