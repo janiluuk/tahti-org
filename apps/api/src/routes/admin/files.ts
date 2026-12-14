@@ -16,6 +16,8 @@ import {
   soundPlaybackKey,
   openApiBody,
   openApiResponse,
+  openApiNoContentResponse,
+  OkResponseSchema,
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 import { auditLog } from '../../lib/audit.js'
@@ -415,7 +417,11 @@ const adminFilesRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/admin/files/:id',
     {
       preHandler: requireBoard,
-      schema: { tags: ['admin'], description: 'Patch one sound file by id (board)' },
+      schema: {
+        response: openApiResponse(OkResponseSchema, 'Ok'),
+        tags: ['admin'],
+        description: 'Patch one sound file by id (board)',
+      },
     },
     async (request, reply) => {
       const actor = request.sessionUser!
@@ -472,7 +478,11 @@ const adminFilesRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/admin/files/:id',
     {
       preHandler: requireBoard,
-      schema: { tags: ['admin'], description: 'Delete an sound file (board)' },
+      schema: {
+        response: openApiNoContentResponse(),
+        tags: ['admin'],
+        description: 'Delete an sound file (board)',
+      },
     },
     async (request, reply) => {
       const actor = request.sessionUser!

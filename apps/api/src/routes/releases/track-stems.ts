@@ -15,6 +15,7 @@ import {
   openApiResponse,
   openApiResponses,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { restrictionErrorMessage } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
@@ -192,6 +193,7 @@ const releaseTrackStemRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: openApiNoContentResponse(),
         tags: ['releases'],
         description: 'Remove one stem from a release track',
       },

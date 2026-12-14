@@ -19,6 +19,7 @@ import {
   openApiResponse,
   openApiResponses,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { presignedPutUrl } from '../../lib/minio.js'
@@ -132,7 +133,10 @@ const meChannelMemberRoutes: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/me/channel/members/:id
   fastify.delete(
     '/api/me/channel/members/:id',
-    { preHandler: requireAuth, schema: { tags: ['channel'] } },
+    {
+      preHandler: requireAuth,
+      schema: { response: openApiNoContentResponse(), tags: ['channel'] },
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })
@@ -151,6 +155,7 @@ const meChannelMemberRoutes: FastifyPluginAsync = async (fastify) => {
     {
       preHandler: requireAuth,
       schema: {
+        response: openApiNoContentResponse(),
         tags: ['channel'],
         body: openApiBody(ReorderChannelMembersSchema, 'ReorderChannelMembers'),
       },

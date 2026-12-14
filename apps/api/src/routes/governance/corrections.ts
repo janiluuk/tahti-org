@@ -11,6 +11,7 @@ import {
   openApiResponse,
   openApiResponses,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireMember } from '../../plugins/auth.js'
 import { auditLog } from '../../lib/audit.js'
@@ -136,7 +137,10 @@ const correctionRoutes: FastifyPluginAsync = async (fastify) => {
   // (filed twice, or sorted out another way). The request stays, withdrawn.
   fastify.delete(
     '/api/v1/governance/corrections/:id',
-    { preHandler: requireMember, schema: { tags: ['governance'] } },
+    {
+      preHandler: requireMember,
+      schema: { response: openApiNoContentResponse(), tags: ['governance'] },
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

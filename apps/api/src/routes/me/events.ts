@@ -15,6 +15,7 @@ import {
   PublishArtistEventSchema,
   safeDisplayName,
   UpdateArtistEventSchema,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import {
   notifyTaggedParticipants,
@@ -285,7 +286,10 @@ const meEventRoutes: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/me/events/:id
   fastify.delete(
     '/api/me/events/:id',
-    { preHandler: requireAuth, schema: { tags: ['channel'] } },
+    {
+      preHandler: requireAuth,
+      schema: { response: openApiNoContentResponse(), tags: ['channel'] },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(IdParamSchema, request.params)

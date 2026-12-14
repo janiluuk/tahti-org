@@ -22,6 +22,7 @@ import {
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 import { presignedGetUrl } from '../../lib/minio.js'
@@ -320,7 +321,7 @@ const adminAiDjRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/admin/ai-dj/templates/:kind/:language',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    { preHandler: requireBoard, schema: { response: openApiNoContentResponse(), tags: ['admin'] } },
     async (request, reply) => {
       const params = parseRouteParams(AiDjPromptTemplateParamsSchema, request.params)
       if (!params) return reply.status(400).send({ error: 'Invalid path parameters' })
