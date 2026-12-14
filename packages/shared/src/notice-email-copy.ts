@@ -169,3 +169,61 @@ export function newsletterFooterLines(
     `Source code: ${opts.sourceUrl}`,
   ]
 }
+
+export type AddonReviewOutcome = 'APPROVED' | 'REJECTED' | 'DISABLED'
+
+export function addonReviewedTitle(
+  locale: EmailLocale,
+  outcome: AddonReviewOutcome,
+  name: string,
+): string {
+  if (locale === 'fi') {
+    if (outcome === 'APPROVED') return `${name} hyväksyttiin ja on nyt lisäosakaupassa`
+    if (outcome === 'REJECTED') return `${name} ei saanut hyväksyntää`
+    return `Hallitus poisti ${name} käytöstä`
+  }
+  if (outcome === 'APPROVED') return `${name} was approved and is in the add-on store`
+  if (outcome === 'REJECTED') return `${name} was not approved`
+  return `The board disabled ${name}`
+}
+
+export function payoutSentCopy(
+  locale: EmailLocale,
+  opts: { cents: number; payments: number; revenueUrl: string },
+): { title: string; body: string; emailSubject: string; emailText: string } {
+  const amount = formatEurosFor(locale, opts.cents)
+  if (locale === 'fi') {
+    const title = `${amount} maksettu sinulle`
+    const body =
+      opts.payments === 1
+        ? 'Yhdestä fanitilauksen maksusta'
+        : `${opts.payments} fanitilauksen maksusta`
+    return {
+      title,
+      body,
+      emailSubject: `Tahti · ${title}`,
+      emailText: `${title}\n${body}.\n\n${opts.revenueUrl}\n\nVoit poistaa nämä sähköpostit käytöstä kohdassa Asetukset → Ilmoitukset.`,
+    }
+  }
+  const title = `${amount} paid out to you`
+  const body = `From ${opts.payments} fan subscription payment${opts.payments === 1 ? '' : 's'}`
+  return {
+    title,
+    body,
+    emailSubject: `Tahti · ${title}`,
+    emailText: `${title}\n${body}.\n\n${opts.revenueUrl}\n\nYou can turn these emails off in Settings → Notifications.`,
+  }
+}
+
+export function membershipEndedCopy(locale: EmailLocale): { title: string; body: string } {
+  if (locale === 'fi') {
+    return {
+      title: 'Tahti-jäsenyytesi on päättynyt',
+      body: 'Tilisi on nyt ilmaisella tasolla. Uusi jäsenyys kohdassa Asetukset → Tili → Jäsenyys, niin saat jäsenominaisuudet takaisin.',
+    }
+  }
+  return {
+    title: 'Your Tahti membership has ended',
+    body: 'Your account is on the Free plan now. Renew in Settings → Account → Membership to get your member features back.',
+  }
+}

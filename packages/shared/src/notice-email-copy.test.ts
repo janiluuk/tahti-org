@@ -3,7 +3,10 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  addonReviewedTitle,
   correctionResolvedCopy,
+  membershipEndedCopy,
+  payoutSentCopy,
   fanPaymentFailedCopy,
   formatEurosFor,
   moneyMoveEmailText,
@@ -180,5 +183,36 @@ describe('newsletter', () => {
       'Peru tilaus: https://u',
       'Lähdekoodi: https://s',
     ])
+  })
+})
+
+describe('addonReviewedTitle', () => {
+  it("names the decision in the author's language", () => {
+    expect(addonReviewedTitle('en', 'APPROVED', 'Lyrics')).toBe(
+      'Lyrics was approved and is in the add-on store',
+    )
+    expect(addonReviewedTitle('fi', 'REJECTED', 'Lyrics')).toBe('Lyrics ei saanut hyväksyntää')
+    expect(addonReviewedTitle('fi', 'DISABLED', 'Lyrics')).toBe('Hallitus poisti Lyrics käytöstä')
+  })
+})
+
+describe('payoutSentCopy', () => {
+  it('writes the amount the Finnish way and counts payments', () => {
+    const fi = payoutSentCopy('fi', { cents: 1234, payments: 2, revenueUrl: 'https://x/r' })
+    expect(fi.title).toBe('12,34 € maksettu sinulle')
+    expect(fi.body).toBe('2 fanitilauksen maksusta')
+    expect(fi.emailText).toContain('https://x/r')
+    expect(fi.emailText).toContain('Asetukset → Ilmoitukset')
+    const en = payoutSentCopy('en', { cents: 500, payments: 1, revenueUrl: 'https://x/r' })
+    expect(en.title).toBe('€5.00 paid out to you')
+    expect(en.body).toBe('From 1 fan subscription payment')
+    expect(en.emailSubject).toBe('Tahti · €5.00 paid out to you')
+  })
+})
+
+describe('membershipEndedCopy', () => {
+  it('has a Finnish version', () => {
+    expect(membershipEndedCopy('fi').title).toBe('Tahti-jäsenyytesi on päättynyt')
+    expect(membershipEndedCopy('en').title).toBe('Your Tahti membership has ended')
   })
 })

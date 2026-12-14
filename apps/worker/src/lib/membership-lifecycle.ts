@@ -3,7 +3,7 @@
 
 import type { PrismaClient } from '@tahti/db'
 import nodemailer from 'nodemailer'
-import { smtpTransportOptions } from '@tahti/shared'
+import { membershipEndedCopy, resolveEmailLocale, smtpTransportOptions } from '@tahti/shared'
 
 const SMTP_HOST = process.env.SMTP_HOST ?? 'localhost'
 const SMTP_PORT = parseInt(process.env.SMTP_PORT ?? '1025', 10)
@@ -53,7 +53,7 @@ export async function processMembershipLapse(prisma: PrismaClient) {
       memberSince: { lt: cutoff },
       tier: 'ARTIST',
     },
-    select: { id: true },
+    select: { id: true, uiLocale: true },
   })
 
   let lapsed = 0
@@ -86,8 +86,7 @@ export async function processMembershipLapse(prisma: PrismaClient) {
         data: {
           userId: user.id,
           type: 'MEMBERSHIP_ENDED',
-          title: 'Your Tahti membership has ended',
-          body: 'Your account is on the Free plan now. Renew in Settings → Account → Membership to get your member features back.',
+          ...membershipEndedCopy(resolveEmailLocale(user.uiLocale)),
           url: '/settings/account',
         },
       }),

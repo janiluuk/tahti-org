@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { PrismaClient } from '@tahti/db'
+import { payoutSentCopy, resolveEmailLocale } from '@tahti/shared'
 import { APP_URL, sendWorkerMail } from './mailer.js'
 
 /** After a payout run, tells each artist how much was paid out to them in it —
@@ -27,12 +28,15 @@ export async function announcePayoutsSince(prisma: PrismaClient, since: Date) {
         deletedAt: true,
         notifyMoneyMovesInApp: true,
         notifyMoneyMovesEmail: true,
+        uiLocale: true,
       },
     })
     if (!artist || artist.deletedAt) continue
 
-    const title = `€${(cents / 100).toFixed(2)} paid out to you`
-    const body = `From ${row._count._all} fan subscription payment${row._count._all === 1 ? '' : 's'}`
+    const { title, body, emailSubject, emailText } = payoutSentCopy(
+      resolveEmailLocale(artist.uiLocale),
+      { cents, payments: row._count._all, revenueUrl: `${APP_URL}/studio/revenue` },
+    )
     try {
       if (artist.notifyMoneyMovesInApp) {
         await prisma.notification.create({
@@ -49,8 +53,8 @@ export async function announcePayoutsSince(prisma: PrismaClient, since: Date) {
       if (artist.notifyMoneyMovesEmail && artist.emailVerifiedAt) {
         await sendWorkerMail({
           to: artist.email,
-          subject: `Tahti · ${title}`,
-          text: `${title}\n${body}.\n\n${APP_URL}/studio/revenue\n\nYou can turn these emails off in Settings → Notifications.`,
+          subject: emailSubject,
+          text: emailText,
         })
       }
       announced++
