@@ -18,13 +18,15 @@ import {
   extractJsonObject,
   guessMusicEvent,
   isGenericBio,
+  soundPlaybackKey,
   parseAiDjFactCheck,
   parseAiDjText,
   type AiDjLanguage,
   type AiDjSegmentKind,
 } from '@tahti/shared'
 import { createLocalAiClient, localAiConfigFromEnv, type LocalAiClient } from '../lib/localai.js'
-import { putObjectBytes } from '../lib/minio.js'
+import { presignedGetUrl, putObjectBytes } from '../lib/minio.js'
+import { queueChannelTrack } from '../lib/orchestrator.js'
 
 /** Never let the review queue grow past this per station. */
 const MAX_PENDING_PER_STATION = 30
@@ -438,4 +440,102 @@ export async function processAiDjRenderJob(
     }
   }
   return { rendered, failed }
+}
+
+export interface AiDjQueueDeps {
+  now?: () => Date
+  presign?: (key: string) => Promise<string>
+  push?: (channelId: string, url: string) => Promise<boolean>
+}
+
+/** Liquidsoap fetches presigned links through its s3get: protocol (see
+ * liquidsoap-channel.liq.template), as it does for the fallback playlist. */
+const QUEUE_URL_TTL_SEC = 6 * 60 * 60
+const MAX_QUEUED_PER_STATION = 2
+
+/** Plays requests next instead of waiting for the track to come round in the
+ * rotation: once a request's shoutout is voiced, the shoutout and then the
+ * track go into the station's jump queue. A station that isn't running keeps
+ * the request for the rotation, where the shoutout is spliced in before the
+ * track as before. */
+export async function processAiDjQueueJob(
+  prisma: PrismaClient,
+  deps: AiDjQueueDeps = {},
+): Promise<Record<string, unknown>> {
+  const settings = await loadSettings(prisma)
+  if (!settings?.enabled) return { skipped: 'off' }
+  const now = deps.now?.() ?? new Date()
+  const presign = deps.presign ?? ((key: string) => presignedGetUrl(key, QUEUE_URL_TTL_SEC))
+  const push = deps.push ?? queueChannelTrack
+
+  const stations = await prisma.channel.findMany({
+    where: { slug: { in: settings.stationSlugs } },
+    select: { id: true },
+  })
+  const segments = await prisma.aiDjSegment.findMany({
+    where: {
+      channelId: { in: stations.map((station) => station.id) },
+      kind: 'REQUEST',
+      status: 'APPROVED',
+      renderStatus: 'READY',
+      audioKey: { not: null },
+      requestId: { not: null },
+      targetSoundId: { not: null },
+      expiresAt: { gt: now },
+    },
+    orderBy: { createdAt: 'asc' },
+    select: { id: true, channelId: true, audioKey: true, requestId: true, targetSoundId: true },
+  })
+  const scheduled = new Set(
+    (
+      await prisma.songRequest.findMany({
+        where: {
+          id: { in: segments.map((segment) => segment.requestId!) },
+          status: 'SCHEDULED',
+        },
+        select: { id: true },
+      })
+    ).map((request) => request.id),
+  )
+
+  const handled = new Set<string>()
+  const perStation = new Map<string, number>()
+  const offline = new Set<string>()
+  let queued = 0
+  let declined = 0
+  for (const segment of segments) {
+    const requestId = segment.requestId!
+    if (!scheduled.has(requestId) || handled.has(requestId) || offline.has(segment.channelId))
+      continue
+    if ((perStation.get(segment.channelId) ?? 0) >= MAX_QUEUED_PER_STATION) continue
+    handled.add(requestId)
+
+    const sound = await prisma.sound.findUnique({
+      where: { id: segment.targetSoundId! },
+      select: {
+        status: true,
+        mp3Key: true,
+        flacKey: true,
+        channel: { select: { aiDjOptOut: true } },
+      },
+    })
+    const trackKey = sound?.status === 'READY' ? soundPlaybackKey(sound) : null
+    if (!sound || !trackKey || sound.channel.aiDjOptOut) {
+      await prisma.songRequest.update({ where: { id: requestId }, data: { status: 'DECLINED' } })
+      await prisma.aiDjSegment.updateMany({ where: { requestId }, data: { expiresAt: now } })
+      declined++
+      continue
+    }
+
+    if (!(await push(segment.channelId, `s3get:${await presign(segment.audioKey!)}`))) {
+      offline.add(segment.channelId)
+      continue
+    }
+    await push(segment.channelId, `s3get:${await presign(trackKey)}`)
+    await prisma.songRequest.update({ where: { id: requestId }, data: { status: 'PLAYED' } })
+    await prisma.aiDjSegment.updateMany({ where: { requestId }, data: { expiresAt: now } })
+    perStation.set(segment.channelId, (perStation.get(segment.channelId) ?? 0) + 1)
+    queued++
+  }
+  return { queued, declined, offline: offline.size }
 }

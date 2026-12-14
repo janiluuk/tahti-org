@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '@tahti/db'
 import type { AiDjChatMessage } from '@tahti/shared'
-import { processAiDjGenerateJob, processAiDjRenderJob } from './ai-dj.js'
+import { processAiDjGenerateJob, processAiDjQueueJob, processAiDjRenderJob } from './ai-dj.js'
 
 const PREFIX = `aidj${Date.now()}`
 const NOW = new Date('2031-03-02T12:00:00Z')
@@ -102,6 +102,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await prisma.aiDjSegment.deleteMany({ where: { channelId: stationId } })
+  await prisma.songRequest.deleteMany({ where: { channelId: stationId } })
   await prisma.aiDjSettings.upsert({
     where: { id: 'global' },
     create: {
@@ -209,5 +210,86 @@ describe('AI DJ render', () => {
     const after = await prisma.aiDjSegment.findUnique({ where: { id: segment.id } })
     expect(after).toMatchObject({ renderStatus: 'READY', durationSec: 4 })
     expect(uploads).toEqual([`ai-dj/${stationId}/${segment.id}.mp3`])
+  })
+})
+
+describe('AI DJ request queue', () => {
+  async function readyShoutout(soundId: string) {
+    const request = await prisma.songRequest.create({
+      data: { channelId: stationId, soundId, requesterName: 'Mira', status: 'SCHEDULED' },
+    })
+    const segment = await prisma.aiDjSegment.create({
+      data: {
+        channelId: stationId,
+        kind: 'REQUEST',
+        text: 'Mira asked for this one.',
+        facts: {},
+        status: 'APPROVED',
+        renderStatus: 'READY',
+        audioKey: `ai-dj/${stationId}/shout.mp3`,
+        targetSoundId: soundId,
+        requestId: request.id,
+        expiresAt: new Date(NOW.getTime() + 60_000),
+      },
+    })
+    return { request, segment }
+  }
+
+  const presign = async (key: string) => `https://cdn.test/${key}`
+
+  it('plays a voiced request next: the shoutout, then the track', async () => {
+    const { request, segment } = await readyShoutout(trackId)
+    const pushed: string[] = []
+    const summary = await processAiDjQueueJob(prisma, {
+      now: () => NOW,
+      presign,
+      push: async (channelId, url) => {
+        expect(channelId).toBe(stationId)
+        pushed.push(url)
+        return true
+      },
+    })
+    expect(summary).toEqual({ queued: 1, declined: 0, offline: 0 })
+    expect(pushed).toEqual([
+      `s3get:https://cdn.test/ai-dj/${stationId}/shout.mp3`,
+      's3get:https://cdn.test/mp3/a.mp3',
+    ])
+    expect((await prisma.songRequest.findUnique({ where: { id: request.id } }))?.status).toBe(
+      'PLAYED',
+    )
+    expect(
+      (await prisma.aiDjSegment.findUnique({ where: { id: segment.id } }))?.expiresAt.getTime(),
+    ).toBe(NOW.getTime())
+  })
+
+  it('leaves the request for the rotation while the station is not running', async () => {
+    const { request } = await readyShoutout(trackId)
+    const summary = await processAiDjQueueJob(prisma, {
+      now: () => NOW,
+      presign,
+      push: async () => false,
+    })
+    expect(summary).toEqual({ queued: 0, declined: 0, offline: 1 })
+    expect((await prisma.songRequest.findUnique({ where: { id: request.id } }))?.status).toBe(
+      'SCHEDULED',
+    )
+  })
+
+  it('declines a request whose artist has opted out since', async () => {
+    const { request } = await readyShoutout(optedOutTrackId)
+    const pushed: string[] = []
+    const summary = await processAiDjQueueJob(prisma, {
+      now: () => NOW,
+      presign,
+      push: async (_channelId, url) => {
+        pushed.push(url)
+        return true
+      },
+    })
+    expect(summary).toEqual({ queued: 0, declined: 1, offline: 0 })
+    expect(pushed).toEqual([])
+    expect((await prisma.songRequest.findUnique({ where: { id: request.id } }))?.status).toBe(
+      'DECLINED',
+    )
   })
 })

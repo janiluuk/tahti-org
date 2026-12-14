@@ -82,3 +82,9 @@ export async function spawnOrchestratorChannel(
 ): Promise<boolean> {
   return orchestratorPost('/spawn', { channelId, slug, broadcastId, template }, { warnOnly: true })
 }
+
+/** Queues one audio URL to play next on a running channel (Liquidsoap's
+ * jump_queue, ahead of the rotation). False when the channel isn't running. */
+export async function queueChannelTrack(channelId: string, url: string): Promise<boolean> {
+  return orchestratorPost('/previous', { channelId, url }, { warnOnly: true })
+}
