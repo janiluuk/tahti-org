@@ -10,7 +10,9 @@ import {
   type ListeningPartySummaryDto,
   type ListeningPartyTimeline,
 } from '@tahti/shared'
+import { config } from '../config.js'
 import { resolveReleaseArtworkUrl } from './release-artwork.js'
+import { liveHlsUrl } from './stream-quality.js'
 import { userName } from './safe-names.js'
 import { stripeEnabled } from './stripe.js'
 
@@ -26,11 +28,15 @@ export const listeningPartySelect = {
   hostNote: true,
   canceledAt: true,
   chatSlowModeSec: true,
+  playoutStartedAt: true,
+  playoutEndedAt: true,
   channel: {
     select: {
       slug: true,
+      state: true,
       storeEnabled: true,
-      user: { select: { username: true, displayName: true, avatarUrl: true } },
+      broadcasts: { where: { endedAt: null }, select: { id: true }, take: 1 },
+      user: { select: { username: true, displayName: true, avatarUrl: true, tier: true } },
     },
   },
   host: { select: { username: true, displayName: true, avatarUrl: true } },
@@ -142,6 +148,21 @@ export async function buildListeningPartySummary(
   }
 }
 
+/**
+ * The host channel's own stream URL while the party is airing on it: the
+ * worker switched the channel's rotation to the party, the channel is on air
+ * and no live broadcast has taken the stream over.
+ */
+export function partyStreamUrl(
+  party: Pick<ListeningPartyRow, 'playoutStartedAt' | 'playoutEndedAt' | 'channel'>,
+  state: ListeningPartyDto['state'],
+): string | null {
+  const { channel } = party
+  if (state !== 'LIVE' || !party.playoutStartedAt || party.playoutEndedAt) return null
+  if (channel.state !== 'LIVE' || channel.broadcasts.length > 0) return null
+  return liveHlsUrl(config.hlsBaseUrl, channel.slug, channel.user.tier)
+}
+
 export async function buildListeningPartyDto(
   prisma: PrismaClient,
   party: ListeningPartyRow,
@@ -160,6 +181,7 @@ export async function buildListeningPartyDto(
     serverNow: now.toISOString(),
     hostNote: party.hostNote,
     chatSlowModeSec: party.chatSlowModeSec,
+    streamUrl: partyStreamUrl(party, timeline.state),
     channel: channelView(party),
     host: {
       username: party.host.username,
