@@ -39,6 +39,7 @@ stream.staging.tahti.live {
 		output file /var/log/caddy/hls-access.log {
 			roll_size 100mb
 			roll_keep 3
+			roll_keep_for 720h
 		}
 		format json
 	}

@@ -17,6 +17,7 @@ export interface AuthRowRetentionOptions {
 export interface AuthRowRetentionSummary {
   sessions: number
   refreshTokens: number
+  scrubbedIps: number
   batches: number
   graceDays: number
 }
@@ -100,6 +101,33 @@ export async function pruneSessions(
   )
 }
 
+/** Clears the IP address and country of sessions that ended at `now` and
+ * that no refresh token can bring back, so the privacy promise (session IP
+ * data goes when the session ends) holds during the grace period too. */
+export async function scrubEndedSessionIps(
+  prisma: Db,
+  now: Date,
+  batchSize: number,
+): Promise<{ deleted: number; batches: number }> {
+  return deleteInBatches(
+    () => prisma.$executeRaw`
+      UPDATE "core"."Session" SET "ipAddress" = NULL, "countryCode" = NULL
+      WHERE "id" = ANY(ARRAY(
+        SELECT s."id" FROM "core"."Session" s
+        WHERE s."expiresAt" < ${now}
+          AND (s."ipAddress" IS NOT NULL OR s."countryCode" IS NOT NULL)
+          AND NOT EXISTS (
+            SELECT 1 FROM "core"."RefreshToken" rt
+            WHERE rt."sessionId" = s."id"
+              AND rt."revokedAt" IS NULL
+              AND rt."expiresAt" >= ${now}
+          )
+        LIMIT ${batchSize}
+      ))`,
+    batchSize,
+  )
+}
+
 /** Removes Session and RefreshToken rows that can no longer authenticate and
  * have been dead for longer than the grace period. */
 export async function processAuthRowRetentionJob(
@@ -115,11 +143,19 @@ export async function processAuthRowRetentionJob(
   // cascaded rows would not show up in the count.
   const tokens = await pruneRefreshTokens(prisma, cutoff, batchSize)
   const sessions = await pruneSessions(prisma, cutoff, batchSize)
-  const batches = tokens.batches + sessions.batches
+  const scrubbed = await scrubEndedSessionIps(prisma, now, batchSize)
+  const batches = tokens.batches + sessions.batches + scrubbed.batches
 
   console.log(
     `[auth-row-retention] deleted ${sessions.deleted} Session and ${tokens.deleted} ` +
-      `RefreshToken rows in ${batches} batches (dead for more than ${graceDays}d)`,
+      `RefreshToken rows in ${batches} batches (dead for more than ${graceDays}d), ` +
+      `cleared the IP of ${scrubbed.deleted} ended sessions`,
   )
-  return { sessions: sessions.deleted, refreshTokens: tokens.deleted, batches, graceDays }
+  return {
+    sessions: sessions.deleted,
+    refreshTokens: tokens.deleted,
+    scrubbedIps: scrubbed.deleted,
+    batches,
+    graceDays,
+  }
 }
