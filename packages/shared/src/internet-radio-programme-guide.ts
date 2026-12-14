@@ -18,7 +18,9 @@ export interface ProgrammeAiring {
   url: string | null
 }
 
-const GUIDE_LIMIT = 8
+/** Kept past the 8 the API shows, so a guide cached for half an hour still
+ * has enough upcoming shows once the earliest have ended. */
+const GUIDE_LIMIT = 16
 const HELSINKI = 'Europe/Helsinki'
 
 function helsinkiOffsetMinutes(at: Date): number {
