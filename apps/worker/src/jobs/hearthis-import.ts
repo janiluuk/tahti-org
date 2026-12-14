@@ -128,6 +128,12 @@ export async function processHearthisImportJob(job: Job): Promise<void> {
           ? `"${importJob.fileName}" could not be imported from hearthis.at`
           : 'A track could not be imported from hearthis.at',
         body: 'See why on Upload, then try the import again.',
+        fi: {
+          title: importJob.fileName
+            ? `Tiedostoa "${importJob.fileName}" ei voitu tuoda palvelusta hearthis.at`
+            : 'Kappaletta ei voitu tuoda palvelusta hearthis.at',
+          body: 'Katso syy kohdasta Lataa ja yritä tuontia uudelleen.',
+        },
         url: '/studio/upload',
       })
     }

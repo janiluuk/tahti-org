@@ -123,12 +123,15 @@ describe('processRenderSoundEditJob', () => {
     expect(prismaMock.$transaction).toHaveBeenCalled()
     expect(syncActiveVersionToItem).toHaveBeenCalledWith(prismaMock, 'item-1')
     expect(rm).toHaveBeenCalledWith('/tmp/tahti-render-edit-xyz', { recursive: true, force: true })
-    expect(notifyJobOutcome).toHaveBeenCalledWith(prismaMock, {
-      userId: 'user-1',
-      outcome: 'done',
-      title: 'Your edit of "Night drive" is ready',
-      url: '/studio/sounds/item-1',
-    })
+    expect(notifyJobOutcome).toHaveBeenCalledWith(
+      prismaMock,
+      expect.objectContaining({
+        userId: 'user-1',
+        outcome: 'done',
+        title: 'Your edit of "Night drive" is ready',
+        url: '/studio/sounds/item-1',
+      }),
+    )
   })
 
   it('tells the artist when the final attempt fails', async () => {

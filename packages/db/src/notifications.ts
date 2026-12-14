@@ -1134,19 +1134,26 @@ export async function notifyUserOfAccountRestriction(
 export async function notifyUserOfBoardAccountChange(
   prisma: PrismaClient,
   userId: string,
-  change: { title: string; body?: string | null; url: string },
+  change: {
+    title: string
+    body?: string | null
+    /** Finnish copy, used when the account's `uiLocale` is Finnish. */
+    fi?: { title: string; body?: string | null }
+    url: string
+  },
 ): Promise<void> {
   const user = await prisma.user.findFirst({
     where: { id: userId, ...availableUserWhere },
-    select: { id: true },
+    select: { id: true, uiLocale: true },
   })
   if (!user) return
+  const copy = change.fi && resolveNotificationLocale(user.uiLocale) === 'fi' ? change.fi : change
   await prisma.notification.create({
     data: {
       userId: user.id,
       type: 'BOARD_ACCOUNT_CHANGE',
-      title: change.title,
-      body: change.body?.slice(0, 500) ?? null,
+      title: copy.title,
+      body: copy.body?.slice(0, 500) ?? null,
       url: change.url,
     },
   })

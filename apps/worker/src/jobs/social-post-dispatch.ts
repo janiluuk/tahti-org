@@ -169,6 +169,10 @@ async function tellPostFailed(
     outcome: 'failed',
     title: `Your post to ${PLATFORM_LABELS[post.platform] ?? post.platform} didn't go out`,
     body: reason,
+    fi: {
+      title: `Julkaisusi palveluun ${PLATFORM_LABELS[post.platform] ?? post.platform} ei lähtenyt`,
+      body: reason,
+    },
     url: '/settings/artist',
   })
 }

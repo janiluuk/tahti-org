@@ -15,7 +15,7 @@ describe('recordingSavedNotice', () => {
   it('says a published recording is a track', () => {
     expect(
       recordingSavedNotice({ id: 's1', title: 'Friday set', isPublic: true, ownerId: 'u1' }),
-    ).toEqual({
+    ).toMatchObject({
       userId: 'u1',
       outcome: 'done',
       title: 'Your broadcast "Friday set" is now a track',

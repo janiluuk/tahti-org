@@ -91,3 +91,60 @@ describe('GET /api/v1/internet-radio/now-playing', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
+
+describe('GET /api/v1/internet-radio/coming-up', () => {
+  let app: Awaited<ReturnType<typeof buildApp>>
+
+  beforeAll(async () => {
+    app = await buildApp({ logger: false })
+    await app.ready()
+  })
+
+  afterAll(async () => {
+    await app.close()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("lists a station's next programmes from its schedule feed", async () => {
+    const start = new Date(Date.now() + 60 * 60_000)
+    const wall = (at: Date) =>
+      new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Europe/Helsinki',
+        dateStyle: 'short',
+        timeStyle: 'medium',
+      }).format(at)
+    const feed = JSON.stringify({
+      programs: {
+        next: [
+          {
+            program_title: 'Aamut',
+            begin: wall(start),
+            end: wall(new Date(start.getTime() + 3600_000)),
+          },
+        ],
+      },
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(feed))),
+    )
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/v1/internet-radio/coming-up?url=${encodeURIComponent('https://www.radiohelsinki.fi/?guide')}`,
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().programmes).toEqual([expect.objectContaining({ title: 'Aamut', url: null })])
+    expect(res.headers['cache-control']).toBe('public, max-age=300')
+  })
+
+  it('answers 404 for a station without a schedule feed', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/v1/internet-radio/coming-up?url=${encodeURIComponent('https://www.rayo.fi/nrj')}`,
+    })
+    expect(res.statusCode).toBe(404)
+  })
+})

@@ -38,6 +38,7 @@ import { FINE_PEAKS_MIN_DURATION_SEC, type PeaksPyramid } from '@tahti/audio-edi
 import {
   isFinalAttempt,
   soundProcessingErrorMessage,
+  soundProcessingErrorMessageFi,
   type SoundProcessingStage,
 } from '../lib/sound-processing-error.js'
 
@@ -192,6 +193,12 @@ export function uploadReadyNotice(item: {
     body: item.isPublic
       ? 'It is live on your channel.'
       : 'It is saved as private; publish it from Studio when you are ready.',
+    fi: {
+      title: `"${item.title}" on valmis`,
+      body: item.isPublic
+        ? 'Se on julkaistu kanavallasi.'
+        : 'Se on tallennettu yksityisenä; julkaise se Studiossa, kun olet valmis.',
+    },
     url: `/studio/sounds/${item.id}`,
   }
 }
@@ -352,6 +359,10 @@ export async function processTranscodeJob(job: Job): Promise<void> {
         outcome: 'failed',
         title: `"${item.title}" could not be processed`,
         body: soundProcessingErrorMessage(stage),
+        fi: {
+          title: `Kappaletta "${item.title}" ei voitu käsitellä`,
+          body: soundProcessingErrorMessageFi(stage),
+        },
         url: `/studio/sounds/${itemId}`,
       })
     }

@@ -21,7 +21,7 @@ import {
   openApiResponses,
   parseRouteParams,
 } from '@tahti/shared'
-import { actorDisplayName, availableUserWhere } from '@tahti/db'
+import { actorDisplayName, availableUserWhere, resolveNotificationLocale } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
 import { resolveChannelForModeration } from '../../lib/channel-access.js'
 import { ensureChannelOwnerModerator } from '../../lib/channel-owner-moderator.js'
@@ -102,7 +102,7 @@ const meModerators: FastifyPluginAsync = async (fastify) => {
 
       const target = await fastify.prisma.user.findFirst({
         where: { username, ...availableUserWhere },
-        select: { id: true, username: true, displayName: true },
+        select: { id: true, username: true, displayName: true, uiLocale: true },
       })
       if (!target) return reply.status(404).send({ error: 'User not found' })
       if (target.id === user.id) {
@@ -131,8 +131,15 @@ const meModerators: FastifyPluginAsync = async (fastify) => {
               userId: target.id,
               type: 'MODERATOR_ADDED',
               actorUserId: user.id,
-              title: `${actorDisplayName(user)} made you a moderator of their channel`,
-              body: 'You can now remove messages and ban people from posting in its chat.',
+              ...(resolveNotificationLocale(target.uiLocale) === 'fi'
+                ? {
+                    title: `${actorDisplayName(user)} teki sinusta kanavansa moderaattorin`,
+                    body: 'Voit nyt poistaa viestejä ja estää ihmisiä kirjoittamasta sen chattiin.',
+                  }
+                : {
+                    title: `${actorDisplayName(user)} made you a moderator of their channel`,
+                    body: 'You can now remove messages and ban people from posting in its chat.',
+                  }),
               url: `/moderate/${channel.slug}`,
             },
           })

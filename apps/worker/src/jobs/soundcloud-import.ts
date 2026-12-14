@@ -146,6 +146,12 @@ export async function processSoundcloudImportJob(job: Job): Promise<void> {
           ? `"${importJob.fileName}" could not be imported from SoundCloud`
           : 'A track could not be imported from SoundCloud',
         body: 'See why on Upload, then try the import again.',
+        fi: {
+          title: importJob.fileName
+            ? `Tiedostoa "${importJob.fileName}" ei voitu tuoda palvelusta SoundCloud`
+            : 'Kappaletta ei voitu tuoda palvelusta SoundCloud',
+          body: 'Katso syy kohdasta Lataa ja yritä tuontia uudelleen.',
+        },
         url: '/studio/upload',
       })
     }

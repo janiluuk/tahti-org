@@ -150,7 +150,9 @@ export {
 export {
   activeRadioShow,
   radioShowPlaybackRows,
+  radioShowRuleWhere,
   type ActiveRadioShow,
+  type RadioShowRules,
   type RadioShowPlaybackRow,
 } from './radio-shows.js'
 export { recordInternetRadioPlay } from './internet-radio-history.js'

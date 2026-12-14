@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import { activeRadioShow, type PrismaClient } from '@tahti/db'
+import { activeRadioShow, radioShowRuleWhere, type PrismaClient } from '@tahti/db'
 
 export type RadioShowOnAir = {
   id: string
@@ -24,13 +24,9 @@ export async function showOnAirFor(
   const show = await activeRadioShow(prisma, channelId, at)
   if (!show) return null
   let belongs = show.soundIds.includes(soundId)
-  if (!belongs && show.genres.length > 0) {
-    const sound = await prisma.sound.findUnique({
-      where: { id: soundId },
-      select: { genre: true },
-    })
-    const genre = sound?.genre?.toLowerCase()
-    belongs = Boolean(genre && show.genres.some((g) => g.toLowerCase() === genre))
+  const rules = radioShowRuleWhere(show)
+  if (!belongs && rules) {
+    belongs = (await prisma.sound.count({ where: { AND: [{ id: soundId }, rules] } })) > 0
   }
   if (!belongs) return null
   return {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import { availableUserWhere, type PrismaClient } from '@tahti/db'
+import { availableUserWhere, resolveNotificationLocale, type PrismaClient } from '@tahti/db'
 import { userName } from './safe-names.js'
 import { isBlockedEitherWay } from './user-blocks.js'
 
@@ -17,7 +17,7 @@ export async function notifyGreenRoomGuest(
     const [guest, host] = await Promise.all([
       prisma.user.findFirst({
         where: { id: invite.guestId, ...availableUserWhere },
-        select: { id: true },
+        select: { id: true, uiLocale: true },
       }),
       prisma.user.findUnique({
         where: { id: invite.hostId },
@@ -31,8 +31,15 @@ export async function notifyGreenRoomGuest(
         userId: guest.id,
         type: 'GREEN_ROOM_INVITE',
         actorUserId: invite.hostId,
-        title: `${userName(host)} invited you to their green room`,
-        body: 'Join while the broadcast is live.',
+        ...(resolveNotificationLocale(guest.uiLocale) === 'fi'
+          ? {
+              title: `${userName(host)} kutsui sinut lähetyksensä odotushuoneeseen`,
+              body: 'Liity, kun lähetys on käynnissä.',
+            }
+          : {
+              title: `${userName(host)} invited you to their green room`,
+              body: 'Join while the broadcast is live.',
+            }),
         url: `/u/${host.username}/green-room`,
       },
     })

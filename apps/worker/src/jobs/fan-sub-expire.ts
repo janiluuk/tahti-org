@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
-import { actorDisplayName, type PrismaClient } from '@tahti/db'
+import { actorDisplayName, resolveNotificationLocale, type PrismaClient } from '@tahti/db'
 
 const GRACE_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -24,7 +24,7 @@ export async function processFanSubExpire(prisma: PrismaClient, now: Date = new 
       artistUserId: true,
       tierName: true,
       artist: { select: { username: true, displayName: true } },
-      subscriber: { select: { deletedAt: true } },
+      subscriber: { select: { deletedAt: true, uiLocale: true } },
     },
   })
   if (ending.length === 0) return { expired: 0 }
@@ -41,8 +41,15 @@ export async function processFanSubExpire(prisma: PrismaClient, now: Date = new 
         userId: sub.subscriberUserId,
         type: 'FAN_SUB_EXPIRED' as const,
         actorUserId: sub.artistUserId,
-        title: `Your ${sub.tierName} subscription to ${actorDisplayName(sub.artist)} has ended`,
-        body: 'Subscribe again any time to get your fan access back.',
+        ...(resolveNotificationLocale(sub.subscriber.uiLocale) === 'fi'
+          ? {
+              title: `${sub.tierName}-tilauksesi artistille ${actorDisplayName(sub.artist)} on päättynyt`,
+              body: 'Tilaa uudelleen milloin tahansa, niin saat fanipääsysi takaisin.',
+            }
+          : {
+              title: `Your ${sub.tierName} subscription to ${actorDisplayName(sub.artist)} has ended`,
+              body: 'Subscribe again any time to get your fan access back.',
+            }),
         url: `/subscribe/${sub.artist.username}`,
       })),
   })

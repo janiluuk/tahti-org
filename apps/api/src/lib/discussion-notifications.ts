@@ -3,7 +3,7 @@
 
 import type { PrismaClient } from '@tahti/db'
 import { availableUserWhere } from '@tahti/db'
-import { membersToNotify } from './motion-notifications.js'
+import { localizedGovernanceRows, membersToNotify } from './motion-notifications.js'
 import { recordMentions } from './mentions.js'
 
 /**
@@ -41,14 +41,12 @@ export async function notifyDiscussionParticipants(
   const ids = participants.map((p) => p.userId).filter((id) => !alreadyTold.has(id))
   if (ids.length === 0) return 0
   await prisma.notification.createMany({
-    data: ids.map((userId) => ({
-      userId,
-      type: 'DISCUSSION_REPLY' as const,
-      actorUserId,
-      title: 'New reply in a discussion you follow',
-      body: `Someone replied to "${topic.title}".`,
-      url,
-    })),
+    data: await localizedGovernanceRows(
+      prisma,
+      ids,
+      { kind: 'discussion-reply', title: topic.title },
+      { type: 'DISCUSSION_REPLY' as const, actorUserId, url },
+    ),
   })
   return ids.length
 }
@@ -63,14 +61,16 @@ export async function notifyMembersOfDiscussionOpened(
   const ids = await membersToNotify(prisma, actorUserId)
   if (ids.length === 0) return 0
   await prisma.notification.createMany({
-    data: ids.map((userId) => ({
-      userId,
-      type: 'DISCUSSION_OPENED' as const,
-      actorUserId,
-      title: 'The board opened a discussion',
-      body: `Join the conversation: "${topic.title}".`,
-      url: `/governance/discussions/${topic.id}`,
-    })),
+    data: await localizedGovernanceRows(
+      prisma,
+      ids,
+      { kind: 'discussion-opened', title: topic.title },
+      {
+        type: 'DISCUSSION_OPENED' as const,
+        actorUserId,
+        url: `/governance/discussions/${topic.id}`,
+      },
+    ),
   })
   return ids.length
 }
@@ -93,14 +93,16 @@ export async function notifyDiscussionClosed(
   })
   if (participants.length === 0) return 0
   await prisma.notification.createMany({
-    data: participants.map(({ userId }) => ({
-      userId,
-      type: 'DISCUSSION_CLOSED' as const,
-      actorUserId,
-      title: 'A discussion you follow was closed',
-      body: `"${topic.title}" takes no more replies.`,
-      url: `/governance/discussions/${topic.id}`,
-    })),
+    data: await localizedGovernanceRows(
+      prisma,
+      participants.map(({ userId }) => userId),
+      { kind: 'discussion-closed', title: topic.title },
+      {
+        type: 'DISCUSSION_CLOSED' as const,
+        actorUserId,
+        url: `/governance/discussions/${topic.id}`,
+      },
+    ),
   })
   return participants.length
 }
@@ -129,14 +131,16 @@ export async function notifyDiscussionMentions(
   })
   if (members.length === 0) return 0
   await prisma.notification.createMany({
-    data: members.map(({ id }) => ({
-      userId: id,
-      type: 'DISCUSSION_MENTION' as const,
-      actorUserId,
-      title: 'You were mentioned in a discussion',
-      body: `In "${topic.title}".`,
-      url: `/governance/discussions/${topic.id}`,
-    })),
+    data: await localizedGovernanceRows(
+      prisma,
+      members.map(({ id }) => id),
+      { kind: 'discussion-mention', title: topic.title },
+      {
+        type: 'DISCUSSION_MENTION' as const,
+        actorUserId,
+        url: `/governance/discussions/${topic.id}`,
+      },
+    ),
   })
   return members.length
 }

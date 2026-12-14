@@ -103,6 +103,10 @@ export async function processSeparateStemsJob(job: Job): Promise<void> {
       outcome: 'done',
       title: `Stems for "${item.title}" are ready`,
       body: `Download them within ${STEM_RETENTION_DAYS} days.`,
+      fi: {
+        title: `Kappaleen "${item.title}" stemmit ovat valmiit`,
+        body: `Lataa ne ${STEM_RETENTION_DAYS} päivän kuluessa.`,
+      },
       url: `/studio/sounds/${soundId}`,
     })
   } catch (err) {
@@ -116,6 +120,10 @@ export async function processSeparateStemsJob(job: Job): Promise<void> {
         outcome: 'failed',
         title: `Stems for "${item.title}" could not be made`,
         body: 'Try splitting the track again from Studio.',
+        fi: {
+          title: `Kappaleen "${item.title}" stemmejä ei voitu tehdä`,
+          body: 'Yritä jakaa kappale uudelleen Studiossa.',
+        },
         url: `/studio/sounds/${soundId}`,
       })
     }

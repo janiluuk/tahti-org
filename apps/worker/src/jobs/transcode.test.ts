@@ -112,13 +112,16 @@ describe('processTranscodeJob failures', () => {
     await expect(processTranscodeJob(jobFor(0))).rejects.toThrow()
     expect(notifyJobOutcome).not.toHaveBeenCalled()
     await expect(processTranscodeJob(jobFor(2))).rejects.toThrow()
-    expect(notifyJobOutcome).toHaveBeenCalledWith(prismaMock, {
-      userId: 'user-1',
-      outcome: 'failed',
-      title: '"Night drive" could not be processed',
-      body: 'The uploaded file could not be found. Try uploading it again.',
-      url: '/studio/sounds/snd-1',
-    })
+    expect(notifyJobOutcome).toHaveBeenCalledWith(
+      prismaMock,
+      expect.objectContaining({
+        userId: 'user-1',
+        outcome: 'failed',
+        title: '"Night drive" could not be processed',
+        body: 'The uploaded file could not be found. Try uploading it again.',
+        url: '/studio/sounds/snd-1',
+      }),
+    )
   })
 
   it('keeps the sound pending while BullMQ still has attempts left', async () => {
@@ -132,7 +135,7 @@ describe('uploadReadyNotice', () => {
   it('says whether the new track is live or private', async () => {
     const { uploadReadyNotice } = await import('./transcode.js')
     const base = { id: 's1', title: 'Night drive', channel: { userId: 'u1' } }
-    expect(uploadReadyNotice({ ...base, isPublic: true })).toEqual({
+    expect(uploadReadyNotice({ ...base, isPublic: true })).toMatchObject({
       userId: 'u1',
       outcome: 'done',
       title: '"Night drive" is ready',

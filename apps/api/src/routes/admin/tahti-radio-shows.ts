@@ -7,11 +7,13 @@ import {
   AdminRadioShowBodySchema,
   AdminRadioShowListSchema,
   TAHTI_RADIO_SLUG,
+  openApiBody,
   openApiResponse,
   type AdminRadioShowBody,
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 import { getCuratedChannelIdBySlug } from '../../lib/curated-rotation-admin.js'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 import { trackArtistName } from '../../lib/safe-names.js'
 
 const showSelect = {
@@ -21,6 +23,9 @@ const showSelect = {
   coverUrl: true,
   soundIds: true,
   genres: true,
+  tags: true,
+  bpmMin: true,
+  bpmMax: true,
   slots: {
     orderBy: [{ dayOfWeek: 'asc' as const }, { startMinute: 'asc' as const }],
     select: { dayOfWeek: true, startMinute: true, durationMinutes: true },
@@ -106,7 +111,14 @@ const adminTahtiRadioShowsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/api/admin/tahti-radio/shows',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      ...handlerValidatedBody,
+      preHandler: requireBoard,
+      schema: {
+        tags: ['admin'],
+        body: openApiBody(AdminRadioShowBodySchema, 'AdminRadioShowBody'),
+      },
+    },
     async (request, reply) => {
       const parsed = AdminRadioShowBodySchema.safeParse(request.body)
       if (!parsed.success) return reply.status(400).send({ error: 'Invalid show' })
@@ -124,6 +136,9 @@ const adminTahtiRadioShowsRoutes: FastifyPluginAsync = async (fastify) => {
           coverUrl: body.coverUrl ?? null,
           soundIds: [...new Set(body.soundIds)],
           genres: [...new Set(body.genres.map((g) => g.toLowerCase()))],
+          tags: [...new Set(body.tags.map((t) => t.toLowerCase()))],
+          bpmMin: body.bpmMin ?? null,
+          bpmMax: body.bpmMax ?? null,
           slots: { create: body.slots },
         },
         select: { id: true },
@@ -134,7 +149,14 @@ const adminTahtiRadioShowsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.put(
     '/api/admin/tahti-radio/shows/:id',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      ...handlerValidatedBody,
+      preHandler: requireBoard,
+      schema: {
+        tags: ['admin'],
+        body: openApiBody(AdminRadioShowBodySchema, 'AdminRadioShowBody'),
+      },
+    },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       const parsed = AdminRadioShowBodySchema.safeParse(request.body)
@@ -161,6 +183,9 @@ const adminTahtiRadioShowsRoutes: FastifyPluginAsync = async (fastify) => {
             coverUrl: body.coverUrl ?? null,
             soundIds: [...new Set(body.soundIds)],
             genres: [...new Set(body.genres.map((g) => g.toLowerCase()))],
+            tags: [...new Set(body.tags.map((t) => t.toLowerCase()))],
+            bpmMin: body.bpmMin ?? null,
+            bpmMax: body.bpmMax ?? null,
             slots: { create: body.slots },
           },
         }),

@@ -49,12 +49,15 @@ describe('processHearthisExportJob notices', () => {
   it('tells the artist when the track is on hearthis.at', async () => {
     uploadTrackToHearthis.mockResolvedValue({ remoteId: '123' })
     await processHearthisExportJob(job())
-    expect(notifyJobOutcome).toHaveBeenCalledWith(prismaMock, {
-      userId: 'u1',
-      outcome: 'done',
-      title: '"Friday set" is on hearthis.at',
-      url: '/studio/sounds/s1',
-    })
+    expect(notifyJobOutcome).toHaveBeenCalledWith(
+      prismaMock,
+      expect.objectContaining({
+        userId: 'u1',
+        outcome: 'done',
+        title: '"Friday set" is on hearthis.at',
+        url: '/studio/sounds/s1',
+      }),
+    )
   })
 
   it('names a lapsed Premium account when that is why it failed', async () => {

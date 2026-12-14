@@ -68,6 +68,10 @@ export function releaseTrackVersionFailedNotice(version: {
     outcome: 'failed',
     title: `The new audio for "${version.releaseTrack.title}" could not be processed`,
     body: 'The track keeps its current audio. Upload the replacement again.',
+    fi: {
+      title: `Kappaleen "${version.releaseTrack.title}" uutta ääntä ei voitu käsitellä`,
+      body: 'Kappale säilyttää nykyisen äänensä. Lataa korvaava ääni uudelleen.',
+    },
     url: `/studio/releases/${version.releaseTrack.release.id}`,
   }
 }

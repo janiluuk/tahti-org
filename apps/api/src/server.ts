@@ -12,6 +12,8 @@ import dbPlugin from './plugins/db.js'
 import authPlugin from './plugins/auth.js'
 import csrfPlugin from './plugins/csrf.js'
 import { registerAllRoutes } from './register-routes/index.js'
+import { addDefaultOpenApiTags } from './lib/openapi-default-tags.js'
+import { TRUSTED_PROXY_ADDRESSES } from './lib/trusted-proxies.js'
 import rateLimitPlugin from './plugins/rate-limit.js'
 import requestLogPlugin from './plugins/request-log.js'
 import publicCachePlugin from './plugins/public-cache.js'
@@ -123,14 +125,14 @@ export interface BuildOptions {
 export async function buildApp(opts: BuildOptions = {}) {
   const fastify = Fastify({
     logger: apiLoggerConfig(opts.logger),
-    // SEC-014: exactly one reverse proxy fronts the API in every real
-    // deployment (NPM for api.tahti.live in prod; nothing in dev/test, where
-    // there's no X-Forwarded-For to begin with). `true` trusted the entire
-    // X-Forwarded-For chain and took its left-most (client-supplied, hence
-    // spoofable) entry — a caller could prepend any address, e.g. a private
-    // one, and have it believed. `1` trusts exactly the nearest hop and
-    // returns the address *that hop* observed, which a client can't override.
-    trustProxy: 1,
+    // SEC-014: never trust the whole X-Forwarded-For chain (`true` took its
+    // left-most, client-supplied entry). Production has more than one proxy
+    // hop on the LAN (tahti.live → NPM → SPA nginx → api.tahti.live → NPM →
+    // API), so trusting only the nearest hop made every visitor look like the
+    // NPM host. Trusting loopback, link-local and private addresses walks the
+    // chain from the right past our own proxies and stops at the first public
+    // address, which only the outermost proxy wrote.
+    trustProxy: TRUSTED_PROXY_ADDRESSES,
   })
 
   // Browser CORS — must be registered before routes so it also covers
@@ -369,6 +371,7 @@ export async function buildApp(opts: BuildOptions = {}) {
     reply.header('Source-Code', config.sourceRepoUrl)
   })
 
+  addDefaultOpenApiTags(fastify)
   await registerAllRoutes(fastify)
 
   return fastify

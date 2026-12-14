@@ -48,20 +48,31 @@ export type RadioShowsResponse = z.infer<typeof RadioShowsResponseSchema>
 export const AdminRadioShowSchema = RadioShowPublicSchema.extend({
   soundIds: z.array(z.string()),
   genres: z.array(z.string()),
+  tags: z.array(z.string()),
+  bpmMin: z.number().int().nullable(),
+  bpmMax: z.number().int().nullable(),
   tracks: z.array(z.object({ id: z.string(), title: z.string(), artistName: z.string() })),
 })
 export type AdminRadioShow = z.infer<typeof AdminRadioShowSchema>
 
 export const AdminRadioShowListSchema = z.object({ shows: z.array(AdminRadioShowSchema) })
 
-export const AdminRadioShowBodySchema = z.object({
-  name: z.string().trim().min(1).max(80),
-  description: z.string().trim().max(500).nullable().optional(),
-  coverUrl: z.string().url().max(2000).nullable().optional(),
-  soundIds: z.array(z.string().min(1)).max(500).default([]),
-  genres: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
-  slots: z.array(RadioShowSlotSchema).max(50).default([]),
-})
+export const AdminRadioShowBodySchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    description: z.string().trim().max(500).nullable().optional(),
+    coverUrl: z.string().url().max(2000).nullable().optional(),
+    soundIds: z.array(z.string().min(1)).max(500).default([]),
+    genres: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
+    tags: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
+    bpmMin: z.number().int().min(20).max(300).nullable().optional(),
+    bpmMax: z.number().int().min(20).max(300).nullable().optional(),
+    slots: z.array(RadioShowSlotSchema).max(50).default([]),
+  })
+  .refine((body) => body.bpmMin == null || body.bpmMax == null || body.bpmMin <= body.bpmMax, {
+    message: 'bpmMin must not exceed bpmMax',
+    path: ['bpmMin'],
+  })
 export type AdminRadioShowBody = z.infer<typeof AdminRadioShowBodySchema>
 
 export const InternetRadioHistorySchema = z.object({
