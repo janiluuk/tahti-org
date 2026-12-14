@@ -11,6 +11,8 @@ const SAMPLE_TRACK = {
   uri: 'https://api-v2.hearthis.at/candana-dj/credo/',
   duration: '4015',
   genre: 'Techno',
+  tags: 'techno, live ,',
+  description: ' Live at Kaiku ',
   downloadable: '1',
   download_url: 'https://hearthis.at/candana-dj/credo/download/',
   download_filename: 'Credo.mp3',
@@ -256,6 +258,8 @@ describe('hearthis.at mixed-source import', () => {
       title: 'Credo',
       downloadable: true,
       downloadUrl: expect.any(String),
+      description: 'Live at Kaiku',
+      tags: ['techno', 'live'],
     })
   })
 

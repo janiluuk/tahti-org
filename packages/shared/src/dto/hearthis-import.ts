@@ -29,6 +29,8 @@ export const HearthisSetTrackResultSchema = HearthisTrackResultSchema.extend({
   downloadable: z.boolean(),
   downloadUrl: z.string().nullable(),
   downloadFilename: z.string().nullable(),
+  description: z.string().nullable(),
+  tags: z.array(z.string()),
 })
 
 export type HearthisSetTrackResult = z.infer<typeof HearthisSetTrackResultSchema>
