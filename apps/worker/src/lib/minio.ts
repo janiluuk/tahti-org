@@ -9,6 +9,7 @@ import {
   DeleteObjectCommand,
   ListObjectsV2Command,
 } from '@aws-sdk/client-s3'
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { createWriteStream, createReadStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import type { Readable } from 'node:stream'
@@ -29,6 +30,26 @@ export const s3 = new S3Client({
   },
   forcePathStyle: true,
 })
+
+const MINIO_PUBLIC_ENDPOINT = process.env.MINIO_PUBLIC_ENDPOINT ?? MINIO_ENDPOINT
+
+const presigningS3 =
+  MINIO_PUBLIC_ENDPOINT === MINIO_ENDPOINT
+    ? s3
+    : new S3Client({
+        endpoint: MINIO_PUBLIC_ENDPOINT,
+        region: 'auto',
+        credentials: { accessKeyId: MINIO_ACCESS_KEY, secretAccessKey: MINIO_SECRET_KEY },
+        forcePathStyle: true,
+      })
+
+/** A time-limited GET link Liquidsoap can fetch, signed for the public endpoint
+ * the API's fallback playlists use too. */
+export async function presignedGetUrl(key: string, expiresInSec = 3600): Promise<string> {
+  return getSignedUrl(presigningS3, new GetObjectCommand({ Bucket: MINIO_BUCKET, Key: key }), {
+    expiresIn: expiresInSec,
+  })
+}
 
 export async function downloadToFile(key: string, destPath: string): Promise<void> {
   const command = new GetObjectCommand({ Bucket: MINIO_BUCKET, Key: key })
