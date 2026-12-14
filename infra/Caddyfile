@@ -98,6 +98,20 @@ stream.tahti.live {
 	encode gzip
 	header Access-Control-Allow-Origin "*"
 	header Cache-Control "public, max-age=2, s-maxage=10"
+	# PRIVATE live (docs/technical/private-hls-signed-get-spike.md): signed
+	# playlists go through the API, which stamps the signature onto segment
+	# lines; every other GET is checked by forward_auth and served by MinIO.
+	# @signedPlaylist {
+	# 	path *.m3u8
+	# 	query md5=*
+	# }
+	# handle @signedPlaylist {
+	# 	header Cache-Control "private, no-store"
+	# 	rewrite * /internal/hls-playlist
+	# 	reverse_proxy api:3000 {
+	# 		header_up X-Forwarded-Uri {http.request.orig_uri}
+	# 	}
+	# }
 	# forward_auth api:3000 {
 	# 	uri /internal/hls-auth?secret={env.INTERNAL_SECRET}
 	# }

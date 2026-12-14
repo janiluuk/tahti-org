@@ -8,6 +8,7 @@ import icecastRoutes from '../routes/internal/icecast.js'
 import channelFallbackRoute from '../routes/internal/channel-fallback.js'
 import tlsAskRoute from '../routes/internal/tls-ask.js'
 import hlsAuthRoute from '../routes/internal/hls-auth.js'
+import hlsPlaylistRoute from '../routes/internal/hls-playlist.js'
 import broadcastFingerprintInternalRoutes from '../routes/internal/broadcast-fingerprint.js'
 import internalRadioRoutes from '../routes/internal/radio.js'
 import internalDiscordBotRoutes from '../routes/internal/discord-bot.js'
@@ -21,6 +22,7 @@ export async function registerInternalRoutes(fastify: FastifyInstance): Promise<
   await fastify.register(channelFallbackRoute)
   await fastify.register(tlsAskRoute)
   await fastify.register(hlsAuthRoute)
+  await fastify.register(hlsPlaylistRoute)
   await fastify.register(broadcastFingerprintInternalRoutes)
   await fastify.register(internalRadioRoutes)
   await fastify.register(internalDiscordBotRoutes)
