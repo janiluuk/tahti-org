@@ -10,7 +10,9 @@ import {
   openApiResponse,
   GallerySettingsSchema,
   CollectionTextLayerPublicSchema,
+  openApiBody,
 } from '@tahti/shared'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 import { requireAuth } from '../../plugins/auth.js'
 import { queueBackgroundVideoCopies } from '../../lib/background-video.js'
 
@@ -98,7 +100,11 @@ export const collectionThemeRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/collections/:slug/gallery',
     {
       preHandler: requireAuth,
-      schema: { response: openApiResponse(GallerySettingsSchema, 'GallerySettings') },
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(CollectionGalleryPatchSchema, 'CollectionGalleryPatchBody'),
+        response: openApiResponse(GallerySettingsSchema, 'GallerySettings'),
+      },
     },
     async (request, reply) => {
       const user = request.sessionUser!
@@ -199,7 +205,11 @@ export const collectionThemeRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/collections/:slug/text-layer',
     {
       preHandler: requireAuth,
-      schema: { response: openApiResponse(CollectionTextLayerPublicSchema, 'CollectionTextLayer') },
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(CollectionTextLayerPatchSchema, 'CollectionTextLayerPatchBody'),
+        response: openApiResponse(CollectionTextLayerPublicSchema, 'CollectionTextLayer'),
+      },
     },
     async (request, reply) => {
       const user = request.sessionUser!

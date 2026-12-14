@@ -95,3 +95,13 @@ export const AdminFileAudioResponseSchema = z.object({
   bannerUrl: z.string().nullable(),
   durationSec: z.number().int().nullable(),
 })
+
+export const AdminFilePatchSchema = z.object({
+  title: z.string().max(200).optional(),
+  genre: z.string().nullable().optional(),
+  genreCustom: z.string().nullable().optional(),
+  contentType: z.enum(SOUND_CONTENT_TYPES).optional(),
+  isPublic: z.boolean().optional(),
+})
+
+export type AdminFilePatch = z.infer<typeof AdminFilePatchSchema>

@@ -29,6 +29,7 @@ import {
   parseRouteParams,
   LooseRecordSchema,
   ReleaseVisualSchema,
+  ReleaseCatalogPatchSchema,
 } from '@tahti/shared'
 import { notifyFollowersOfNewRelease } from '@tahti/db'
 import { resolveReleaseArtworkUrl } from '../../lib/release-artwork.js'
@@ -426,7 +427,9 @@ const meReleaseRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/releases/:id/catalog',
     {
       preHandler: requireAuth,
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(ReleaseCatalogPatchSchema, 'ReleaseCatalogPatchBody'),
         tags: ['releases'],
         response: openApiResponse(ReleaseCatalogViewSchema, 'ReleaseCatalog'),
       },

@@ -10,7 +10,12 @@ import {
   OkResponseSchema,
   openApiResponses,
   OkIdResponseSchema,
+  openApiBody,
+  CuratedRotationAddBodySchema,
+  CuratedRotationReorderBodySchema,
+  CuratedRotationPositionBodySchema,
 } from '@tahti/shared'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 import { requireBoard } from '../../plugins/auth.js'
 import {
   addCuratedRotationItem,
@@ -60,14 +65,17 @@ const adminTahtiRadioRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/admin/tahti-radio/items',
     {
       preHandler: requireBoard,
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(CuratedRotationAddBodySchema, 'CuratedRotationAddBody'),
         tags: ['admin'],
         response: openApiResponses([{ status: 201, schema: OkIdResponseSchema, name: 'OkId' }]),
       },
     },
     async (request, reply) => {
-      const { soundId } = request.body as { soundId?: string }
-      if (!soundId) return reply.status(400).send({ error: 'soundId required' })
+      const addBody = CuratedRotationAddBodySchema.safeParse(request.body)
+      if (!addBody.success) return reply.status(400).send({ error: 'soundId required' })
+      const { soundId } = addBody.data
 
       const channelId = await getCuratedChannelIdBySlug(fastify.prisma, TAHTI_RADIO_SLUG)
       if (!channelId) return reply.status(404).send({ error: 'Tahti Radio channel not found' })
@@ -103,13 +111,19 @@ const adminTahtiRadioRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/admin/tahti-radio/reorder',
     {
       preHandler: requireBoard,
-      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(CuratedRotationReorderBodySchema, 'CuratedRotationReorderBody'),
+        response: openApiResponse(OkResponseSchema, 'Ok'),
+        tags: ['admin'],
+      },
     },
     async (request, reply) => {
-      const itemIds = (request.body as { itemIds?: unknown }).itemIds
-      if (!Array.isArray(itemIds) || itemIds.some((id) => typeof id !== 'string')) {
+      const reorderBody = CuratedRotationReorderBodySchema.safeParse(request.body)
+      if (!reorderBody.success) {
         return reply.status(400).send({ error: 'itemIds array required' })
       }
+      const { itemIds } = reorderBody.data
       const channelId = await getCuratedChannelIdBySlug(fastify.prisma, TAHTI_RADIO_SLUG)
       if (!channelId) return reply.status(404).send({ error: 'Tahti Radio channel not found' })
 
@@ -126,14 +140,20 @@ const adminTahtiRadioRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/admin/tahti-radio/items/:id/reorder',
     {
       preHandler: requireBoard,
-      schema: { response: openApiResponse(OkResponseSchema, 'Ok'), tags: ['admin'] },
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(CuratedRotationPositionBodySchema, 'CuratedRotationPositionBody'),
+        response: openApiResponse(OkResponseSchema, 'Ok'),
+        tags: ['admin'],
+      },
     },
     async (request, reply) => {
       const { id } = request.params as { id: string }
-      const { position } = request.body as { position?: number }
-      if (typeof position !== 'number' || position < 0) {
+      const positionBody = CuratedRotationPositionBodySchema.safeParse(request.body)
+      if (!positionBody.success) {
         return reply.status(400).send({ error: 'position required' })
       }
+      const { position } = positionBody.data
       const channelId = await getCuratedChannelIdBySlug(fastify.prisma, TAHTI_RADIO_SLUG)
       if (!channelId) return reply.status(404).send({ error: 'Tahti Radio channel not found' })
 

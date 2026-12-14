@@ -167,3 +167,7 @@ export const UsernameAvailabilityResponseSchema = z.object({
 })
 
 export type UsernameAvailabilityResponse = z.infer<typeof UsernameAvailabilityResponseSchema>
+
+export const LogoutBodySchema = z.object({
+  refreshToken: z.string().optional(),
+})

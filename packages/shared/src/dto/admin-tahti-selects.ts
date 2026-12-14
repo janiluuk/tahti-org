@@ -34,3 +34,19 @@ export const AdminTahtiSelectsBrowseItemSchema = z.object({
 export const AdminTahtiSelectsBrowseResponseSchema = z.object({
   items: z.array(AdminTahtiSelectsBrowseItemSchema),
 })
+
+export const CuratedRotationAddBodySchema = z.object({
+  soundId: z.string().min(1),
+})
+
+export const CuratedRotationReorderBodySchema = z.object({
+  itemIds: z.array(z.string()),
+})
+
+export const CuratedRotationPositionBodySchema = z.object({
+  position: z.number().min(0),
+})
+
+export const TahtiSelectsGenerateBodySchema = z.object({
+  mode: z.enum(['add', 'replace']),
+})

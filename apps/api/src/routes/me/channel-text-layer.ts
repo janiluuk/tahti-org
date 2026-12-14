@@ -4,7 +4,13 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { requireAuth } from '../../plugins/auth.js'
 import { patchChannelTextLayer } from './sound-helpers.js'
-import { openApiResponse, ChannelTextLayerPublicSchema } from '@tahti/shared'
+import {
+  openApiResponse,
+  ChannelTextLayerPublicSchema,
+  openApiBody,
+  ChannelTextLayerPatchSchema,
+} from '@tahti/shared'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 
 const meChannelTextLayerRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get(
@@ -28,7 +34,11 @@ const meChannelTextLayerRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/me/channel/text-layer',
     {
       preHandler: requireAuth,
-      schema: { response: openApiResponse(ChannelTextLayerPublicSchema, 'ChannelTextLayer') },
+      ...handlerValidatedBody,
+      schema: {
+        body: openApiBody(ChannelTextLayerPatchSchema, 'ChannelTextLayerPatchBody'),
+        response: openApiResponse(ChannelTextLayerPublicSchema, 'ChannelTextLayer'),
+      },
     },
     async (request, reply) => {
       const result = await patchChannelTextLayer(fastify, request.sessionUser!.id, request.body)

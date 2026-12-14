@@ -2,7 +2,13 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { AuthMessageResponseSchema, openApiResponse } from '@tahti/shared'
+import {
+  AuthMessageResponseSchema,
+  openApiResponse,
+  openApiBody,
+  LogoutBodySchema,
+} from '@tahti/shared'
+import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
 import { deleteSession } from '../../lib/session.js'
 import { config } from '../../config.js'
 import { sessionCookieCandidates } from '../../lib/session-cookie.js'
@@ -19,7 +25,9 @@ const logoutRoute: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     '/api/auth/logout',
     {
+      ...handlerValidatedBody,
       schema: {
+        body: openApiBody(LogoutBodySchema, 'LogoutBody'),
         tags: ['auth'],
         response: openApiResponse(AuthMessageResponseSchema, 'AuthMessage'),
       },

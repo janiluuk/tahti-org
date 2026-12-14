@@ -158,6 +158,10 @@ export const SoundMetadataPatchSchema = SoundMetadataFieldsSchema.extend({
 
 export type SoundMetadataPatch = z.infer<typeof SoundMetadataPatchSchema>
 
+export const SoundPatchBodySchema = SoundMetadataPatchSchema.extend({
+  replaceFallbackItemId: z.string().optional(),
+})
+
 export const SoundUploadMetadataSchema = SoundMetadataFieldsSchema.partial()
 
 export type SoundUploadMetadata = z.infer<typeof SoundUploadMetadataSchema>
