@@ -10,6 +10,7 @@ import {
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  OkResponseSchema,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { handlerValidatedBody } from '../../lib/handler-validated-body.js'
@@ -109,7 +110,7 @@ const meChannelVisualPresetsRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/me/channel/visual-presets/:id',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiResponse(OkResponseSchema, 'Ok') } },
     async (request, reply) => {
       const params = parseRouteParams(IdParamSchema, request.params)
       if (!params) return reply.status(400).send({ error: 'Invalid path parameters' })

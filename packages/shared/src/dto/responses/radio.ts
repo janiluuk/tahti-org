@@ -214,3 +214,30 @@ export const RadioFeatureHistorySchema = z.array(RadioFeatureHistoryItemSchema)
 export const RadioFeaturedPatchSchema = z.object({
   channelId: z.string().min(1),
 })
+
+export const RadioSubmissionRejectResponseSchema = z.object({
+  ok: z.literal(true),
+  notified: z.boolean(),
+})
+
+export const TahtiSelectsGenerateResponseSchema = z.object({
+  ok: z.literal(true),
+  added: z.number().int(),
+  mode: z.enum(['add', 'replace']),
+})
+
+export const TahtiSelectsStreamStartResponseSchema = z.object({
+  ok: z.literal(true),
+  channelId: z.string(),
+  broadcastId: z.string(),
+})
+
+export const TrackPlaybackFailedResponseSchema = z.object({
+  ok: z.literal(true),
+  unplayable: z.boolean(),
+})
+
+export const RadioFeaturedPatchResponseSchema = z.object({
+  ok: z.literal(true),
+  channelId: z.string(),
+})

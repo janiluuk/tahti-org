@@ -16,6 +16,7 @@ import {
   openApiBody,
   openApiResponse,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { presignedPutUrl } from '../../lib/minio.js'
@@ -190,7 +191,7 @@ const mePressKitImages: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/me/press-kit/images/:id
   fastify.delete(
     '/api/me/press-kit/images/:id',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

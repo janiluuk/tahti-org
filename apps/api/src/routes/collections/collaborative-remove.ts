@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import type { FastifyPluginAsync } from 'fastify'
-import { ChannelSoundParamsSchema, parseRouteParams } from '@tahti/shared'
+import { ChannelSoundParamsSchema, parseRouteParams, openApiNoContentResponse } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { compactCollectionPositions } from './helpers.js'
 
@@ -13,7 +13,7 @@ const collaborativeRemoveRoutes: FastifyPluginAsync = async (fastify) => {
   // /api/me/collections/:slug/items/:itemId for everything else.
   fastify.delete(
     '/api/v1/collections/:slug/items/:itemId',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(ChannelSoundParamsSchema, request.params)

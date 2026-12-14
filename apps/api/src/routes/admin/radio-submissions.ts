@@ -13,6 +13,7 @@ import {
   parseRouteParams,
   safeDisplayName,
   OkResponseSchema,
+  RadioSubmissionRejectResponseSchema,
 } from '@tahti/shared'
 import {
   notifyArtistOfRadioSubmissionAccepted,
@@ -225,7 +226,13 @@ const adminRadioSubmissionRoutes: FastifyPluginAsync = async (fastify) => {
   // POST /api/admin/radio-submissions/:id/reject — remove from rotation; notify only with note
   fastify.post(
     '/api/admin/radio-submissions/:id/reject',
-    { preHandler: requireBoard, schema: { tags: ['admin'] } },
+    {
+      preHandler: requireBoard,
+      schema: {
+        tags: ['admin'],
+        response: openApiResponse(RadioSubmissionRejectResponseSchema, 'RadioSubmissionReject'),
+      },
+    },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

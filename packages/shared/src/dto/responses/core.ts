@@ -37,3 +37,8 @@ export const PlainTextErrorSchema = z.string()
 export const OkResponseSchema = z.object({
   ok: z.literal(true),
 })
+
+export const OkIdResponseSchema = z.object({
+  ok: z.literal(true),
+  id: z.string(),
+})

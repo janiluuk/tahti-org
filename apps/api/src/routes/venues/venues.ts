@@ -17,6 +17,7 @@ import {
   openApiResponse,
   parseRouteParams,
   openApiMediaResponse,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { restrictionErrorMessage } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
@@ -449,7 +450,7 @@ const venueRoutes: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/v1/venues/:slug/broadcasts/:broadcastId — cancel / delete broadcast
   fastify.delete(
     '/api/v1/venues/:slug/broadcasts/:broadcastId',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const user = request.sessionUser!
       const params = request.params as { slug: string; broadcastId: string }

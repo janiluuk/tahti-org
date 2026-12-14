@@ -13,6 +13,7 @@ import {
   parseRouteParams,
   safeDisplayName,
   securityNotice,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireSession } from '../../plugins/auth.js'
 import { generateApiToken } from '../../lib/api-token.js'
@@ -140,7 +141,7 @@ const apiTokenRoutes: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/me/api-tokens/:id — revoke (soft-delete, keeps the audit trail)
   fastify.delete(
     '/api/me/api-tokens/:id',
-    { preHandler: requireSession },
+    { preHandler: requireSession, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(IdParamSchema, request.params)

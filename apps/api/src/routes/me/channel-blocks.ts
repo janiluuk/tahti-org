@@ -199,7 +199,7 @@ const meChannelBlockRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/me/channel/blocks/:id',
-    { preHandler: requireArtist },
+    { preHandler: requireArtist, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)
       if (!routeParams) return reply.status(400).send({ error: 'Invalid path parameters' })

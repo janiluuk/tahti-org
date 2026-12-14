@@ -20,6 +20,7 @@ import {
   openApiResponse,
   openApiResponses,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { actorDisplayName, availableUserWhere, resolveNotificationLocale } from '@tahti/db'
 import { requireAuth } from '../../plugins/auth.js'
@@ -159,7 +160,7 @@ const meModerators: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/me/channel/moderators/:userId — revoke (owner only)
   fastify.delete(
     '/api/me/channel/moderators/:userId',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(UserIdParamSchema, request.params)
@@ -292,7 +293,7 @@ const meModerators: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/me/moderate/:slug/chat/ban/:fingerprintHash — unban (owner or moderator)
   fastify.delete(
     '/api/me/moderate/:slug/chat/ban/:fingerprintHash',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(ModerateChatBanParamsSchema, request.params)

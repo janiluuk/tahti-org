@@ -172,7 +172,13 @@ const featureRequestsRoutes: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/v1/governance/feature-requests/:id/vote
   fastify.delete(
     '/api/v1/governance/feature-requests/:id/vote',
-    { preHandler: requireMember },
+    {
+      preHandler: requireMember,
+      schema: {
+        tags: ['governance'],
+        response: openApiResponse(VoteFeatureRequestResponseSchema, 'FeatureRequestVoteWithdrawn'),
+      },
+    },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(IdParamSchema, request.params)

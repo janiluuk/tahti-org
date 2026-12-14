@@ -3,6 +3,7 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import { reconcileSoundPlayback } from '@tahti/db'
+import { openApiResponses, TrackPlaybackFailedResponseSchema } from '@tahti/shared'
 import { objectExists } from '../../lib/minio.js'
 
 export const MISSING_AUDIO_REASON =
@@ -17,6 +18,9 @@ const trackPlaybackFailedRoute: FastifyPluginAsync = async (fastify) => {
     {
       schema: {
         tags: ['tracks'],
+        response: openApiResponses([
+          { status: 202, schema: TrackPlaybackFailedResponseSchema, name: 'TrackPlaybackFailed' },
+        ]),
         description:
           'Report a track that would not play; it is checked and taken out of play if its file is missing',
       },

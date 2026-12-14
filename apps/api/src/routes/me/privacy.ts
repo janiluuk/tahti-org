@@ -3,7 +3,7 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import type { Readable } from 'node:stream'
-import { availableUserWhere } from '@tahti/db'
+import { availableUserWhere, notifyBoardOfSupportTicket } from '@tahti/db'
 import * as archiver from 'archiver'
 import {
   AccountDeletionRequestSchema,
@@ -189,6 +189,12 @@ const mePrivacyRoutes: FastifyPluginAsync = async (fastify) => {
           category: 'OTHER',
         },
       })
+      await notifyBoardOfSupportTicket(
+        fastify.prisma,
+        { subject: ticket.subject },
+        'new',
+        user.id,
+      ).catch((err: unknown) => fastify.log.warn({ err }, 'account deletion board notice failed'))
 
       return reply.send({ ok: true as const, ticketId: ticket.id.toString() })
     },

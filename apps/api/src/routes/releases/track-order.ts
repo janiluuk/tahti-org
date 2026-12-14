@@ -9,6 +9,8 @@ import {
   parseRouteParams,
   openApiBody,
   openApiNoContentResponse,
+  openApiResponse,
+  OkResponseSchema,
 } from '@tahti/shared'
 import { z } from 'zod'
 import { requireAuth } from '../../plugins/auth.js'
@@ -40,6 +42,7 @@ const releaseTrackOrderRoutes: FastifyPluginAsync = async (fastify) => {
       ...handlerValidatedBody,
       preHandler: requireAuth,
       schema: {
+        response: openApiResponse(OkResponseSchema, 'Ok'),
         body: openApiBody(ReorderReleaseTracksSchema, 'ReorderReleaseTracks'),
         tags: ['releases'],
         description: "Set a release's track order; trackIds must list every track once",

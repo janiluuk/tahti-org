@@ -11,6 +11,8 @@ import {
   openApiResponse,
   type AdminRadioShowBody,
   OkResponseSchema,
+  openApiResponses,
+  OkIdResponseSchema,
 } from '@tahti/shared'
 import { requireBoard } from '../../plugins/auth.js'
 import { getCuratedChannelIdBySlug } from '../../lib/curated-rotation-admin.js'
@@ -118,6 +120,7 @@ const adminTahtiRadioShowsRoutes: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['admin'],
         body: openApiBody(AdminRadioShowBodySchema, 'AdminRadioShowBody'),
+        response: openApiResponses([{ status: 201, schema: OkIdResponseSchema, name: 'OkId' }]),
       },
     },
     async (request, reply) => {

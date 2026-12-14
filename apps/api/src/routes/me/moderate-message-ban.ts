@@ -7,6 +7,7 @@ import {
   ModerateChatItemParamsSchema,
   openApiResponses,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { auditLog } from '../../lib/audit.js'
@@ -86,7 +87,7 @@ const meModerateMessageBan: FastifyPluginAsync = async (fastify) => {
   // of 16 characters or more.
   fastify.delete(
     '/api/me/moderate/:slug/chat/bans/:id',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(ModerateChatItemParamsSchema, request.params)

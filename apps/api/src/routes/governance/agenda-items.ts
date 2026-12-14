@@ -13,6 +13,7 @@ import {
   openApiResponse,
   openApiResponses,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireBoard, requireMember } from '../../plugins/auth.js'
 import { auditLog } from '../../lib/audit.js'
@@ -310,7 +311,7 @@ const agendaItemRoutes: FastifyPluginAsync = async (fastify) => {
     '/api/admin/governance/agenda-items/:id',
     {
       preHandler: requireBoard,
-      schema: { tags: ['admin'] },
+      schema: { response: openApiNoContentResponse(), tags: ['admin'] },
     },
     async (request, reply) => {
       const routeParams = parseRouteParams(IdParamSchema, request.params)

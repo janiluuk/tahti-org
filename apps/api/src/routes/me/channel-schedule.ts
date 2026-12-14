@@ -24,6 +24,7 @@ import {
   scheduledShowEndAt,
   seriesShowDurationMin,
   timeRangesOverlap,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import {
   generateForSeries,
@@ -531,7 +532,7 @@ const channelScheduleRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.delete(
     '/api/me/channel/scheduled-shows/:showId',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const channel = await findChannel(request.sessionUser!.id)
       if (!channel) return reply.status(404).send({ error: 'No channel' })

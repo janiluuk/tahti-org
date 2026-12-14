@@ -9,6 +9,7 @@ import {
   TransferArtistGroupSchema,
   openApiBody,
   parseRouteParams,
+  openApiNoContentResponse,
 } from '@tahti/shared'
 import { requireAuth } from '../../plugins/auth.js'
 import { isBlockedEitherWay } from '../../lib/user-blocks.js'
@@ -65,7 +66,7 @@ const groupMemberRoutes: FastifyPluginAsync = async (fastify) => {
   // delete the group or hand it over). Leaving yourself is .../members/me.
   fastify.delete(
     '/api/me/groups/:slug/members/:username',
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { response: openApiNoContentResponse() } },
     async (request, reply) => {
       const user = request.sessionUser!
       const routeParams = parseRouteParams(GroupMemberParamsSchema, request.params)
