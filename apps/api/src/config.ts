@@ -195,6 +195,8 @@ export const config = {
       user: process.env.SUPPORT_IMAP_USER?.trim() ?? '',
       pass: readSecret('SUPPORT_IMAP_PASS', 'SUPPORT_IMAP_PASSWORD_FILE', ''),
       tls: process.env.SUPPORT_IMAP_TLS !== '0',
+      /** Certificate name when `host` is a LAN address, e.g. mail.tahti.live. */
+      servername: process.env.SUPPORT_IMAP_SERVERNAME?.trim() ?? '',
     },
   },
   appUrl: process.env.APP_URL ?? 'http://localhost:3000',
