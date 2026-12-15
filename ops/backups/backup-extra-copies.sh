@@ -12,7 +12,7 @@ pass() { local f=/root/.config/restic/$1.pass; [ -s "$f" ] || (umask 077; head -
 restic_at() {
   local repo=$1 pw=$2; shift 2
   docker run --rm -e RESTIC_PASSWORD_FILE=/pass -e RESTIC_REPOSITORY=/repo \
-    -v "$pw":/pass:ro -v "$repo":/repo "${MOUNTS[@]}" --hostname vimage vimage-backup restic "$@"
+    -v "$pw":/pass:ro -v "$repo":/repo "${MOUNTS[@]}" --hostname vimage vimage-backup ionice -c3 restic "$@"
 }
 backup_repo() {
   local name=$1; shift

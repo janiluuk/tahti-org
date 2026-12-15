@@ -15,7 +15,7 @@ restic() {
     -v "$PASS":/pass:ro -v "$REPO":/repo \
     -v /srv:/src/srv:ro -v /etc:/src/etc:ro -v /usr/local:/src/usr-local:ro \
     -v /root:/src/root:ro -v /var/spool/cron:/src/var-spool-cron:ro \
-    --hostname vimage vimage-backup restic "$@"
+    --hostname vimage vimage-backup ionice -c3 restic "$@"
 }
 [ -f "$REPO/config" ] || restic init
 log "restic backup"
