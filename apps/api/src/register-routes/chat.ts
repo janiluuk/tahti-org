@@ -25,6 +25,7 @@ import commentsRoutes from '../routes/comments/index.js'
 import trackReactionsRoutes from '../routes/reactions/track.js'
 import trackPeaksRoutes from '../routes/reactions/track-peaks.js'
 import meNotificationPreferencesRoutes from '../routes/me/notification-preferences.js'
+import meMailRoutes from '../routes/me/mail.js'
 import meModerators from '../routes/me/moderators.js'
 import meModerateMessages from '../routes/me/moderate-messages.js'
 import meModerateMessageBan from '../routes/me/moderate-message-ban.js'
@@ -58,6 +59,7 @@ export async function registerChatRoutes(fastify: FastifyInstance): Promise<void
   await fastify.register(trackReactionsRoutes)
   await fastify.register(trackPeaksRoutes)
   await fastify.register(meNotificationPreferencesRoutes)
+  await fastify.register(meMailRoutes)
   await fastify.register(meModerators)
   await fastify.register(meModerateMessages)
   await fastify.register(meModerateMessageBan)

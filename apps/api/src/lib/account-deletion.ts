@@ -200,6 +200,7 @@ export async function executeAccountDeletion(
       bandcampAccessTokenEnc: null,
       soundcloudAccessTokenEnc: null,
       spotifyAccessTokenEnc: null,
+      personalMailPassEnc: null,
       spotifyRefreshTokenEnc: null,
       spotifyTokenExpiresAt: null,
       googleDriveAccessTokenEnc: null,

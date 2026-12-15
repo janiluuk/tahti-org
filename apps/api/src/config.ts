@@ -198,6 +198,19 @@ export const config = {
       /** Certificate name when `host` is a LAN address, e.g. mail.tahti.live. */
       servername: process.env.SUPPORT_IMAP_SERVERNAME?.trim() ?? '',
     },
+    /** username@tahti.live mailboxes for artists and board members. The
+     * provisioner on the mailserver creates them; IMAP uses the support
+     * mailbox's host, port and certificate name. Empty URL = unavailable. */
+    personal: {
+      domain: process.env.PERSONAL_MAIL_DOMAIN?.trim() || 'tahti.live',
+      provisionUrl: process.env.PERSONAL_MAIL_PROVISION_URL?.trim() ?? '',
+      provisionToken: readSecret(
+        'PERSONAL_MAIL_PROVISION_TOKEN',
+        'PERSONAL_MAIL_PROVISION_TOKEN_FILE',
+        '',
+      ),
+      dailySendLimit: parseInt(process.env.PERSONAL_MAIL_DAILY_SEND_LIMIT ?? '50', 10),
+    },
   },
   appUrl: process.env.APP_URL ?? 'http://localhost:3000',
   apiUrl: process.env.API_URL ?? 'http://localhost:3001',
