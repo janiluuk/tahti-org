@@ -61,9 +61,13 @@ signer; prefer MinIO presign for single-file downloads.
       and stamps a signed playlist's segment lines; `no-store`. Only requests
       with `md5` reach it (Caddy `@signedPlaylist`), so PUBLIC playlists keep
       the direct MinIO path and its cache.
-- [ ] Edge: uncomment the `@signedPlaylist` handle and `forward_auth` on
-      `stream.tahti.live` (sketch in `infra/Caddyfile`), with
-      `PRIVATE_HLS_SIGNING_SECRET` set on the API
+- [x] Edge config for the real proxy: production `stream.tahti.live` is
+      Nginx Proxy Manager host 50 on pi4, not Caddy. Snippet
+      `ops/npm/stream-private-hls.conf.template` (`auth_request` with a 5 s
+      cache, signed playlists to `/internal/hls-playlist`), tested by
+      `ops/npm/test-stream-private-hls.sh`; apply steps in `ops/npm/README.md`
+- [ ] Edge on prod: apply the snippet to host 50, then set
+      `PRIVATE_HLS_SIGNING_SECRET` on the API
 - [ ] One PRIVATE show plays in Go live preview with a signed playlist and
       rejects an unsigned GET
 - [x] No change to PUBLIC stream URLs or cache keys (signing is owner-only,
@@ -71,7 +75,8 @@ signer; prefer MinIO presign for single-file downloads.
 
 ## Edge sketch (not deployed)
 
-Production serves HLS via **Caddy** → MinIO (`infra/Caddyfile`), not nginx.
+Production serves HLS through Nginx Proxy Manager on pi4 (use
+`ops/npm/`). The Caddy version below is kept for a Caddy-fronted stack.
 Use `forward_auth` against the API (private network or `?secret=`):
 
 ```caddy

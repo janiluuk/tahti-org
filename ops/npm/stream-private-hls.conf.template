@@ -1,0 +1,45 @@
+auth_request /_tahti_hls_auth;
+
+location = /_tahti_hls_auth {
+  internal;
+  set $tahti_hls_scope "";
+  if ($request_uri ~ "^([^?]*)/[^/?]*(\?.*)?$") {
+    set $tahti_hls_scope "$1$2";
+  }
+  proxy_pass http://__API__/internal/hls-auth;
+  proxy_pass_request_body off;
+  proxy_set_header Content-Length "";
+  proxy_set_header X-Forwarded-Uri $request_uri;
+  proxy_set_header Authorization "Bearer __INTERNAL_SECRET__";
+  proxy_cache public-cache;
+  proxy_cache_key "tahti-hls-auth|$tahti_hls_scope";
+  proxy_cache_valid 200 5s;
+  proxy_cache_valid 403 2s;
+  proxy_ignore_headers Cache-Control Expires Set-Cookie;
+}
+
+location ~ \.m3u8$ {
+  if ($arg_md5 != "") {
+    rewrite ^ /_tahti_hls_playlist last;
+  }
+  rewrite ^/(.*)$ /hls-live/$1 break;
+  add_header Access-Control-Allow-Origin "*" always;
+  add_header Cache-Control "public, max-age=2, s-maxage=10" always;
+  proxy_set_header Host $host;
+  proxy_set_header X-Forwarded-Proto $scheme;
+  proxy_set_header X-Forwarded-For $remote_addr;
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_pass http://__MINIO__;
+}
+
+location = /_tahti_hls_playlist {
+  internal;
+  auth_request off;
+  add_header Access-Control-Allow-Origin "*" always;
+  proxy_pass http://__API__/internal/hls-playlist;
+  proxy_pass_request_body off;
+  proxy_set_header Content-Length "";
+  proxy_set_header X-Forwarded-Uri $request_uri;
+  proxy_set_header Authorization "Bearer __INTERNAL_SECRET__";
+  proxy_hide_header Set-Cookie;
+}
