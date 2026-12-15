@@ -86,3 +86,30 @@ docker run -d --name cadvisor --restart unless-stopped --network host --privileg
   --health-cmd "wget -q --tries=1 --spider http://localhost:8081/healthz || exit 1" \
   gcr.io/cadvisor/cadvisor:latest --port=8081 --docker_only=true
 ```
+
+## Alertmanager
+
+`monitoring-alertmanager` (host network, `127.0.0.1:9093`) delivers every
+Prometheus alert by mail to **ops@tahti.live** through the mail server on the
+same host (`127.0.0.1:25`; the Docker network is trusted for relay). Config:
+[`alertmanager.yml`](alertmanager.yml) → `/opt/monitoring/alertmanager/config/`.
+Service block in `/opt/monitoring/docker-compose.yml`:
+
+```yaml
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: monitoring-alertmanager
+    restart: unless-stopped
+    network_mode: host
+    user: "0"
+    volumes:
+      - ${MONITORING_ROOT:-/opt/monitoring}/alertmanager/config:/etc/alertmanager:ro
+      - ${MONITORING_ROOT:-/opt/monitoring}/alertmanager/data:/alertmanager
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --web.listen-address=127.0.0.1:9093
+```
+
+`prometheus.yml` points at it with `alerting.alertmanagers[].static_configs[].targets: ["127.0.0.1:9093"]`.
+
