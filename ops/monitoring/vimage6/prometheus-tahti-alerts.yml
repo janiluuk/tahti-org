@@ -75,6 +75,31 @@ groups:
             /usr/local/sbin/pull-vimage6-backup.sh on vimage could not pull the
             restic repo; see /var/log/pull-vimage6-backup.log.
 
+      - alert: TahtiBackupHostExporterDown
+        expr: up{job="node", instance=~"vimage|vimage6|web|tahti-local"} == 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "node-exporter on {{ $labels.instance }} is not answering"
+          description: >-
+            Backup freshness for this host comes from its textfile collector, so
+            the backup alerts cannot fire while it is down. A malformed .prom file
+            (a metric with HELP in one file and none in another) makes the
+            exporter panic in a restart loop: check `docker logs node-exporter`.
+
+      - alert: TahtiWebLocalBackupDiskLow
+        expr: node_filesystem_avail_bytes{instance="web", mountpoint="/mnt/ssd"} / node_filesystem_size_bytes{instance="web", mountpoint="/mnt/ssd"} < 0.15
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "web.local backup SSD has {{ $value | humanizePercentage }} free"
+          description: >-
+            The copy key cannot delete, so pruned restic packs pile up on
+            /mnt/ssd/backups. On web.local, remove a repo copy and let the next
+            06:30 run on vimage copy it again.
+
   - name: tahti-acrcloud
     rules:
       - alert: TahtiAcrcloudIdentifyBurst

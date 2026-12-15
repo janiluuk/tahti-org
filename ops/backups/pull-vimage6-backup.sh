@@ -15,8 +15,10 @@ else
 fi
 newest=$(find "$DEST/snapshots" -type f -printf '%T@\n' 2>/dev/null | sort -n | tail -1)
 {
-  echo "# HELP tahti_ops_backup_last_success_timestamp_seconds Newest backup snapshot copied to this host."
+  echo "# HELP tahti_ops_backup_last_success_timestamp_seconds Unix timestamp of the newest local backup file. 0 when unknown."
   echo "# TYPE tahti_ops_backup_last_success_timestamp_seconds gauge"
   echo "tahti_ops_backup_last_success_timestamp_seconds{service=\"vimage6\"} ${newest%.*}"
+  echo "# HELP tahti_ops_backup_pull_ok 1 when the last pull of the backup copy succeeded."
+  echo "# TYPE tahti_ops_backup_pull_ok gauge"
   echo "tahti_ops_backup_pull_ok{service=\"vimage6\"} $ok"
 } > "$PROM.tmp" && mv "$PROM.tmp" "$PROM"

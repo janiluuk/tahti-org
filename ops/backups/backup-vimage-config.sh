@@ -35,6 +35,6 @@ else
   ts=$(cat /var/lib/node_exporter/textfile_collector/.vimage-config-ts 2>/dev/null || echo 0)
 fi
 echo "$ts" > /var/lib/node_exporter/textfile_collector/.vimage-config-ts
-printf '# TYPE tahti_ops_backup_last_success_timestamp_seconds gauge\ntahti_ops_backup_last_success_timestamp_seconds{service="vimage-config"} %s\n' "$ts" \
+printf '# HELP tahti_ops_backup_last_success_timestamp_seconds Unix timestamp of the newest local backup file. 0 when unknown.\n# TYPE tahti_ops_backup_last_success_timestamp_seconds gauge\ntahti_ops_backup_last_success_timestamp_seconds{service="vimage-config"} %s\n' "$ts" \
   > /var/lib/node_exporter/textfile_collector/tahti_backup_vimage_config.prom
 log "done"
