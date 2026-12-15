@@ -308,9 +308,11 @@ services:
       - '${MINIO_CONSOLE_PORT:-19001}:9001'
     volumes:
       # MINIO_DATA_DIR in infra/stack.env puts the object store on a host
-      # path; production uses /share/disk2/tahti-minio (814 GB disk) since
-      # 2026-12-04 because WAV originals outgrow the root disk, which also
-      # holds Postgres. Unset = the named volume, as before.
+      # path; production uses /share/models/tahti-minio (NVMe LVM, since
+      # 2026-12-15; before that the 2.5" laptop drive at /share/disk2 ran ~93%
+      # busy). Keep it off the root disk, which holds Postgres, and off the
+      # disk with its mirror (/share/disk2/tahti-backups/minio-mirror).
+      # Unset = the named volume, as before.
       - ${MINIO_DATA_DIR:-stack_minio}:/data
     healthcheck:
       test: ['CMD', 'mc', 'ready', 'local']
