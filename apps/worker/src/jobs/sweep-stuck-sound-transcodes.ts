@@ -6,13 +6,11 @@ import { prisma } from '@tahti/db'
 import { JOB_RETENTION } from '../lib/job-retention.js'
 import { getSharedRedis, redisUrl } from '../lib/redis.js'
 import { soundProcessingErrorMessage } from '../lib/sound-processing-error.js'
+import { redisConnectionFromUrl } from '@tahti/shared'
 
 const REDIS_URL = redisUrl()
 
-const connection = {
-  host: new URL(REDIS_URL).hostname,
-  port: parseInt(new URL(REDIS_URL).port || '6379', 10),
-}
+const connection = redisConnectionFromUrl(REDIS_URL)
 
 export const STUCK_TRANSCODE_AFTER_MS = 60 * 60 * 1000
 export const STUCK_TRANSCODE_BATCH = 20

@@ -2,15 +2,11 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import { Queue } from 'bullmq'
-import { WORKER_CRON_JOBS } from '@tahti/shared'
+import { WORKER_CRON_JOBS, redisConnectionFromUrl } from '@tahti/shared'
 import { JOB_RETENTION } from './job-retention.js'
 
 function redisConnection() {
-  const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379')
-  return {
-    host: redisUrl.hostname,
-    port: parseInt(redisUrl.port || '6379', 10),
-  }
+  return redisConnectionFromUrl()
 }
 
 const defaultJobOptions = {

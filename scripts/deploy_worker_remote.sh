@@ -64,10 +64,14 @@ if [[ "$BOOTSTRAP_ENV" -eq 1 ]]; then
     PG="${POSTGRES_PASSWORD:-tahti_dev}"
     MINIO="${MINIO_SECRET_KEY:-local-stack-minio-secret}"
     INT="${INTERNAL_SECRET:-local-stack-internal-secret}"
+    if [ -z "${REDIS_PASSWORD:-}" ] || [ -z "${TAHTI_LAN_BIND:-}" ]; then
+      echo "vimage stack.env needs TAHTI_LAN_BIND and REDIS_PASSWORD for a remote worker" >&2
+      exit 1
+    fi
     RTMP="${RTMP_KEY_ENC_KEY:-abababababababababababababababababababababababababababababababab}"
     printf "%s\n" \
-      "DATABASE_URL=postgresql://tahti:${PG}@192.168.2.100:5432/tahti?pgbouncer=true" \
-      "REDIS_URL=redis://192.168.2.100:6379" \
+      "DATABASE_URL=postgresql://tahti:${PG}@192.168.2.100:16432/tahti?pgbouncer=true" \
+      "REDIS_URL=redis://:${REDIS_PASSWORD:-}@192.168.2.100:16379" \
       "MINIO_ENDPOINT=http://192.168.2.100:19000" \
       "MINIO_PUBLIC_ENDPOINT=http://192.168.2.100:19000" \
       "MINIO_ACCESS_KEY=tahti" \
@@ -121,6 +125,6 @@ echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo "  Transcode worker + stem-separator deployed on ${REMOTE_HOST}"
 echo "  Lane: transcode (ffmpeg archive/release jobs, separate-stems)"
-echo "  Queue/redis: 192.168.2.100:6379"
+echo "  Queue/redis: 192.168.2.100:16379 (tahti redis, password from REDIS_PASSWORD)"
 echo "  Stem-separator: http://${REMOTE_HOST#*@}:8090/health (GPU — check the log above for CUDA errors)"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

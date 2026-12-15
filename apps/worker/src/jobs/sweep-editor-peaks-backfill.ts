@@ -4,7 +4,7 @@
 import type { Job } from 'bullmq'
 import { Queue } from 'bullmq'
 import { prisma, Prisma } from '@tahti/db'
-import { clearFinishedJob } from '@tahti/shared'
+import { clearFinishedJob, redisConnectionFromUrl } from '@tahti/shared'
 
 const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379'
 const BATCH_SIZE = 24
@@ -12,10 +12,7 @@ const BATCH_SIZE = 24
  * audio changes (a new transcode resets the count). */
 export const EDITOR_PEAKS_MAX_FAILURES = 3
 
-const connection = {
-  host: new URL(REDIS_URL).hostname,
-  port: parseInt(new URL(REDIS_URL).port || '6379', 10),
-}
+const connection = redisConnectionFromUrl(REDIS_URL)
 
 // Same defaults as apps/api/src/lib/queue.ts; the retention bounds Redis growth
 // for any job added here that doesn't set its own.

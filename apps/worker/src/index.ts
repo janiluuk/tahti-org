@@ -109,13 +109,11 @@ import { handOffToOtherLane, isJobInLanes } from './lib/lane-handoff.js'
 import { markSoundTranscodeFailed } from './lib/sound-transcode-failed.js'
 import { processSweepStuckSoundTranscodesJob } from './jobs/sweep-stuck-sound-transcodes.js'
 import { startFfmpegWatchdog } from './lib/ffmpeg-watchdog.js'
+import { redisConnectionFromUrl } from '@tahti/shared'
 
 const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379'
 
-const connection = {
-  host: new URL(REDIS_URL).hostname,
-  port: parseInt(new URL(REDIS_URL).port || '6379', 10),
-}
+const connection = redisConnectionFromUrl(REDIS_URL)
 
 // --queues=media,dist — restricts this process to job names in those lanes
 // (see packages/shared/src/worker-job-lanes.ts). Every container in
