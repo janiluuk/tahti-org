@@ -1,7 +1,7 @@
 #!/bin/bash
 # Nightly, after backup.sh: keeps pi4's staged configs and Tahti's dumps +
 # media mirror in encrypted restic repos on /share/disk1, then copies every
-# restic repo to the external SSD on web.local (write-only key, no deletes).
+# restic repo to the external SSD on web.local (write-only key, mirrored).
 set -uo pipefail
 B=/share/disk1/backups
 PROM=/var/lib/node_exporter/textfile_collector/tahti_backup_extra.prom
@@ -43,7 +43,7 @@ KEY="ssh -i /root/.ssh/weblocal_backup_ed25519 -o IdentitiesOnly=yes -o StrictHo
 for repo in tahti-data pi4 vimage6 vimage-config; do
   src=$B/$repo-restic; [ "$repo" = vimage-config ] && src=/share/disk2/backups/vimage-config-restic
   [ -d "$src" ] || continue
-  if rsync -a -e "$KEY" "$src/" "pi@192.168.2.10:$repo-restic/"; then
+  if rsync -a --delete -e "$KEY" "$src/" "pi@192.168.2.10:$repo-restic/"; then
     ts[weblocal-$repo]=$(date +%s); log "copied $repo to web.local"
   else
     log "WARNING: copy of $repo to web.local failed"

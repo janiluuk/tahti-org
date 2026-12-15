@@ -96,9 +96,8 @@ groups:
         annotations:
           summary: "web.local backup SSD has {{ $value | humanizePercentage }} free"
           description: >-
-            The copy key cannot delete, so pruned restic packs pile up on
-            /mnt/ssd/backups. On web.local, remove a repo copy and let the next
-            06:30 run on vimage copy it again.
+            /mnt/ssd/backups mirrors the restic repos on vimage, so it grows with
+            them. Prune harder on vimage or give web.local a bigger disk.
 
   - name: tahti-acrcloud
     rules:

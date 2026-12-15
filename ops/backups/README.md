@@ -11,7 +11,7 @@ and MinIO backups are `scripts/backup.sh` (unchanged).
 | 05:15             | vimage (root)  | `backup-vimage-config.sh` → `/usr/local/sbin/`      | restic repo `/share/disk2/backups/vimage-config-restic`: `/srv` configs and `stack.env` files, `/etc`, `/usr/local`, `/root`, cron; pushed to vimage6 `~/tahti-backups/vimage-config-restic/`                                                                                    |
 | 06:00             | vimage (root)  | `pull-vimage6-backup.sh` → `/usr/local/sbin/`       | copy of vimage6's repo at `/share/disk1/backups/vimage6-restic`                                                                                                                                                                                                                  |
 | 05:00             | pi4 (jani)     | `stage-pi4-backup.sh` → `~/bin/`                    | `~/backup-staging`: MariaDB dumps, app configs (NPM + certs, Home Assistant, Ghost, Pi-hole, …), `/opt`, `/etc`                                                                                                                                                                  |
-| 06:30             | vimage (root)  | `backup-extra-copies.sh` → `/usr/local/sbin/`       | pulls pi4's staging (`rrsync -ro` key) → restic `/share/disk1/backups/pi4-restic`; Tahti dumps + media mirror → restic `/share/disk1/backups/tahti-data-restic`; copies every restic repo to web.local's SSD (`/mnt/ssd/backups`, key `rrsync -wo -no-del`) and pi4's to vimage6 |
+| 06:30             | vimage (root)  | `backup-extra-copies.sh` → `/usr/local/sbin/`       | pulls pi4's staging (`rrsync -ro` key) → restic `/share/disk1/backups/pi4-restic`; Tahti dumps + media mirror → restic `/share/disk1/backups/tahti-data-restic`; copies every restic repo to web.local's SSD (`/mnt/ssd/backups`, key `rrsync -wo`, mirrored with `--delete`) and pi4's to vimage6 |
 
 - Off-host pushes to vimage6 use `/root/.ssh/vimage6_backup_ed25519`, which
   vimage6 limits to `rrsync -wo ~/tahti-backups`: remote paths are relative to
@@ -36,8 +36,9 @@ manager:
 - vimage config repo: vimage `/root/.config/restic/vimage-config.pass`, vimage6 `~/backups/vimage-config.pass`
 - pi4 and tahti-data repos: vimage `/root/.config/restic/{pi4,tahti-data}.pass`, vimage6 `~/backups/{pi4,tahti-data}.pass`
 
-web.local's copy cannot be deleted through its key (`-no-del`), so pruned
-packs pile up there; clear old repos by hand on web.local when the SSD fills.
+web.local's copy is a mirror (`--delete`), so packs that restic prunes on
+vimage disappear there too. The trade-off (user decision 2026-12-15): a
+compromised vimage could also empty that copy.
 
 ## Restore
 
