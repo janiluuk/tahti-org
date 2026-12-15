@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../lib/hls-listener-geo.js', () => ({
   fetchMeasuredHlsListenersByCountry: vi.fn(async () => ({ FI: 2, DE: 1 })),
+  fetchAllHlsListenersByCountry: vi.fn(async () => ({})),
 }))
 
 import { prisma } from '@tahti/db'
@@ -58,6 +59,19 @@ describe('GET /api/me/listener-geo', () => {
         download('US', 60),
       ],
     })
+    const listen = (countryCode: string, isBot: boolean) => ({
+      channelId,
+      byFingerprint: `${PREFIX}${Math.random()}`,
+      byIpHash: `${PREFIX}ip`,
+      source: 'TAHTI_RADIO' as const,
+      countryCode,
+      isBot,
+      startedAt: new Date(Date.now() - 86_400_000),
+      lastSeenAt: new Date(),
+    })
+    await prisma.listenSession.createMany({
+      data: [listen('EE', false), listen('EE', false), listen('CN', true)],
+    })
   })
 
   afterAll(async () => {
@@ -79,19 +93,20 @@ describe('GET /api/me/listener-geo', () => {
     expect((await geo(artistCookie, '?period=1y')).statusCode).toBe(400)
   })
 
-  it('adds downloads and measured stream listeners per country inside the period', async () => {
+  it('adds downloads, web listens (no bots) and measured stream listeners per country inside the period', async () => {
     const week = await geo(artistCookie, '?period=7d')
     expect(week.statusCode).toBe(200)
     const counts = (period: { geo: Array<{ countryCode: string; count: number }> }) =>
       Object.fromEntries(period.geo.map((point) => [point.countryCode, point.count]))
     expect(week.json().period).toBe('7d')
-    expect(counts(week.json())).toEqual({ FI: 3, SE: 1, DE: 1 })
-    expect(counts((await geo(artistCookie)).json())).toEqual({ FI: 3, SE: 2, DE: 1 })
+    expect(counts(week.json())).toEqual({ FI: 3, SE: 1, DE: 1, EE: 2 })
+    expect(counts((await geo(artistCookie)).json())).toEqual({ FI: 3, SE: 2, DE: 1, EE: 2 })
     expect(counts((await geo(artistCookie, '?period=all')).json())).toEqual({
       FI: 3,
       SE: 2,
       DE: 1,
       US: 1,
+      EE: 2,
     })
   })
 

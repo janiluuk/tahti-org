@@ -3,6 +3,7 @@
 
 import { z } from 'zod'
 import { StatsRangeQuerySchema } from './artist-stats.js'
+import { ListenerGeoPointSchema } from './listener-geo.js'
 
 const DaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
@@ -106,6 +107,7 @@ export const AdminListeningResponseSchema = z.object({
       listens: z.number().int().nonnegative(),
     }),
   ),
+  geo: z.array(ListenerGeoPointSchema),
 })
 
 export type AdminListeningResponse = z.infer<typeof AdminListeningResponseSchema>
