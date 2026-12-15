@@ -63,6 +63,30 @@ describe('GET /api/og/*', () => {
     expect(res.body).toContain('A real bio for OG tests.')
   })
 
+  it('gives crawlers the full biography and links in the profile body', async () => {
+    await prisma.user.update({
+      where: { id: artist.id },
+      data: {
+        fullBio: 'The long story of the OG artist.',
+        socialLinks: { bandcamp: 'https://og-artist.bandcamp.com' },
+      },
+    })
+    const res = await app.inject({ method: 'GET', url: '/api/og/profile/og-route-artist' })
+    expect(res.body).toContain('<p>The long story of the OG artist.</p>')
+    expect(res.body).toContain('<a href="https://og-artist.bandcamp.com" rel="me">Bandcamp</a>')
+    expect(res.body).toContain('"sameAs":["https://og-artist.bandcamp.com"]')
+  })
+
+  it('404s for a suspended profile', async () => {
+    await prisma.user.update({ where: { id: artist.id }, data: { suspendedAt: new Date() } })
+    try {
+      const res = await app.inject({ method: 'GET', url: '/api/og/profile/og-route-artist' })
+      expect(res.statusCode).toBe(404)
+    } finally {
+      await prisma.user.update({ where: { id: artist.id }, data: { suspendedAt: null } })
+    }
+  })
+
   it('404s for an unknown profile', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/og/profile/no-such-user' })
     expect(res.statusCode).toBe(404)

@@ -32,6 +32,7 @@ import {
   publicOgImage,
   stableOgImageUrl,
 } from '../lib/og-image.js'
+import { ogProfileContent, shortDescription } from '../lib/og-profile.js'
 import { trackArtistName, userName } from '../lib/safe-names.js'
 
 function escapeHtml(text: string): string {
@@ -49,6 +50,8 @@ function ogPage(opts: {
   url: string
   noindex?: boolean
   jsonLd?: Record<string, unknown> | null
+  /** Already-escaped body HTML; defaults to the title and description. */
+  bodyHtml?: string
 }): string {
   const { title, description, image, url } = opts
   const imageTag = image
@@ -80,8 +83,7 @@ function ogPage(opts: {
     <meta name="twitter:description" content="${escapeHtml(description)}" />${twitterImage}${jsonLdTag}
   </head>
   <body>
-    <h1>${escapeHtml(title)}</h1>
-    <p>${escapeHtml(description)}</p>
+    ${opts.bodyHtml ?? `<h1>${escapeHtml(title)}</h1>\n    <p>${escapeHtml(description)}</p>`}
   </body>
 </html>
 `
@@ -265,15 +267,63 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
       const { username } = routeParams
       const url = resolveArtistUrl(username)
 
+      const now = new Date()
       const user = await fastify.prisma.user.findUnique({
         where: { username },
-        select: { username: true, displayName: true, bio: true, ...IMAGE_OWNER_SELECT },
+        select: {
+          username: true,
+          displayName: true,
+          bio: true,
+          fullBio: true,
+          socialLinks: true,
+          defaultLocation: true,
+          deletedAt: true,
+          suspendedAt: true,
+          ...IMAGE_OWNER_SELECT,
+          channel: {
+            select: {
+              sounds: {
+                where: { isPublic: true, status: 'READY' },
+                orderBy: { createdAt: 'desc' },
+                take: 20,
+                select: { id: true, title: true, genre: true },
+              },
+            },
+          },
+          releases: {
+            where: { state: 'PUBLISHED' },
+            orderBy: { releaseDate: 'desc' },
+            take: 20,
+            select: { title: true, smartLinkSlug: true, releaseDate: true, genre: true },
+          },
+          events: {
+            where: { visibility: 'PUBLIC', status: 'PUBLISHED', startAt: { gte: now } },
+            orderBy: { startAt: 'asc' },
+            take: 10,
+            select: { title: true, startAt: true, venue: { select: { name: true, city: true } } },
+          },
+        },
       })
-      if (!user) return notFoundPage(reply, url)
+      if (!user || user.deletedAt || user.suspendedAt) return notFoundPage(reply, url)
       const name = userName(user)
       const image = profileImage(user)
-      const description =
-        user.bio || `Explore ${name}'s music, releases, collections, and live channel on Tahti.`
+      const bio = user.bio?.trim() || user.fullBio?.trim() || ''
+      const description = bio
+        ? shortDescription(bio)
+        : `Explore ${name}'s music, releases, collections, and live channel on Tahti.`
+      const { bodyHtml, jsonLd } = ogProfileContent({
+        name,
+        url,
+        appUrl: config.appUrl,
+        image: image.url,
+        bio: user.bio,
+        fullBio: user.fullBio,
+        location: user.defaultLocation?.trim() || null,
+        socialLinks: user.socialLinks,
+        tracks: user.channel?.sounds ?? [],
+        releases: user.releases,
+        events: user.events,
+      })
 
       reply.header('Cache-Control', CACHE_CONTROL)
       return reply.type('text/html').send(
@@ -282,14 +332,8 @@ const ogRoutes: FastifyPluginAsync = async (fastify) => {
           description,
           image,
           url,
-          jsonLd: {
-            '@context': 'https://schema.org',
-            '@type': 'MusicGroup',
-            name,
-            url,
-            description,
-            image: image.url,
-          },
+          jsonLd,
+          bodyHtml,
         }),
       )
     },
