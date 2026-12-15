@@ -158,7 +158,7 @@ Public contact addresses on the marketing site (`hello@tahti.live`) are **not** 
 
 | DNS               | Value                                                                                                              |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `tahti.live` MX   | `10` → A record `91.154.165.175` (home gateway; must reach vimage6 `:25`)                                          |
+| `tahti.live` MX   | `10` → A record `91.152.4.230` (home gateway; must reach vimage6 `:25`)                                          |
 | `mail.tahti.live` | Used for **SMTP submission** (`:587`, TLS cert); often proxied — prefer hostname over LAN IP for relay from vimage |
 | SPF               | `v=spf1 mx a:mail.tahti.live ~all`                                                                                 |
 | DKIM              | selector `mail`, domain `tahti.live` (OpenDKIM on vimage6)                                                         |
