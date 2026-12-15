@@ -54,6 +54,7 @@ if [ -d "$B/pi4-restic" ] && rsync -a -e "ssh -i /root/.ssh/vimage6_backup_ed255
 fi
 
 {
+  echo "# HELP tahti_ops_backup_last_success_timestamp_seconds Unix timestamp of the newest local backup file. 0 when unknown."
   echo "# TYPE tahti_ops_backup_last_success_timestamp_seconds gauge"
   for k in "${!ts[@]}"; do echo "tahti_ops_backup_last_success_timestamp_seconds{service=\"$k\"} ${ts[$k]}"; done
 } > "$PROM.tmp"
