@@ -28,7 +28,7 @@ restic() {
     -v /var/lib/docker/volumes:/src/docker-volumes:ro \
     -v /etc:/src/etc:ro \
     -v /home/jani/.ssh:/src/ssh:ro \
-    --hostname vimage6 vimage6-backup restic "$@"
+    --hostname vimage6 vimage6-backup ionice -c3 restic "$@"
 }
 
 [ -f "$B/restic/config" ] || restic init
