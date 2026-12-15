@@ -35,11 +35,13 @@ docker run --rm \
     rsync -a --delete \
       --exclude "/appdata/prometheus/" --exclude "/appdata/netdata/" \
       --exclude "/appdata/nginx-proxy-manager/data/logs/" \
-      --exclude "/appdata/PiHole/**/pihole-FTL.db" --exclude "/appdata/Mariadb/" \
+      --exclude "pihole-FTL.db*" --exclude "/appdata/Mariadb/" \
       --exclude "/opt/WidevineCdm/" --exclude "*.log" --exclude "*.log.[0-9]*" \
       --exclude "/opt/homeassistant/data/home-assistant_v2.db*" \
-      /src/ /dst/files/ &&
-    chown -R 1000:1000 /dst'
+      /src/ /dst/files/
+    rc=$?
+    chown -R 1000:1000 /dst
+    case $rc in 0 | 23 | 24) exit 0 ;; *) exit $rc ;; esac'
 crontab -l > "$S/crontab-jani.txt" 2>/dev/null || true
 docker ps -a --format '{{.Names}}\t{{.Image}}\t{{.Status}}' > "$S/containers.txt"
 for c in $(docker ps -a --format '{{.Names}}'); do docker inspect "$c"; done > "$S/containers-inspect.json"
