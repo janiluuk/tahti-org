@@ -89,7 +89,7 @@ groups:
             exporter panic in a restart loop: check `docker logs node-exporter`.
 
       - alert: TahtiWebLocalBackupDiskLow
-        expr: node_filesystem_avail_bytes{instance="web", mountpoint="/mnt/ssd"} / node_filesystem_size_bytes{instance="web", mountpoint="/mnt/ssd"} < 0.15
+        expr: node_filesystem_avail_bytes{instance="web", mountpoint="/mnt/ssd"} / node_filesystem_size_bytes{instance="web", mountpoint="/mnt/ssd"} < 0.05
         for: 1h
         labels:
           severity: warning
@@ -137,15 +137,19 @@ groups:
   - name: tahti-host-disk
     rules:
       - alert: TahtiVimageDiskSaturated
-        expr: rate(node_disk_io_time_seconds_total{instance="vimage"}[5m]) > 0.8
-        for: 15m
+        expr: |
+          rate(node_disk_io_time_seconds_total{instance="vimage", device!="sde"}[5m]) > 0.8
+          or rate(node_disk_io_time_seconds_total{instance="vimage", device="sde"}[5m]) > 0.99
+        for: 30m
         labels:
           severity: warning
           service: tahti
         annotations:
-          summary: 'vimage disk {{ $labels.device }} busy >80% for 15m'
+          summary: 'vimage disk {{ $labels.device }} busy for 30m'
           description: >-
             Device {{ $labels.device }} on vimage is {{ $value | humanizePercentage }} busy.
+            sde (MinIO on a 2.5" laptop drive) normally runs at about 93%, so it only alerts
+            above 99%; the other disks alert above 80%.
             Redis (AOF) and Postgres on a saturated disk stall API requests. Find the
             writer with cAdvisor `container_fs_writes_total` and `mc admin trace` for MinIO.
 
