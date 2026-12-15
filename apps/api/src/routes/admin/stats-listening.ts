@@ -12,6 +12,7 @@ import {
 import { requireBoard } from '../../plugins/auth.js'
 import { cachedAdminStat } from '../../lib/admin-stats-cache.js'
 import { toShares } from '../../lib/listen-audience.js'
+import { buildPlatformListenerGeo } from '../../lib/listener-geo.js'
 import { userName } from '../../lib/safe-names.js'
 
 const TOP_CHANNELS = 10
@@ -43,7 +44,7 @@ const adminStatsListeningRoutes: FastifyPluginAsync = async (fastify) => {
     const where = { isBot: false, ...(since ? { startedAt: { gte: since } } : {}) }
 
     const sinceSql = since ? Prisma.sql`AND "startedAt" >= ${since}` : Prisma.empty
-    const [perChannel, surfaceRows, signedIn] = await Promise.all([
+    const [perChannel, surfaceRows, signedIn, geo] = await Promise.all([
       fastify.prisma.$queryRaw<{ channelId: string; seconds: number; listens: number }[]>`
           SELECT "channelId",
                  SUM(GREATEST(0, EXTRACT(EPOCH FROM ("lastSeenAt" - "startedAt")),
@@ -63,6 +64,10 @@ const adminStatsListeningRoutes: FastifyPluginAsync = async (fastify) => {
           FROM "engagement"."ListenSession"
           WHERE NOT "isBot" ${sinceSql}
         `.then((result) => result[0]?.count ?? 0),
+      buildPlatformListenerGeo(
+        fastify.prisma,
+        range === 'all' ? 'all' : range === '7' ? '7d' : '30d',
+      ),
     ])
 
     let seconds = 0
@@ -83,6 +88,7 @@ const adminStatsListeningRoutes: FastifyPluginAsync = async (fastify) => {
       listens,
       minutes: Math.round(seconds / 60),
       signedInListeners: signedIn,
+      geo,
       surfaces: toShares(
         surfaceRows.map((row) => ({ name: row.source, count: row._count._all })),
         1,

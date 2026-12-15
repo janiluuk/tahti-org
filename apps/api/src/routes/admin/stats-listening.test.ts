@@ -133,6 +133,35 @@ describe('GET /api/admin/stats/listening', () => {
     expect(quiet).toMatchObject({ minutes: 13, listens: 3 })
   })
 
+  it('maps listeners by country across every channel, leaving bots out', async () => {
+    const countOf = (body: { geo: Array<{ countryCode: string; count: number }> }, cc: string) =>
+      body.geo.find((point) => point.countryCode === cc)?.count ?? 0
+    const before = (await get(boardCookie)).json()
+    const now = Date.now()
+    const listen = (countryCode: string, isBot = false) => ({
+      channelId,
+      byFingerprint: `${PREFIX}${Math.random()}`,
+      byIpHash: 'x',
+      source: 'TAHTI_RADIO' as const,
+      countryCode,
+      isBot,
+      startedAt: new Date(now - 60_000),
+      lastSeenAt: new Date(now),
+    })
+    await prisma.listenSession.createMany({
+      data: [listen('IS'), listen('IS'), listen('NZ'), listen('IS', true)],
+    })
+
+    const after = (await get(boardCookie)).json()
+    expect(countOf(after, 'IS') - countOf(before, 'IS')).toBe(2)
+    expect(countOf(after, 'NZ') - countOf(before, 'NZ')).toBe(1)
+    expect(
+      after.geo.find((point: { countryCode: string }) => point.countryCode === 'IS'),
+    ).toMatchObject({
+      displayName: 'Iceland',
+    })
+  })
+
   it('is for the board only', async () => {
     expect((await get(memberCookie)).statusCode).toBe(403)
   })
