@@ -109,7 +109,7 @@ backup_minio() {
   mkdir -p "$LOCAL_MIRROR_DIR"
   for bucket in "${MIRROR_BUCKETS[@]}"; do
     log "Mirroring $bucket → local disk ($LOCAL_MIRROR_DIR)..."
-    if RESULT=$(mc mirror --overwrite --remove --summary "${SRC_ALIAS}/${bucket}/" "${LOCAL_MIRROR_DIR}/${bucket}/" 2>&1); then
+    if RESULT=$(mc mirror --remove --retry --max-workers 2 --summary "${SRC_ALIAS}/${bucket}/" "${LOCAL_MIRROR_DIR}/${bucket}/" 2>&1); then
       log "$bucket (local): $RESULT"
     else
       log "WARNING: local mirror of $bucket failed: $RESULT"
