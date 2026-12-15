@@ -14,8 +14,10 @@ export interface QueueMetricSnapshot {
   activeTotal: number
   delayedTotal: number
   failedTotal: number
-  byLane: Record<WorkerLane, { waiting: number; active: number; delayed: number }>
+  byLane: Record<WorkerLane, LaneCounts>
 }
+
+type LaneCounts = { waiting: number; active: number; delayed: number; scheduled: number }
 
 function laneForJobName(name: string): WorkerLane | null {
   for (const lane of ALL_WORKER_LANES) {
@@ -29,8 +31,8 @@ function laneForJobName(name: string): WorkerLane | null {
  * scanning waiting/active jobs and bucketing by name, not separate queues. */
 export async function collectQueueMetrics(): Promise<QueueMetricSnapshot> {
   const byLane = Object.fromEntries(
-    ALL_WORKER_LANES.map((lane) => [lane, { waiting: 0, active: 0, delayed: 0 }]),
-  ) as Record<WorkerLane, { waiting: number; active: number; delayed: number }>
+    ALL_WORKER_LANES.map((lane) => [lane, { waiting: 0, active: 0, delayed: 0, scheduled: 0 }]),
+  ) as Record<WorkerLane, LaneCounts>
 
   const [counts, waitingJobs, activeJobs, delayedJobs] = await Promise.all([
     mediaQueue.getJobCounts('waiting', 'active', 'delayed', 'failed'),
@@ -47,11 +49,15 @@ export async function collectQueueMetrics(): Promise<QueueMetricSnapshot> {
     const lane = laneForJobName(job.name)
     if (lane) byLane[lane].active++
   }
-  // A lane with no live worker shows up here: workers on other lanes hand its
-  // jobs back as delayed every few seconds, so they never count as waiting.
+  // A lane with no live worker shows up as delayed: workers on other lanes
+  // hand its jobs back every few seconds, so they never count as waiting.
+  // Repeat jobs (minute ticks, syncs) wait in delayed between runs on every
+  // healthy lane, so they count as scheduled instead.
   for (const job of delayedJobs) {
     const lane = laneForJobName(job.name)
-    if (lane) byLane[lane].delayed++
+    if (!lane) continue
+    if (job.repeatJobKey || job.opts?.repeat) byLane[lane].scheduled++
+    else byLane[lane].delayed++
   }
 
   return {
@@ -75,10 +81,11 @@ export function renderQueueMetricLines(snapshot: QueueMetricSnapshot): string[] 
     '# TYPE tahti_queue_jobs_by_lane gauge',
   ]
   for (const lane of ALL_WORKER_LANES) {
-    const { waiting, active, delayed } = snapshot.byLane[lane]
+    const { waiting, active, delayed, scheduled } = snapshot.byLane[lane]
     lines.push(`tahti_queue_jobs_by_lane{lane="${lane}",state="waiting"} ${waiting}`)
     lines.push(`tahti_queue_jobs_by_lane{lane="${lane}",state="active"} ${active}`)
     lines.push(`tahti_queue_jobs_by_lane{lane="${lane}",state="delayed"} ${delayed}`)
+    lines.push(`tahti_queue_jobs_by_lane{lane="${lane}",state="scheduled"} ${scheduled}`)
   }
   return lines
 }
