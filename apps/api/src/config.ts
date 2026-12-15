@@ -209,7 +209,7 @@ export const config = {
         'PERSONAL_MAIL_PROVISION_TOKEN_FILE',
         '',
       ),
-      dailySendLimit: parseInt(process.env.PERSONAL_MAIL_DAILY_SEND_LIMIT ?? '50', 10),
+      dailySendLimit: parseInt(process.env.PERSONAL_MAIL_DAILY_SEND_LIMIT?.trim() || '50', 10),
     },
   },
   appUrl: process.env.APP_URL ?? 'http://localhost:3000',
