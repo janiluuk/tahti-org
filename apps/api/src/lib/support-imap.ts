@@ -12,7 +12,7 @@ export function supportImapConfigured(): boolean {
 }
 
 async function withImap<T>(fn: (client: ImapFlow) => Promise<T>): Promise<T> {
-  const { host, port, user, pass, tls } = config.email.imap
+  const { host, port, user, pass, tls, servername } = config.email.imap
   if (!host || !user || !pass) {
     throw new Error('Support IMAP is not configured')
   }
@@ -20,6 +20,7 @@ async function withImap<T>(fn: (client: ImapFlow) => Promise<T>): Promise<T> {
     host,
     port,
     secure: tls,
+    ...(servername ? { servername, tls: { servername } } : {}),
     auth: { user, pass },
     logger: false,
   })
