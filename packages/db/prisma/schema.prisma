@@ -999,6 +999,10 @@ model User {
   tier                           ArtistTier @default(FREE)
   isMember                       Boolean    @default(false)
   isBoard                        Boolean    @default(false)
+  // username@tahti.live mailbox on the vimage6 mailserver, once activated.
+  personalMailAt                 DateTime?
+  // That mailbox's password, AES-GCM (stream-key-enc); never shown.
+  personalMailPassEnc            String?
   memberNumber                   Int?       @unique
   memberSince                    DateTime?
   publicAttribution              Boolean    @default(true)

@@ -41,7 +41,7 @@ async function withImap<T>(fn: (client: ImapFlow) => Promise<T>): Promise<T> {
   }
 }
 
-function addressList(value: unknown): string {
+export function addressList(value: unknown): string {
   if (!value) return ''
   if (typeof value === 'string') return value
   if (Array.isArray(value)) {
@@ -63,11 +63,11 @@ function addressList(value: unknown): string {
   return String(value)
 }
 
-function snippetOf(text: string): string {
+export function snippetOf(text: string): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, 160)
 }
 
-function asIso(value: string | Date | undefined | null): string {
+export function asIso(value: string | Date | undefined | null): string {
   if (!value) return new Date().toISOString()
   if (value instanceof Date) return value.toISOString()
   const parsed = new Date(value)
