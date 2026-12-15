@@ -448,6 +448,18 @@ services:
     ports:
       - '${ICECAST_B_PORT:-18101}:8000'
 
+  # TLS in front of icecast (port 8443 -> icecast 18100). Enable with `--profile icecast-tls`.
+  # Certs come from ICECAST_TLS_CERT_DIR (see infra/icecast-tls/cert-sync.sh); plain 8000 stays open.
+  icecast-tls:
+    restart: unless-stopped
+    profiles: ['icecast-tls']
+    image: alpine:latest
+    network_mode: host
+    command: ['sh', '-c', 'apk add --no-cache stunnel >/dev/null && exec stunnel /tls-config/stunnel.conf']
+    volumes:
+      - ./icecast-tls/stunnel.conf:/tls-config/stunnel.conf:ro
+      - ${ICECAST_TLS_CERT_DIR:-./icecast-tls/certs}:/tls:ro
+
   rtmp-ingest:
     restart: unless-stopped
     logging: *loki-logging
