@@ -3,13 +3,15 @@
 What runs where, nightly, and how to get data back. Tahti's own Postgres
 and MinIO backups are `scripts/backup.sh` (unchanged).
 
-| Time (host local) | Host | Job | Writes |
-| --- | --- | --- | --- |
-| 03:00 | vimage (root) | `scripts/backup.sh all` | Postgres dumps + MinIO mirror on `/share/disk2`, pushed to vimage6 `~/tahti-backups/tahti/` |
-| 04:00 | vimage (root) | `backup-other-services.sh all` → `/usr/local/sbin/` | giggi + sparkki dumps and uploads, pushed to vimage6 `~/tahti-backups/{giggi,sparkki}/` |
-| 04:30 | vimage6 (jani) | `backup-vimage6.sh` → `~/backups/` | restic repo `~/backups/restic`: mail, Gitea, Grafana, MariaDB dump, monitoring configs, Docker volumes, `/etc` |
-| 05:15 | vimage (root) | `backup-vimage-config.sh` → `/usr/local/sbin/` | restic repo `/share/disk2/backups/vimage-config-restic`: `/srv` configs and `stack.env` files, `/etc`, `/usr/local`, `/root`, cron; pushed to vimage6 `~/tahti-backups/vimage-config-restic/` |
-| 06:00 | vimage (root) | `pull-vimage6-backup.sh` → `/usr/local/sbin/` | copy of vimage6's repo at `/share/disk1/backups/vimage6-restic` |
+| Time (host local) | Host           | Job                                                 | Writes                                                                                                                                                                                                                                                                           |
+| ----------------- | -------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 03:00             | vimage (root)  | `scripts/backup.sh all`                             | Postgres dumps + MinIO mirror on `/share/disk2`, pushed to vimage6 `~/tahti-backups/tahti/`                                                                                                                                                                                      |
+| 04:00             | vimage (root)  | `backup-other-services.sh all` → `/usr/local/sbin/` | giggi + sparkki dumps and uploads, pushed to vimage6 `~/tahti-backups/{giggi,sparkki}/`                                                                                                                                                                                          |
+| 04:30             | vimage6 (jani) | `backup-vimage6.sh` → `~/backups/`                  | restic repo `~/backups/restic`: mail, Gitea, Grafana, MariaDB dump, monitoring configs, Docker volumes, `/etc`                                                                                                                                                                   |
+| 05:15             | vimage (root)  | `backup-vimage-config.sh` → `/usr/local/sbin/`      | restic repo `/share/disk2/backups/vimage-config-restic`: `/srv` configs and `stack.env` files, `/etc`, `/usr/local`, `/root`, cron; pushed to vimage6 `~/tahti-backups/vimage-config-restic/`                                                                                    |
+| 06:00             | vimage (root)  | `pull-vimage6-backup.sh` → `/usr/local/sbin/`       | copy of vimage6's repo at `/share/disk1/backups/vimage6-restic`                                                                                                                                                                                                                  |
+| 05:00             | pi4 (jani)     | `stage-pi4-backup.sh` → `~/bin/`                    | `~/backup-staging`: MariaDB dumps, app configs (NPM + certs, Home Assistant, Ghost, Pi-hole, …), `/opt`, `/etc`                                                                                                                                                                  |
+| 06:30             | vimage (root)  | `backup-extra-copies.sh` → `/usr/local/sbin/`       | pulls pi4's staging (`rrsync -ro` key) → restic `/share/disk1/backups/pi4-restic`; Tahti dumps + media mirror → restic `/share/disk1/backups/tahti-data-restic`; copies every restic repo to web.local's SSD (`/mnt/ssd/backups`, key `rrsync -wo -no-del`) and pi4's to vimage6 |
 
 - Off-host pushes to vimage6 use `/root/.ssh/vimage6_backup_ed25519`, which
   vimage6 limits to `rrsync -wo ~/tahti-backups`: remote paths are relative to
@@ -32,6 +34,10 @@ manager:
 
 - vimage6 repo: vimage6 `~/backups/restic.pass`, vimage `/root/.config/restic/vimage6.pass`
 - vimage config repo: vimage `/root/.config/restic/vimage-config.pass`, vimage6 `~/backups/vimage-config.pass`
+- pi4 and tahti-data repos: vimage `/root/.config/restic/{pi4,tahti-data}.pass`, vimage6 `~/backups/{pi4,tahti-data}.pass`
+
+web.local's copy cannot be deleted through its key (`-no-del`), so pruned
+packs pile up there; clear old repos by hand on web.local when the SSD fills.
 
 ## Restore
 
@@ -48,5 +54,5 @@ Databases come back from the dumps in `/src/staging/` (MariaDB
 
 ## Not covered yet
 
-- Offsite: every copy is on vimage or vimage6.
+- Offsite: every copy is in the house (vimage, vimage6, web.local).
 - vimage7 and the hosts listed in tahti-player `docs/todo/backup-audit-all-hosts.md`.
