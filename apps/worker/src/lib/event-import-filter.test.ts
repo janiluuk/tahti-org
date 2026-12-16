@@ -41,4 +41,18 @@ describe('importClutterReason', () => {
     expect(importClutterReason({ title: 'Jamkidsin jouluinen soittopaja' })).toBe('family')
     expect(importClutterReason({ title: 'Disco K-50: Pikkujoulubileet' })).toBeNull()
   })
+
+  it('drops food, drink and wellness fairs but keeps gigs at bars named for them', () => {
+    expect(importClutterReason({ title: 'Turku Craft Beer Festival' })).toBe('not-music')
+    expect(importClutterReason({ title: 'Hyvinvoima festivaali 2027' })).toBe('not-music')
+    expect(importClutterReason({ title: 'Helsingin Olutfestivaali' })).toBe('not-music')
+    expect(importClutterReason({ title: 'Street Food Festival Tampere' })).toBe('not-music')
+    expect(importClutterReason({ title: 'Viinimessut 2027' })).toBe('not-music')
+    expect(
+      importClutterReason({ title: 'Towerin jazzlauantai at The Tower Wine and Craft Beer' }),
+    ).toBeNull()
+    expect(importClutterReason({ title: 'Joulupäivän Karkelot' })).toBeNull()
+    expect(importClutterReason({ title: 'Flow Festival 2027' })).toBeNull()
+    expect(importClutterReason({ title: 'Savoy JAZZFest at Savoy-teatteri' })).toBeNull()
+  })
 })
