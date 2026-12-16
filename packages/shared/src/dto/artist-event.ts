@@ -264,6 +264,7 @@ export const EventCalendarQuerySchema = z
 export const UpcomingEventsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(12),
   hosted: EventHostedFilterSchema,
+  cityEvents: z.enum(['include', 'exclude']).default('include'),
 })
 
 export const UpcomingEventSchema = ArtistEventSchema.extend({
