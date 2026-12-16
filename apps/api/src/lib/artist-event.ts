@@ -154,6 +154,14 @@ export function eventHostedWhere(hosted: 'all' | 'artists' | 'listings'): {
   return {}
 }
 
+// City calendar listings (Linked Events: Helsinki, Espoo, Vantaa, ...) left
+// out; artists' own events (no externalSource) stay.
+export function eventNotCityCalendarWhere() {
+  return {
+    OR: [{ externalSource: null }, { NOT: { externalSource: { startsWith: 'linkedevents-' } } }],
+  }
+}
+
 // Events listeners may see: published ones, and cancelled ones so a
 // cancellation stays visible instead of the event silently disappearing.
 export const PUBLIC_EVENT_STATUSES = ['PUBLISHED', 'CANCELLED'] as const

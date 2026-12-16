@@ -4,6 +4,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import {
   eventHostedWhere,
+  eventNotCityCalendarWhere,
   eventVisibilityWhere,
   participantInclude,
   serializeArtistEvent,
@@ -24,7 +25,7 @@ const upcomingEventsRoute: FastifyPluginAsync = async (fastify) => {
       schema: {
         tags: ['channel'],
         description:
-          'Upcoming public events across all available artists, soonest first (front page "Coming up"); hosted=artists or listings keeps only artists\' own events or imported city listings.',
+          'Upcoming public events across all available artists, soonest first (front page "Coming up"); hosted=artists or listings keeps only artists\' own events or imported listings; cityEvents=exclude leaves out the cities\' calendar listings (Linked Events).',
         response: openApiResponse(UpcomingEventListSchema, 'UpcomingEventList'),
       },
     },
@@ -39,6 +40,7 @@ const upcomingEventsRoute: FastifyPluginAsync = async (fastify) => {
           user: availableUserWhere,
           ...eventHostedWhere(parsed.data.hosted),
           ...eventVisibilityWhere(request.sessionUser?.id),
+          ...(parsed.data.cityEvents === 'exclude' ? { AND: [eventNotCityCalendarWhere()] } : {}),
         },
         orderBy: { startAt: 'asc' },
         take: parsed.data.limit,

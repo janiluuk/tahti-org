@@ -107,6 +107,13 @@ describe('imported city listings in public event lists', () => {
           externalSource: 'linkedevents-helsinki',
           externalId: `${LPREFIX}1`,
         },
+        {
+          ...base,
+          title: `${LPREFIX}club`,
+          startAt: new Date(Date.now() + 3 * DAY),
+          externalSource: 'biletti',
+          externalId: `${LPREFIX}2`,
+        },
       ],
     })
   })
@@ -127,6 +134,7 @@ describe('imported city listings in public event lists', () => {
     expect(ours(res.json())).toEqual([
       ['listing', 'linkedevents-helsinki'],
       ['own', null],
+      ['club', 'biletti'],
     ])
   })
 
@@ -140,7 +148,26 @@ describe('imported city listings in public event lists', () => {
       method: 'GET',
       url: '/api/v1/events/upcoming?limit=50&hosted=listings',
     })
-    expect(ours(listings.json())).toEqual([['listing', 'linkedevents-helsinki']])
+    expect(ours(listings.json())).toEqual([
+      ['listing', 'linkedevents-helsinki'],
+      ['club', 'biletti'],
+    ])
+  })
+
+  it('leaves out city calendar listings with cityEvents=exclude', async () => {
+    const all = await app.inject({
+      method: 'GET',
+      url: '/api/v1/events/upcoming?limit=50&cityEvents=exclude',
+    })
+    expect(ours(all.json())).toEqual([
+      ['own', null],
+      ['club', 'biletti'],
+    ])
+    const listings = await app.inject({
+      method: 'GET',
+      url: '/api/v1/events/upcoming?limit=50&hosted=listings&cityEvents=exclude',
+    })
+    expect(ours(listings.json())).toEqual([['club', 'biletti']])
   })
 
   it('filters the calendar the same way', async () => {
