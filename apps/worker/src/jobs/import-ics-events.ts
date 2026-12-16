@@ -109,12 +109,15 @@ function httpsUrl(value: string): string | null {
 }
 
 /** "Tavastia, Urho Kekkosen katu 4-6, 00100 Helsinki": the venue first, the
- * city last without its postcode. */
+ * city last without its postcode or a trailing country ("…, Helsinki, FI"). */
 export function splitIcsLocation(location: string): { place: string; city: string } {
   const parts = location
     .split(/\s*[,\n]\s*/)
     .map((part) => part.trim())
     .filter(Boolean)
+  if (parts.length > 1 && /^(FI|FIN|Finland|Suomi)$/i.test(parts[parts.length - 1]!)) {
+    parts.pop()
+  }
   const place = parts[0] ?? ''
   const last = parts.length > 1 ? parts[parts.length - 1]! : ''
   const city = last

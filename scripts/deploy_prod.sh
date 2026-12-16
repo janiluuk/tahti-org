@@ -103,7 +103,7 @@ else
 fi
 
 ssh_remote "cd '${REMOTE_PATH}' && \
-  RELEASE_VERSION='${RELEASE_VERSION}' ${LOCK[*]} ${COMPOSE[*]} build ${BUILD_ARGS[*]:-} website api worker orchestrator db-push radio-discord-bot"
+  RELEASE_VERSION='${RELEASE_VERSION}' ${LOCK[*]} ${COMPOSE[*]} build ${BUILD_ARGS[*]:-}"
 
 # ── Up ────────────────────────────────────────────────────────────────────────
 echo "==> Starting stack on ${HOST}"
