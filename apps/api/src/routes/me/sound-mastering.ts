@@ -37,6 +37,10 @@ function extension(filename: string): string {
   return match ? match[1]!.toLowerCase() : 'audio'
 }
 
+function isPeakArray(value: unknown): value is number[] {
+  return Array.isArray(value) && value.every((peak) => typeof peak === 'number')
+}
+
 const meSoundMastering: FastifyPluginAsync = async (fastify) => {
   fastify.get(
     '/api/me/sound/:id/mastering',
@@ -68,6 +72,7 @@ const meSoundMastering: FastifyPluginAsync = async (fastify) => {
           referenceName: job.referenceName,
           errorMessage: job.errorMessage,
           previewUrl,
+          peaks: previewUrl && isPeakArray(job.peaks) ? job.peaks : null,
           versionId: job.versionId,
           expiresAt: job.expiresAt?.toISOString() ?? null,
           createdAt: job.createdAt.toISOString(),

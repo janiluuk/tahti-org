@@ -9,6 +9,7 @@ import { notifyJobOutcome, prisma, type JobOutcome } from '@tahti/db'
 import { deleteObject, downloadToFile, uploadFile } from '../lib/minio.js'
 import { isFinalAttempt } from '../lib/sound-processing-error.js'
 import { downloadSourceCached } from '../lib/source-cache.js'
+import { extractWaveformPeaks } from '../lib/waveform.js'
 
 const MASTERING_URL = (process.env.MASTERING_URL ?? 'http://localhost:8091').replace(/\/$/, '')
 
@@ -31,6 +32,7 @@ export interface MasterSoundDeps {
   download?: (key: string, path: string) => Promise<void>
   upload?: (key: string, path: string, contentType: string) => Promise<void>
   removeReference?: (key: string) => Promise<void>
+  peaks?: (path: string) => Promise<number[] | null>
 }
 
 /** Sends the track and its reference to the mastering service (Matchering)
@@ -132,6 +134,7 @@ export async function processMasterSoundJob(job: Job, deps: MasterSoundDeps = {}
     const mastered = await master(target, reference)
     const outputPath = join(tmpDir, 'mastered.wav')
     await writeFile(outputPath, mastered)
+    const peaks = await (deps.peaks ?? extractWaveformPeaks)(outputPath).catch(() => null)
 
     await job.updateProgress?.({ pct: 0.9, phase: 'upload' })
     await upload(outputKey, outputPath, 'audio/wav')
@@ -140,6 +143,7 @@ export async function processMasterSoundJob(job: Job, deps: MasterSoundDeps = {}
       data: {
         status: 'READY',
         outputKey,
+        ...(peaks?.length ? { peaks } : {}),
         expiresAt: new Date(Date.now() + MASTERING_PREVIEW_DAYS * 24 * 60 * 60 * 1000),
       },
     })

@@ -92,6 +92,7 @@ describe('processMasterSoundJob', () => {
       removeReference: async (key) => {
         calls.push(`remove:${key}`)
       },
+      peaks: async () => [12, 200, 255],
     })
     expect(calls).toEqual([
       'download:raw/song.wav',
@@ -103,6 +104,7 @@ describe('processMasterSoundJob', () => {
     const after = await prisma.soundMasteringJob.findUnique({ where: { id: row.id } })
     expect(after?.status).toBe('READY')
     expect(after?.outputKey).toBe(`raw/${PREFIX}/mastered-${row.id}.wav`)
+    expect(after?.peaks).toEqual([12, 200, 255])
     expect(after!.expiresAt!.getTime()).toBeGreaterThan(Date.now() + 6 * 24 * 60 * 60 * 1000)
   })
 

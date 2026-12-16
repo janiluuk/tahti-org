@@ -124,6 +124,7 @@ describe('sound mastering routes', () => {
       data: {
         status: 'READY',
         outputKey: `raw/${slug}/mastered-${jobId}.wav`,
+        peaks: [10, 240, 255],
         expiresAt: new Date(Date.now() + 60_000),
       },
     })
@@ -133,7 +134,13 @@ describe('sound mastering routes', () => {
       headers: { cookie },
     })
     expect(status.json()).toMatchObject({
-      job: { id: jobId, status: 'READY', previewUrl: 'https://minio.test/get', versionId: null },
+      job: {
+        id: jobId,
+        status: 'READY',
+        previewUrl: 'https://minio.test/get',
+        peaks: [10, 240, 255],
+        versionId: null,
+      },
     })
 
     const notMine = await app.inject({
