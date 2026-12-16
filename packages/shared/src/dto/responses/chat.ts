@@ -24,6 +24,22 @@ export const ChatPresenceResponseSchema = z.object({
   numClients: z.number().int().nonnegative(),
 })
 
+export const ChatMemberSchema = z.object({
+  handle: z.string(),
+  supporter: z.boolean(),
+  countryCode: z.string().nullable(),
+  channelRole: z.enum(['owner', 'moderator']).nullable(),
+})
+
+export type ChatMember = z.infer<typeof ChatMemberSchema>
+
+export const ChatMembersResponseSchema = z.object({
+  /** Chat handles connected to the channel right now, owner and moderators first. */
+  members: z.array(ChatMemberSchema),
+  /** Distinct chat handles connected right now, before the list is capped. */
+  count: z.number().int().nonnegative(),
+})
+
 export const ChatDailyListenersResponseSchema = z.object({
   /** Null when the artist has turned the count off in their settings. */
   count: z.number().int().nonnegative().nullable(),
