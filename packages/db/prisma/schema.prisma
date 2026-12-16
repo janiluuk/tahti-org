@@ -2619,6 +2619,7 @@ model SoundMasteringJob {
   referenceName String?
   status        StemJobStatus @default(PENDING)
   outputKey     String?
+  peaks         Json?
   errorMessage  String?
   versionId     String?
   expiresAt     DateTime?

@@ -38,6 +38,7 @@ export const SoundMasteringStatusSchema = z.object({
       referenceName: z.string().nullable(),
       errorMessage: z.string().nullable(),
       previewUrl: z.string().url().nullable(),
+      peaks: z.array(z.number().int().min(0).max(255)).nullable(),
       versionId: z.string().nullable(),
       expiresAt: z.string().nullable(),
       createdAt: z.string(),
