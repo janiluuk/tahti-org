@@ -47,6 +47,12 @@ const CARE_HOME_PLACE =
 const COMMUNITY_TITLE =
   /(?<![\p{L}])(?:yhteislaul|karaoke|laulupiiri|laulukahvila|tanssiliikunta|jumppa|luetaan yhdessä|työpaja|workshop|kurssi|joulutori|joulumarkkina|markkina)/iu
 
+/** Food, drink and wellness fairs that nightlife listings carry next to club
+ * nights. Only the fair words count, so a jazz night at "The Tower Wine and
+ * Craft Beer" stays. */
+const NOT_MUSIC_TITLE =
+  /(?:beer|olut|oluen|pienpanimo|craft beer|wine|viini|ruoka|food|street food|cider|siideri|whisky|gin)\s*-?\s*(?:festival|festivaali|fest\b|messut|expo)|(?:olut|viini|ruoka|hyvinvointi|terveys|wellness)(?:festivaali|messut)|hyvinvoi\p{L}*\s+festiv|wellness\s+(?:festival|expo|fair)/iu
+
 export interface ImportCandidate {
   title: string
   description?: string | null
@@ -58,7 +64,7 @@ export interface ImportCandidate {
   audienceMaxAge?: number | null
 }
 
-export type ImportClutterReason = 'family' | 'care-home' | 'community'
+export type ImportClutterReason = 'family' | 'care-home' | 'community' | 'not-music'
 
 /** Why an event is not a music listing for Tahti's audience, or null when it
  * should be kept. Matches Linked Events keywords when present and falls back
@@ -85,5 +91,6 @@ export function importClutterReason(event: ImportCandidate): ImportClutterReason
   if (keywords.some((id) => COMMUNITY_KEYWORDS.has(id)) || COMMUNITY_TITLE.test(title)) {
     return 'community'
   }
+  if (NOT_MUSIC_TITLE.test(title)) return 'not-music'
   return null
 }
