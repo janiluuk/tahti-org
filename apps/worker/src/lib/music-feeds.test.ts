@@ -26,8 +26,36 @@ describe('parseRssEntries', () => {
       title: 'THREEJAYS – Bedroom Beats #22',
       link: 'https://konekellari.fi/2026/11/bedroom-beats-22/',
       excerpt: 'DEEP TECHNO. Tämänkertainen Bedroom Beats jakso…',
+      imageUrl: null,
       publishedAt: new Date('2026-11-22T23:00:00Z'),
     })
+  })
+
+  it('extracts poster art from media:content, enclosure, or inline img', () => {
+    const withImages = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel>
+  <item>
+    <title>Media item</title>
+    <link>https://example.com/1</link>
+    <media:content url="https://cdn.example.com/poster.jpg" type="image/jpeg" />
+  </item>
+  <item>
+    <title>Enclosure item</title>
+    <link>https://example.com/2</link>
+    <enclosure url="https://cdn.example.com/cover.webp" type="image/webp" length="1234" />
+  </item>
+  <item>
+    <title>Inline img item</title>
+    <link>https://example.com/3</link>
+    <description><![CDATA[<p><img src="https://cdn.example.com/inline.png" alt="x"/>Hi</p>]]></description>
+  </item>
+</channel></rss>`
+    const entries = parseRssEntries(withImages)
+    expect(entries.map((e) => e.imageUrl)).toEqual([
+      'https://cdn.example.com/poster.jpg',
+      'https://cdn.example.com/cover.webp',
+      'https://cdn.example.com/inline.png',
+    ])
   })
 
   it('returns nothing for a document that is not RSS', () => {

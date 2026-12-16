@@ -10,7 +10,7 @@ import {
 } from '../lib/music-feeds.js'
 
 /** Newest items per feed considered on each run. */
-export const NEWS_ITEMS_PER_FEED = 10
+export const NEWS_ITEMS_PER_FEED = 25
 
 export interface ImportMusicNewsResult {
   imported: number
@@ -64,12 +64,19 @@ export async function processImportMusicNewsJob(
         sourceKey: source.key,
         externalId: { in: entries.map((entry) => entry.externalId) },
       },
-      select: { externalId: true },
+      select: { id: true, externalId: true, imageUrl: true },
     })
-    const seen = new Set(known.map((row) => row.externalId))
+    const seen = new Map(known.map((row) => [row.externalId, row]))
 
     for (const entry of entries) {
-      if (seen.has(entry.externalId)) {
+      const existing = seen.get(entry.externalId)
+      if (existing) {
+        if (!existing.imageUrl && entry.imageUrl) {
+          await prisma.newsPost.update({
+            where: { id: existing.id },
+            data: { imageUrl: entry.imageUrl },
+          })
+        }
         skipped++
         continue
       }
@@ -77,6 +84,7 @@ export async function processImportMusicNewsJob(
         data: {
           headline: entry.title,
           summary: entry.excerpt,
+          imageUrl: entry.imageUrl,
           linkUrl: entry.link,
           linkLabel: `Read on ${source.name}`,
           authorName: source.name,

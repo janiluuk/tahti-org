@@ -35,6 +35,7 @@ export interface FeedEntry {
   title: string
   link: string
   excerpt: string
+  imageUrl: string | null
   publishedAt: Date | null
 }
 
@@ -91,6 +92,44 @@ function textOf(value: unknown): string {
   return ''
 }
 
+function safeImageUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const trimmed = raw.trim()
+  if (!/^https?:\/\//i.test(trimmed)) return null
+  return trimmed.slice(0, 1000)
+}
+
+function firstUrlAttr(node: unknown, requireImageType = false): string | null {
+  const list = Array.isArray(node) ? node : node ? [node] : []
+  for (const entry of list) {
+    if (!entry || typeof entry !== 'object') continue
+    const rec = entry as Record<string, unknown>
+    const url = safeImageUrl(rec['@_url'])
+    if (!url) continue
+    if (requireImageType) {
+      const type = typeof rec['@_type'] === 'string' ? rec['@_type'].toLowerCase() : ''
+      if (type && !type.startsWith('image/')) continue
+    }
+    return url
+  }
+  return null
+}
+
+function firstImgInHtml(html: string): string | null {
+  const match = /<img\b[^>]*\bsrc=["']([^"']+)["']/i.exec(html)
+  return match ? safeImageUrl(decodeEntities(match[1])) : null
+}
+
+function extractItemImage(item: Record<string, unknown>): string | null {
+  return (
+    firstUrlAttr(item['media:content'], true) ??
+    firstUrlAttr(item['media:thumbnail']) ??
+    firstUrlAttr(item.enclosure, true) ??
+    firstImgInHtml(textOf(item['content:encoded'])) ??
+    firstImgInHtml(textOf(item.description))
+  )
+}
+
 /** RSS 2.0 items as entries; items without a title or link are skipped. */
 export function parseRssEntries(xml: string): FeedEntry[] {
   const parser = new XMLParser({ ignoreAttributes: false, cdataPropName: false })
@@ -112,6 +151,7 @@ export function parseRssEntries(xml: string): FeedEntry[] {
       title,
       link,
       excerpt: plainExcerpt(textOf(item.description)),
+      imageUrl: extractItemImage(item),
       publishedAt: parsed && !Number.isNaN(parsed.getTime()) ? parsed : null,
     })
   }
