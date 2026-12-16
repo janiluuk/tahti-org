@@ -97,6 +97,14 @@ describe('ICS feeds', () => {
       city: 'Helsinki',
     })
     expect(splitIcsLocation('Kuudes Linja')).toEqual({ place: 'Kuudes Linja', city: '' })
+    expect(splitIcsLocation('Ravintola Manala, Dagmarinkatu 2, Helsinki, FI')).toEqual({
+      place: 'Ravintola Manala',
+      city: 'Helsinki',
+    })
+    expect(splitIcsLocation('Bar Ö, Linnankatu 7, Turku, Finland')).toEqual({
+      place: 'Bar Ö',
+      city: 'Turku',
+    })
     expect(splitIcsLocation('Klubi, Humalistonkatu 8 A')).toEqual({ place: 'Klubi', city: '' })
   })
 
