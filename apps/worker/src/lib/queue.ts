@@ -2,15 +2,12 @@
 // Copyright (C) 2026 Tahti ry <https://tahti.live>
 
 import { Queue } from 'bullmq'
-import { clearFinishedJob } from '@tahti/shared'
+import { clearFinishedJob, redisConnectionFromUrl } from '@tahti/shared'
 import { JOB_RETENTION } from './job-retention.js'
 
 const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379'
 
-const connection = {
-  host: new URL(REDIS_URL).hostname,
-  port: parseInt(new URL(REDIS_URL).port || '6379', 10),
-}
+const connection = redisConnectionFromUrl(REDIS_URL)
 
 // Same defaults as apps/api/src/lib/queue.ts.
 const defaultJobOptions = {

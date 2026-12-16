@@ -15,15 +15,11 @@
 import { Queue } from 'bullmq'
 import { prisma } from '@tahti/db'
 import { parseRowPeaksBackfillArgs, runRowPeaksBackfill } from '../lib/row-peaks-backfill.js'
+import { redisConnectionFromUrl } from '@tahti/shared'
 
 async function main() {
   const options = parseRowPeaksBackfillArgs(process.argv.slice(2))
-  const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379')
-  const queue = options.dryRun
-    ? null
-    : new Queue('media', {
-        connection: { host: redisUrl.hostname, port: parseInt(redisUrl.port || '6379', 10) },
-      })
+  const queue = options.dryRun ? null : new Queue('media', { connection: redisConnectionFromUrl() })
   try {
     const summary = await runRowPeaksBackfill(prisma, queue, options)
     console.log(JSON.stringify(summary, null, 2))

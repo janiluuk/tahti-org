@@ -3,13 +3,10 @@
 
 import { Queue, QueueEvents } from 'bullmq'
 import type { EditList } from '@tahti/audio-edit'
-import { clearFinishedJob } from '@tahti/shared'
+import { clearFinishedJob, redisConnectionFromUrl } from '@tahti/shared'
 import { config } from '../config.js'
 
-const connection = {
-  host: new URL(config.redisUrl).hostname,
-  port: parseInt(new URL(config.redisUrl).port || '6379', 10),
-}
+const connection = redisConnectionFromUrl(config.redisUrl)
 
 // Retries cover transient failures inside a job. Lane routing does not use
 // them: a worker hands a job outside its --queues back without spending an

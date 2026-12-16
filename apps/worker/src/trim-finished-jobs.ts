@@ -9,11 +9,9 @@
  */
 import { Queue } from 'bullmq'
 import { trimFinishedJobs } from './lib/trim-finished-jobs.js'
+import { redisConnectionFromUrl } from '@tahti/shared'
 
-const redisUrl = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379')
-const queue = new Queue('media', {
-  connection: { host: redisUrl.hostname, port: parseInt(redisUrl.port || '6379', 10) },
-})
+const queue = new Queue('media', { connection: redisConnectionFromUrl() })
 
 let lastLogged = 0
 const totals = await trimFinishedJobs(queue, {

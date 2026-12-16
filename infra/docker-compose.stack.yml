@@ -35,7 +35,7 @@ x-app-env: &app-env
   # every value below falls back to a well-known dev default (fine for ./scripts/stack-up.sh,
   # never fine for a publicly reachable deploy).
   DATABASE_URL: postgresql://tahti:${POSTGRES_PASSWORD:-tahti_dev}@pgbouncer:5432/tahti?pgbouncer=true
-  REDIS_URL: redis://redis:6379
+  REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379
   # Rate limits reject requests while Redis is down instead of letting them all
   # through. Override with true only as emergency access while on-call fixes Redis.
   RATE_LIMIT_REDIS_FAIL_OPEN: ${RATE_LIMIT_REDIS_FAIL_OPEN:-false}
@@ -247,6 +247,10 @@ services:
     # vimage's LAN address in stack.env; host port 6379 belongs to giggi.
     ports:
       - '${TAHTI_LAN_BIND:-127.0.0.1}:16379:6379'
+    # REDIS_PASSWORD is required once TAHTI_LAN_BIND opens the port to the LAN;
+    # REDISCLI_AUTH lets `docker exec ... redis-cli` and the healthcheck log in.
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-}
     # --maxmemory-policy noeviction: BullMQ requires this. Under allkeys-lru
     # Redis silently drops whichever queue/lock/repeatable keys look coldest
     # once maxmemory is hit, instead of erroring — jobs vanish with no trace
@@ -273,11 +277,13 @@ services:
         '2gb',
         '--maxmemory-policy',
         'noeviction',
+        '--requirepass',
+        '${REDIS_PASSWORD:-}',
       ]
     volumes:
       - stack_redis:/data
     healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
+      test: ['CMD-SHELL', 'redis-cli ping 2>/dev/null | grep -q PONG']
       interval: 5s
       timeout: 3s
       retries: 5
@@ -461,7 +467,8 @@ services:
     profiles: ['icecast-tls']
     image: alpine:latest
     network_mode: host
-    command: ['sh', '-c', 'apk add --no-cache stunnel >/dev/null && exec stunnel /tls-config/stunnel.conf']
+    command:
+      ['sh', '-c', 'apk add --no-cache stunnel >/dev/null && exec stunnel /tls-config/stunnel.conf']
     volumes:
       - ./icecast-tls/stunnel.conf:/tls-config/stunnel.conf:ro
       - ${ICECAST_TLS_CERT_DIR:-./icecast-tls/certs}:/tls:ro
