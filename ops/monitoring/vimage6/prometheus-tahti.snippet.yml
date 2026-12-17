@@ -70,7 +70,7 @@
         target_label: service
         replacement: minio
       - source_labels: [__param_target]
-        regex: '.*:18100/status-json\\.xsl$'
+        regex: '.*:18100/status-json\.xsl$'
         target_label: service
         replacement: icecast
 
@@ -119,27 +119,27 @@
       - target_label: __address__
         replacement: 127.0.0.1:9115
       - source_labels: [__param_target]
-        regex: 'https://api\\.tahti\\.live.*'
+        regex: 'https://api\.tahti\.live.*'
         target_label: service
         replacement: api
       - source_labels: [__param_target]
-        regex: 'https://app\\.tahti\\.live.*'
+        regex: 'https://app\.tahti\.live.*'
         target_label: service
         replacement: app
       - source_labels: [__param_target]
-        regex: 'https://tahti\\.live.*'
+        regex: 'https://tahti\.live.*'
         target_label: service
         replacement: marketing
       - source_labels: [__param_target]
-        regex: 'https://chat\\.tahti\\.live.*'
+        regex: 'https://chat\.tahti\.live.*'
         target_label: service
         replacement: chat
       - source_labels: [__param_target]
-        regex: 'https://webmail\\.tahti\\.live.*'
+        regex: 'https://webmail\.tahti\.live.*'
         target_label: service
         replacement: webmail
       - source_labels: [__param_target]
-        regex: 'https://grafana\\.tahti\\.live.*'
+        regex: 'https://grafana\.tahti\.live.*'
         target_label: service
         replacement: grafana
 
