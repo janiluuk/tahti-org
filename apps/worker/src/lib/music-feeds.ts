@@ -23,6 +23,13 @@ export const MUSIC_NEWS_SOURCES: readonly MusicNewsSource[] = [
   { key: 'jazzrytmit', name: 'Jazzrytmit', feedUrl: 'https://www.jazzrytmit.fi/feed/' },
   { key: 'radiohelsinki', name: 'Radio Helsinki', feedUrl: 'https://www.radiohelsinki.fi/feed/' },
   { key: 'yle-yhtyeet', name: 'Yle', feedUrl: 'https://yle.fi/rss/t/18-212265/fi' },
+  { key: 'djmag', name: 'DJ Mag', feedUrl: 'https://djmag.com/rss.xml' },
+  { key: 'mixmag', name: 'Mixmag', feedUrl: 'https://mixmag.net/rss.xml' },
+  { key: 'xlr8r', name: 'XLR8R', feedUrl: 'https://xlr8r.com/feed/' },
+  { key: 'cdm', name: 'CDM', feedUrl: 'https://cdm.link/feed/' },
+  { key: 'synthtopia', name: 'Synthtopia', feedUrl: 'https://www.synthtopia.com/feed/' },
+  { key: 'attackmag', name: 'Attack Magazine', feedUrl: 'https://www.attackmagazine.com/feed/' },
+  { key: 'soundonsound', name: 'Sound On Sound', feedUrl: 'https://www.soundonsound.com/rss.xml' },
 ]
 
 export const EXCERPT_MAX_CHARS = 280
@@ -116,14 +123,31 @@ function firstUrlAttr(node: unknown, requireImageType = false): string | null {
 }
 
 function firstImgInHtml(html: string): string | null {
-  const match = /<img\b[^>]*\bsrc=["']([^"']+)["']/i.exec(html)
+  const match = /<img\b[^>]*\b(?:data-lazy-src|data-src|src)=["']([^"']+)["']/i.exec(html)
   return match ? safeImageUrl(decodeEntities(match[1])) : null
 }
 
+function firstHrefAttr(node: unknown): string | null {
+  const list = Array.isArray(node) ? node : node ? [node] : []
+  for (const entry of list) {
+    if (!entry || typeof entry !== 'object') continue
+    const url = safeImageUrl((entry as Record<string, unknown>)['@_href'])
+    if (url) return url
+  }
+  return null
+}
+
 function extractItemImage(item: Record<string, unknown>): string | null {
+  const group =
+    item['media:group'] && typeof item['media:group'] === 'object'
+      ? (item['media:group'] as Record<string, unknown>)
+      : null
   return (
     firstUrlAttr(item['media:content'], true) ??
     firstUrlAttr(item['media:thumbnail']) ??
+    (group ? firstUrlAttr(group['media:content'], true) : null) ??
+    (group ? firstUrlAttr(group['media:thumbnail']) : null) ??
+    firstHrefAttr(item['itunes:image']) ??
     firstUrlAttr(item.enclosure, true) ??
     firstImgInHtml(textOf(item['content:encoded'])) ??
     firstImgInHtml(textOf(item.description))

@@ -57,6 +57,7 @@ export const NewsPostSchema = z.object({
   linkUrl: z.string().nullable(),
   linkLabel: z.string().nullable(),
   authorName: z.string(),
+  sourceKey: z.string().nullable().optional(),
   publishedAt: z.string(),
 })
 

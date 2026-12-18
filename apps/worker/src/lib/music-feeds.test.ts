@@ -86,6 +86,13 @@ describe('MUSIC_NEWS_SOURCES', () => {
       'jazzrytmit',
       'radiohelsinki',
       'yle-yhtyeet',
+      'djmag',
+      'mixmag',
+      'xlr8r',
+      'cdm',
+      'synthtopia',
+      'attackmag',
+      'soundonsound',
     ])
     expect(MUSIC_NEWS_SOURCES.every((s) => s.feedUrl.startsWith('https://'))).toBe(true)
   })
