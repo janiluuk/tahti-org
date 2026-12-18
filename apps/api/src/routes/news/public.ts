@@ -17,9 +17,14 @@ const newsPublicRoute: FastifyPluginAsync = async (fastify) => {
         response: openApiResponse(NewsFeedResponseSchema, 'NewsFeed'),
       },
     },
-    async (_request, reply) => {
+    async (request, reply) => {
+      const query = request.query as { platformOnly?: string }
+      const platformOnly = query.platformOnly === 'true' || query.platformOnly === '1'
       const posts = await fastify.prisma.newsPost.findMany({
-        where: { publishedAt: { not: null } },
+        where: {
+          publishedAt: { not: null },
+          ...(platformOnly ? { sourceKey: null } : {}),
+        },
         orderBy: { publishedAt: 'desc' },
         take: NEWS_FEED_LIMIT,
         select: {
@@ -30,6 +35,7 @@ const newsPublicRoute: FastifyPluginAsync = async (fastify) => {
           linkUrl: true,
           linkLabel: true,
           authorName: true,
+          sourceKey: true,
           publishedAt: true,
         },
       })
@@ -43,6 +49,7 @@ const newsPublicRoute: FastifyPluginAsync = async (fastify) => {
           linkUrl: p.linkUrl,
           linkLabel: p.linkLabel,
           authorName: p.authorName,
+          sourceKey: p.sourceKey,
           publishedAt: p.publishedAt!.toISOString(),
         })),
       )
